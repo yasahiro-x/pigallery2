@@ -1,10 +1,10 @@
 import {UserRoles} from '../UserDTO';
-import {CameraMetadata, FaceRegion, PositionMetaData} from '../PhotoDTO';
+import {CameraMetadata, PositionMetaData} from '../PhotoDTO';
 import {MediaDimension} from '../MediaDTO';
 
 
 export type IClientMediaFields = 'title' | 'caption' | 'cameraData' | 'positionData' |
-  'faces' | 'keywords' | 'size' | 'creationDate' | 'creationDateOffset' | 'bitRate' |
+  'keywords' | 'size' | 'creationDate' | 'creationDateOffset' | 'bitRate' |
   'duration' | 'fileSize' | 'fps';
 
 export interface IClientSVGIconConfig {
@@ -107,8 +107,6 @@ export interface UIFormData {
     caption?: string,
     cameraData?: CameraMetadata,
     positionData?: PositionMetaData,
-    /** The faces of the media, maybe renamed: each keeps its region, so the popup can't add or remove one. */
-    faces?: FaceRegion[],
     size?: MediaDimension,
     creationDate?: number,
     creationDateOffset?: string,

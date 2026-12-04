@@ -31,7 +31,6 @@ export interface QueryKeywords {
   orientation: string;
   resolution: string;
   rating: string;
-  personCount: string;
   NSomeOf: string;
   someOf: string;
   or: string;
@@ -42,7 +41,6 @@ export interface QueryKeywords {
   directory: string;
   file_name: string;
   keyword: string;
-  person: string;
   position: string;
 }
 
@@ -54,7 +52,6 @@ export const defaultQueryKeywords: QueryKeywords = {
   date: 'date',
 
   rating: 'rating',
-  personCount: 'person-count',
   resolution: 'resolution',
 
   orientation: 'orientation',
@@ -77,7 +74,6 @@ export const defaultQueryKeywords: QueryKeywords = {
   caption: 'caption',
   directory: 'directory',
   file_name: 'file-name',
-  person: 'person',
   position: 'position',
   someOf: 'some-of',
 };
@@ -402,7 +398,6 @@ export class SearchQueryParser {
 
     const range =
       addValueRangeParser(this.keywords.rating, SearchQueryTypes.rating) ||
-      addValueRangeParser(this.keywords.personCount, SearchQueryTypes.person_count) ||
       addValueRangeParser(this.keywords.date, SearchQueryTypes.date) ||
       addValueRangeParser(this.keywords.resolution, SearchQueryTypes.resolution);
 
@@ -571,8 +566,7 @@ export class SearchQueryParser {
 
       case SearchQueryTypes.date:
       case SearchQueryTypes.rating:
-      case SearchQueryTypes.resolution:
-      case SearchQueryTypes.person_count: {
+      case SearchQueryTypes.resolution: {
         const dq = query as unknown as RangeSearch;
         let kw = this.keywords.date;
         if (dq.type == SearchQueryTypes.rating) {
@@ -580,9 +574,6 @@ export class SearchQueryParser {
         }
         if (dq.type == SearchQueryTypes.resolution) {
           kw = this.keywords.resolution;
-        }
-        if (dq.type == SearchQueryTypes.person_count) {
-          kw = this.keywords.personCount;
         }
         let minStr: string | null = '' + dq.min;
         let maxStr: string | null = '' + dq.max;
@@ -693,7 +684,6 @@ export class SearchQueryParser {
           );
         }
 
-      case SearchQueryTypes.person:
       case SearchQueryTypes.position:
       case SearchQueryTypes.keyword:
       case SearchQueryTypes.caption:

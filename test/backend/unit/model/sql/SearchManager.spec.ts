@@ -11,7 +11,6 @@ import {
   DateSearch,
   OrientationSearch,
   ORSearchQuery,
-  PersonCountSearch,
   RatingSearch,
   ResolutionSearch,
   SearchListQuery,
@@ -24,7 +23,7 @@ import {
 import {DirectoryBaseDTO, ParentDirectoryDTO, SubDirectoryDTO} from '../../../../../src/common/entities/DirectoryDTO';
 import {TestHelper} from '../../../../TestHelper';
 import {ObjectManagers} from '../../../../../src/backend/model/ObjectManagers';
-import {PhotoDTO, PhotoMetadata} from '../../../../../src/common/entities/PhotoDTO';
+import {PhotoDTO} from '../../../../../src/common/entities/PhotoDTO';
 import {VideoDTO} from '../../../../../src/common/entities/VideoDTO';
 import {AutoCompleteItem} from '../../../../../src/common/entities/AutoCompleteItem';
 import {Config} from '../../../../../src/common/config/private/Config';
@@ -114,7 +113,6 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
     p4.metadata.creationDate = d.getTime() - 60 * 60 * 24 * (Utils.isDateFromLeapYear(d) ? 367 : 366) * 1000;
     p4.metadata.creationDateOffset = '+02:00';
     const pFaceLessTmp = TestHelper.getPhotoEntry3(subDir);
-    delete (pFaceLessTmp.metadata as {faces?: unknown}).faces;
     d = new Date(testNow);
     //we create a date 1 month and 1 day before now
     d = Utils.addMonthToDate(d, -1); //subtract 1 month in the "human way"
@@ -179,13 +177,10 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
 
     Config.Search.AutoComplete.ItemsPerCategory.maxItems = 99999;
     expect((await sm.autocomplete(DBTestHelper.defaultSession, 'wa', SearchQueryTypes.any_text))).to.deep.equalInAnyOrder([
-      new AutoCompleteItem('star wars', SearchQueryTypes.keyword),
-      new AutoCompleteItem('Anakin Skywalker', SearchQueryTypes.person),
-      new AutoCompleteItem('Luke Skywalker', SearchQueryTypes.person)]);
+      new AutoCompleteItem('star wars', SearchQueryTypes.keyword)]);
 
     Config.Search.AutoComplete.ItemsPerCategory.maxItems = 1;
     expect((await sm.autocomplete(DBTestHelper.defaultSession, 'a', SearchQueryTypes.any_text))).to.deep.equalInAnyOrder([
-      new AutoCompleteItem('Anakin Skywalker', SearchQueryTypes.person),
       new AutoCompleteItem('Amber stone', SearchQueryTypes.caption),
       new AutoCompleteItem('Castilon', SearchQueryTypes.position),
       new AutoCompleteItem('star wars', SearchQueryTypes.keyword),
@@ -221,10 +216,6 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
     delete (ret.directory as DirectoryBaseDTO).lastScanned;
     delete (ret.directory as {lastModified?: unknown}).lastModified;
     delete (ret.directory as DirectoryBaseDTO).cache;
-    if ((ret as PhotoDTO).metadata &&
-      ((ret as PhotoDTO).metadata as PhotoMetadata).faces && !((ret as PhotoDTO).metadata as PhotoMetadata).faces!.length) {
-      delete ((ret as PhotoDTO).metadata as PhotoMetadata).faces;
-    }
     tmpDir.directories = tmpD;
     tmpDir.media = tmpM;
     if (tmpDir.cache) {
@@ -401,65 +392,6 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
         ]);
       });
 
-      it('autocomplete should apply projection to person suggestions', async () => {
-        const sm = new SearchManager();
-
-        // Project to photos with "Boba Fett" person, which should include only p (sw1.jpg)
-        // p contains: Boba Fett, Luke Skywalker, Han Solo, Unkle Ben, R2-D2
-        const projQ = ({
-          value: 'Boba Fett',
-          matchType: TextSearchQueryMatchTypes.exact_match,
-          type: SearchQueryTypes.person
-        } as TextSearch);
-        const session = await ObjectManagers.getInstance().SessionManager.buildContext({
-          overrideAllowBlockList: true,
-          allowQuery: projQ
-        } as any);
-
-        // Without projection, searching 'a' should return multiple people
-        const noProj = await sm.autocomplete(DBTestHelper.defaultSession, 'a', SearchQueryTypes.person);
-        expect(noProj.length).to.be.greaterThan(2); // Should include Anakin Skywalker from p2 and p4
-
-        // With projection to Boba Fett photos, expect only people from that photo set
-        // 'a' should match Han Solo (from p/sw1.jpg) but not Anakin Skywalker (from p2/p4)
-        Config.Search.AutoComplete.ItemsPerCategory.person = 999;
-        Config.Search.AutoComplete.ItemsPerCategory.maxItems = 999;
-        const withProj = await sm.autocomplete(session, 'a', SearchQueryTypes.person);
-        expect(withProj).to.deep.equalInAnyOrder([
-          new AutoCompleteItem('Boba Fett', SearchQueryTypes.person),
-          new AutoCompleteItem('Anakin Skywalker', SearchQueryTypes.person),
-          new AutoCompleteItem('Luke Skywalker', SearchQueryTypes.person),
-          new AutoCompleteItem('Han Solo', SearchQueryTypes.person)
-        ]);
-      });
-
-      it('autocomplete should filter out persons with count=0 when projection is applied', async () => {
-        const sm = new SearchManager();
-
-        // Project to photos with keyword "wookiees" which only matches pFaceLess (sw3.jpg)
-        // but pFaceLess has no faces, so all persons should have count=0
-        const projQ = ({
-          value: 'wookiees',
-          matchType: TextSearchQueryMatchTypes.exact_match,
-          type: SearchQueryTypes.keyword
-        } as TextSearch);
-        const session = await ObjectManagers.getInstance().SessionManager.buildContext({
-          overrideAllowBlockList: true,
-          allowQuery: projQ
-        } as any);
-
-        // Without projection, should return people matching the search term
-        const noProj = await sm.autocomplete(DBTestHelper.defaultSession, 'skywalker', SearchQueryTypes.person);
-        expect(noProj.length).to.be.equal(2); // Should find Luke and Anakin Skywalker
-
-        // With projection to photos with no faces, expect no person suggestions (all have count=0)
-        const withProj = await sm.autocomplete(session, 'skywalker', SearchQueryTypes.person);
-        expect(withProj).to.deep.equalInAnyOrder([]);
-
-        // Test with a broader search term
-        const withProjBroad = await sm.autocomplete(session, 'a', SearchQueryTypes.person);
-        expect(withProjBroad).to.deep.equalInAnyOrder([]);
-      });
     });
     it('search should respect projectionQuery', async () => {
       const sm = new SearchManager();
@@ -514,7 +446,7 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
 
       let query: SearchQueryDTO = {
         type: SearchQueryTypes.AND,
-        list: [{value: p.metadata.faces![0].name, type: SearchQueryTypes.person} as TextSearch,
+        list: [{value: 'Boba Fett', type: SearchQueryTypes.keyword} as TextSearch,
           {value: p2.metadata.caption, type: SearchQueryTypes.caption} as TextSearch]
       } as ANDSearchQuery;
 
@@ -527,7 +459,7 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
       } as SearchResultDTO));
       query = ({
         type: SearchQueryTypes.AND,
-        list: [{value: p.metadata.faces![0].name, type: SearchQueryTypes.person} as TextSearch,
+        list: [{value: 'Boba Fett', type: SearchQueryTypes.keyword} as TextSearch,
           {value: p.metadata.caption, type: SearchQueryTypes.caption} as TextSearch]
       } as ANDSearchQuery);
       expect(await sm.search(DBTestHelper.defaultSession, query)).to.deep.equalInAnyOrder(removeDir({
@@ -539,7 +471,7 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
       } as SearchResultDTO));
 
       // make sure that this shows both photos. We need this the the rest of the tests
-      query = ({value: 'a', type: SearchQueryTypes.person} as TextSearch);
+      query = ({value: 'l', type: SearchQueryTypes.caption} as TextSearch);
       expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query))).to.deep.equalInAnyOrder(removeDir({
         searchQuery: query,
         directories: [],
@@ -552,7 +484,7 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
         type: SearchQueryTypes.AND,
         list: [{
           type: SearchQueryTypes.AND,
-          list: [{value: 'a', type: SearchQueryTypes.person} as TextSearch,
+          list: [{value: 'l', type: SearchQueryTypes.caption} as TextSearch,
             {value: p.metadata.keywords![0], type: SearchQueryTypes.keyword} as TextSearch]
         } as ANDSearchQuery,
           {value: p.metadata.caption, type: SearchQueryTypes.caption} as TextSearch
@@ -574,7 +506,7 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
 
       let query: SearchQueryDTO = {
         type: SearchQueryTypes.OR,
-        list: [{value: 'Not a person', type: SearchQueryTypes.person} as TextSearch,
+        list: [{value: 'Not a keyword', type: SearchQueryTypes.keyword} as TextSearch,
           {value: 'Not a caption', type: SearchQueryTypes.caption} as TextSearch]
       } as ORSearchQuery;
 
@@ -587,7 +519,7 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
       } as SearchResultDTO));
       query = ({
         type: SearchQueryTypes.OR,
-        list: [{value: p.metadata.faces![0].name, type: SearchQueryTypes.person} as TextSearch,
+        list: [{value: 'Boba Fett', type: SearchQueryTypes.keyword} as TextSearch,
           {value: p2.metadata.caption, type: SearchQueryTypes.caption} as TextSearch]
       } as ORSearchQuery);
       expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query))).to.deep.equalInAnyOrder(removeDir({
@@ -600,7 +532,7 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
 
       query = ({
         type: SearchQueryTypes.OR,
-        list: [{value: p.metadata.faces![0].name, type: SearchQueryTypes.person} as TextSearch,
+        list: [{value: 'Boba Fett', type: SearchQueryTypes.keyword} as TextSearch,
           {value: p.metadata.caption, type: SearchQueryTypes.caption} as TextSearch]
       } as ORSearchQuery);
       expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query))).to.deep.equalInAnyOrder(removeDir({
@@ -612,7 +544,7 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
       } as SearchResultDTO));
 
       // make sure that this shows both photos. We need this the the rest of the tests
-      query = ({value: 'a', type: SearchQueryTypes.person} as TextSearch);
+      query = ({value: 'l', type: SearchQueryTypes.caption} as TextSearch);
       expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query))).to.deep.equalInAnyOrder(removeDir({
         searchQuery: query,
         directories: [],
@@ -625,7 +557,7 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
         type: SearchQueryTypes.OR,
         list: [{
           type: SearchQueryTypes.OR,
-          list: [{value: 'a', type: SearchQueryTypes.person} as TextSearch,
+          list: [{value: 'l', type: SearchQueryTypes.caption} as TextSearch,
             {value: p.metadata.keywords![0], type: SearchQueryTypes.keyword} as TextSearch]
         } as ORSearchQuery,
           {value: p.metadata.caption, type: SearchQueryTypes.caption} as TextSearch
@@ -681,10 +613,10 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
 
       query = ({
         type: SearchQueryTypes.SOME_OF,
-        list: [{value: 'R2', type: SearchQueryTypes.person} as TextSearch,
-          {value: 'Anakin', type: SearchQueryTypes.person} as TextSearch,
-          {value: 'Luke', type: SearchQueryTypes.person} as TextSearch,
-          {value: 'Non-Existing', type: SearchQueryTypes.person} as TextSearch]
+        list: [{value: 'death star', type: SearchQueryTypes.keyword} as TextSearch,
+          {value: 'l', type: SearchQueryTypes.caption} as TextSearch,
+          {value: 'Boba', type: SearchQueryTypes.keyword} as TextSearch,
+          {value: 'Non-Existing', type: SearchQueryTypes.keyword} as TextSearch]
       } as SomeOfSearchQuery);
 
       expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query))).to.deep.equalInAnyOrder(removeDir({
@@ -701,7 +633,7 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
       expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query))).to.deep.equalInAnyOrder(removeDir({
         searchQuery: query,
         directories: [],
-        media: [p, p2, p4],
+        media: [p, p2],
         metaFile: [],
         resultOverflow: false
       } as SearchResultDTO));
@@ -730,9 +662,9 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
         type: SearchQueryTypes.SOME_OF,
         min: 3,
         list: [{value: 'sw', type: SearchQueryTypes.file_name} as TextSearch,
-          {value: 'R2', type: SearchQueryTypes.person} as TextSearch,
+          {value: 'l', type: SearchQueryTypes.caption} as TextSearch,
           {value: 'Kamino', type: SearchQueryTypes.position} as TextSearch,
-          {value: 'Han', type: SearchQueryTypes.person} as TextSearch]
+          {value: 'death star', type: SearchQueryTypes.keyword} as TextSearch]
       } as SomeOfSearchQuery);
 
       expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query))).to.deep.equalInAnyOrder(removeDir({
@@ -945,82 +877,6 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
     });
 
 
-    it('should search person count', async () => {
-      const sm = new SearchManager();
-
-      let query: PersonCountSearch = {max: 0, type: SearchQueryTypes.person_count} as PersonCountSearch;
-
-      expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query)))
-        .to.deep.equalInAnyOrder(removeDir({
-        searchQuery: query,
-        directories: [],
-        media: [pFaceLess, v],
-        metaFile: [],
-        resultOverflow: false
-      } as SearchResultDTO));
-
-      query = ({max: 20, type: SearchQueryTypes.person_count} as PersonCountSearch);
-      expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query)))
-        .to.deep.equalInAnyOrder(removeDir({
-        searchQuery: query,
-        directories: [],
-        media: [p, p2, pFaceLess, p4, v],
-        metaFile: [],
-        resultOverflow: false
-      } as SearchResultDTO));
-
-      query = ({max: 20, negate: true, type: SearchQueryTypes.person_count} as PersonCountSearch);
-      expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query)))
-        .to.deep.equalInAnyOrder(removeDir({
-        searchQuery: query,
-        directories: [],
-        media: [],
-        metaFile: [],
-        resultOverflow: false
-      } as SearchResultDTO));
-
-
-      query = ({max: 4, type: SearchQueryTypes.person_count} as PersonCountSearch);
-      expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query)))
-        .to.deep.equalInAnyOrder(removeDir({
-        searchQuery: query,
-        directories: [],
-        media: [p2, p4, pFaceLess, v],
-        metaFile: [],
-        resultOverflow: false
-      } as SearchResultDTO));
-
-      query = ({min: 2, type: SearchQueryTypes.person_count} as PersonCountSearch);
-      expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query)))
-        .to.deep.equalInAnyOrder(removeDir({
-        searchQuery: query,
-        directories: [],
-        media: [p, p2, p4],
-        metaFile: [],
-        resultOverflow: false
-      } as SearchResultDTO));
-
-      query = ({min: 5, type: SearchQueryTypes.person_count} as PersonCountSearch);
-      expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query)))
-        .to.deep.equalInAnyOrder(removeDir({
-        searchQuery: query,
-        directories: [],
-        media: [p],
-        metaFile: [],
-        resultOverflow: false
-      } as SearchResultDTO));
-
-      query = ({min: 2, negate: true, type: SearchQueryTypes.person_count} as PersonCountSearch);
-      expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query)))
-        .to.deep.equalInAnyOrder(removeDir({
-        searchQuery: query,
-        directories: [],
-        media: [v, pFaceLess],
-        metaFile: [],
-        resultOverflow: false
-      } as SearchResultDTO));
-    });
-
     it('should search resolution', async () => {
       const sm = new SearchManager();
 
@@ -1194,14 +1050,14 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
       }
       const sm = new SearchManager();
 
-      // flattened, 4 of 25 persons is ~15k person checks with up to 4 SQL parameters each:
+      // flattened, 4 of 25 keywords is ~15k keyword checks with up to 4 SQL parameters each:
       // above SQLite's 32766 SQL variables
       const query: SomeOfSearchQuery = {
         type: SearchQueryTypes.SOME_OF,
         min: 4,
         list: Array.from({length: 25}, (_, i) => ({
-          type: SearchQueryTypes.person,
-          value: 'Person ' + i,
+          type: SearchQueryTypes.keyword,
+          value: 'Keyword ' + i,
           matchType: TextSearchQueryMatchTypes.exact_match
         } as TextSearch))
       };
@@ -1357,18 +1213,6 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
           metaFile: [],
           resultOverflow: false
         } as SearchResultDTO), JSON.stringify(query));
-
-        query = ({value: 'Boba', negate: true, type: SearchQueryTypes.any_text} as TextSearch);
-        // all should have faces
-        const sRet = await sm.search(DBTestHelper.defaultSession, query);
-        for (const item of sRet.media) {
-          if (item.id === pFaceLess.id) {
-            continue;
-          }
-
-          expect((item as PhotoDTO).metadata.faces).to.be.not.an('undefined');
-          expect((item as PhotoDTO).metadata.faces).to.be.lengthOf.above(1);
-        }
 
 
         query = ({
@@ -1621,57 +1465,7 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
 
       });
 
-      it('as person', async () => {
-        const sm = new SearchManager();
-
-        let query = {
-          value: 'Boba',
-          type: SearchQueryTypes.person
-        } as TextSearch;
-
-        expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query))).to.deep.equalInAnyOrder(removeDir({
-          searchQuery: query,
-          directories: [],
-          media: [p],
-          metaFile: [],
-          resultOverflow: false
-        } as SearchResultDTO));
-
-        query = ({
-          value: 'Boba',
-          type: SearchQueryTypes.person,
-          matchType: TextSearchQueryMatchTypes.exact_match
-        } as TextSearch);
-
-        expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query))).to.deep.equalInAnyOrder(removeDir({
-          searchQuery: query,
-          directories: [],
-          media: [],
-          metaFile: [],
-          resultOverflow: false
-        } as SearchResultDTO));
-
-        query = ({
-          value: 'Boba Fett',
-          type: SearchQueryTypes.person,
-          matchType: TextSearchQueryMatchTypes.exact_match
-        } as TextSearch);
-
-        expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, {
-          value: 'Boba Fett',
-          type: SearchQueryTypes.person,
-          matchType: TextSearchQueryMatchTypes.exact_match
-        } as TextSearch))).to.deep.equalInAnyOrder(removeDir({
-          searchQuery: query,
-          directories: [],
-          media: [p],
-          metaFile: [],
-          resultOverflow: false
-        } as SearchResultDTO));
-
-      });
-
-      // #1309: p2 has the keyword and the person 'Padmé Amidala'
+      // #1309: p2 has the keyword 'Padmé Amidala'
       describe('with accents', () => {
         const names = async (query: TextSearch): Promise<string[]> =>
           (await new SearchManager().search(DBTestHelper.defaultSession, query)).media.map(m => m.name);
@@ -1686,8 +1480,7 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
 
         it('should suggest accented text typed without the accents', async () => {
           expect(await autocomplete('padme')).to.deep.equalInAnyOrder([
-            new AutoCompleteItem('Padmé Amidala', SearchQueryTypes.keyword),
-            new AutoCompleteItem('Padmé Amidala', SearchQueryTypes.person)]);
+            new AutoCompleteItem('Padmé Amidala', SearchQueryTypes.keyword)]);
           expect(await autocomplete('PADMÉ', SearchQueryTypes.keyword)).to.deep.equal([
             new AutoCompleteItem('Padmé Amidala', SearchQueryTypes.keyword)]);
         });
@@ -1705,10 +1498,10 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
         it('should find accented text typed with the accents', async () => {
           expect(await names({value: 'Padmé', type: SearchQueryTypes.any_text} as TextSearch)).to.deep.equal([p2.name]);
           expect(await names({value: 'padmé amidala', type: SearchQueryTypes.keyword} as TextSearch)).to.deep.equal([p2.name]);
-          expect(await names({value: 'Padmé', type: SearchQueryTypes.person} as TextSearch)).to.deep.equal([p2.name]);
+          expect(await names({value: 'Padmé', type: SearchQueryTypes.keyword} as TextSearch)).to.deep.equal([p2.name]);
           expect(await names({
             value: 'Padmé Amidala',
-            type: SearchQueryTypes.person,
+            type: SearchQueryTypes.keyword,
             matchType: TextSearchQueryMatchTypes.exact_match
           } as TextSearch)).to.deep.equal([p2.name]);
         });
@@ -1717,7 +1510,7 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
           const found = [
             await names({value: 'padme', type: SearchQueryTypes.any_text} as TextSearch),
             await names({value: 'Padme Amidala', type: SearchQueryTypes.keyword} as TextSearch),
-            await names({value: 'padme', type: SearchQueryTypes.person} as TextSearch)
+            await names({value: 'padme', type: SearchQueryTypes.keyword} as TextSearch)
           ];
           expect(found).to.deep.equal([[p2.name], [p2.name], [p2.name]]);
         });
@@ -1725,11 +1518,11 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
         // SQLite's LIKE ignores the case only of ASCII letters
         it('should ignore the case of accented letters', async () => {
           expect(await names({value: 'PADMÉ', type: SearchQueryTypes.any_text} as TextSearch)).to.deep.equal([p2.name]);
-          expect(await names({value: 'PADMÉ AMIDALA', type: SearchQueryTypes.person} as TextSearch)).to.deep.equal([p2.name]);
+          expect(await names({value: 'PADMÉ AMIDALA', type: SearchQueryTypes.keyword} as TextSearch)).to.deep.equal([p2.name]);
         });
 
         it('should leave out accented text from a negated search typed without the accents', async () => {
-          expect(await names({value: 'padme', type: SearchQueryTypes.person, negate: true} as TextSearch))
+          expect(await names({value: 'padme', type: SearchQueryTypes.keyword, negate: true} as TextSearch))
             .to.not.include(p2.name);
         });
       });

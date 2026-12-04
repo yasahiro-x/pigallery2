@@ -12,27 +12,27 @@
       "type": 2,
       "list": [
         {
-          "type": 105,
+          "type": 104,
           "value": "Balu the bear",
           "matchType": 1
         },
         {
-          "type": 105,
+          "type": 104,
           "value": "Boo-Boo Bear",
           "matchType": 1
         },
         {
-          "type": 105,
+          "type": 104,
           "value": "Hugin the raven",
           "matchType": 1
         },
         {
-          "type": 105,
+          "type": 104,
           "value": "Akela the wolf",
           "matchType": 1
         },
         {
-          "type": 105,
+          "type": 104,
           "value": "Alvin the Squirrel",
           "matchType": 1
         }

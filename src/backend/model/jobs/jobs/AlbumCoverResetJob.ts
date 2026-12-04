@@ -26,7 +26,6 @@ export class AlbumCoverRestJob extends Job {
     this.Progress.Processed++;
     await ObjectManagers.getInstance().CoverManager.resetCovers();
     await ObjectManagers.getInstance().AlbumManager.invalidateCache();
-    await ObjectManagers.getInstance().PersonManager.invalidateCache();
     return false;
   }
 }

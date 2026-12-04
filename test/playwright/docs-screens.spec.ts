@@ -21,7 +21,6 @@ const SEARCH_AND = 1; // SearchQueryTypes.AND
 const SEARCH_RATING = 12; // SearchQueryTypes.rating
 const SEARCH_DIRECTORY = 102; // SearchQueryTypes.directory
 const SEARCH_KEYWORD = 104; // SearchQueryTypes.keyword
-const SEARCH_PERSON = 105; // SearchQueryTypes.person
 const EXACT_MATCH = 1; // TextSearchQueryMatchTypes.exact_match
 
 /**
@@ -69,7 +68,7 @@ test.describe('Docs generation', () => {
   // one after the other: the first requests generate the thumbnails
   test.describe.configure({mode: 'default', timeout: 40000});
 
-  // albums, faces and the search hints need all folders in the DB: global-setup.ts indexes them
+  // albums and the search hints need all folders in the DB: global-setup.ts indexes them
 
   test('Main page', async ({page}) => {
     await openFolder(page, SHOWCASE_FOLDER);
@@ -87,7 +86,7 @@ test.describe('Docs generation', () => {
   test('Search', async ({page}) => {
     await openFolder(page, SHOWCASE_FOLDER);
     await page.locator('.search-text').clear();
-    // the hints show keywords, a place and faces
+    // the hints show keywords and a place
     await page.locator('.search-text').pressSequentially('keyword:"Arizona" and be');
     await expect(page.locator('.autocomplete-item').first()).toBeVisible();
     await screenshot(page, 'search', {x: 200, y: 0, width: WIDTH * 2 / 3, height: HEIGHT * 2 / 3});
@@ -142,13 +141,6 @@ test.describe('Docs generation', () => {
     await screenshot(page, 'albums', {x: 0, y: 0, width: WIDTH * 2 / 3, height: HEIGHT * 2 / 3});
   });
 
-  test('faces', async ({page}) => {
-    const faces = page.waitForResponse(res => new URL(res.url()).pathname === '/pgapi/person');
-    await page.goto('/faces');
-    await faces;
-    await screenshot(page, 'faces', {x: 0, y: 0, width: WIDTH * 2 / 3, height: HEIGHT * 2 / 3});
-  });
-
   test('random link', async ({page}) => {
     await openFolder(page, '/gallery/');
     await page.locator('ng-icon[name="ionMenuOutline"]').click();
@@ -157,7 +149,7 @@ test.describe('Docs generation', () => {
     const query = {
       type: SEARCH_AND, list: [
         {type: SEARCH_KEYWORD, value: 'Bearizona', matchType: EXACT_MATCH},
-        {type: SEARCH_PERSON, value: 'Balu the bear', matchType: EXACT_MATCH}]
+        {type: SEARCH_KEYWORD, value: 'Balu the bear', matchType: EXACT_MATCH}]
     };
     await page.locator('#randomLink').fill('https://<your domain>/pgapi/gallery/random/' + JSON.stringify(query), {force: true});
     // the dialog starts with the opened folder (#1313)
@@ -357,10 +349,7 @@ const tour = async (page: Page, record: boolean, recordingStarted: number): Prom
   await expectVisiblePhotosLoaded(page, LOAD_TIMEOUT);
   await hold(2500);
 
-  // faces and albums
-  await glideAndClick(page, page.locator('app-frame nav ul.navbar-nav.mb-0 .nav-link').filter({hasText: 'Faces'}));
-  await expect(page.locator('app-face').first()).toBeVisible();
-  await hold(2500);
+  // albums
   await glideAndClick(page, page.locator('app-frame nav ul.navbar-nav.mb-0 .nav-link').filter({hasText: 'Albums'}));
   await expect(page.locator('app-album').first()).toBeVisible();
   await hold(2500);

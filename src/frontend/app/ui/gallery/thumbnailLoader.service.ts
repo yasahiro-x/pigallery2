@@ -3,8 +3,6 @@ import {GalleryCacheService} from './cache.gallery.service';
 import {Media} from './Media';
 import {MediaIcon} from './MediaIcon';
 import {Config} from '../../../../common/config/public/Config';
-import {PersonDTO} from '../../../../common/entities/PersonDTO';
-import {Person} from '../faces/Person';
 
 export enum ThumbnailLoadingPriority {
   extraHigh = 4,
@@ -108,21 +106,6 @@ export class ThumbnailLoaderService {
         (): void => {
           media.thumbnailLoaded();
           this.galleryCacheService.mediaUpdated(media.media);
-        },
-        priority,
-        listener
-    );
-  }
-
-  loadPersonThumbnail(
-      person: PersonDTO,
-      priority: ThumbnailLoadingPriority,
-      listener: ThumbnailLoadingListener
-  ): ThumbnailTaskEntity {
-    return this.load(
-        Person.getThumbnailUrl(person),
-        (): void => {
-          // no callback
         },
         priority,
         listener

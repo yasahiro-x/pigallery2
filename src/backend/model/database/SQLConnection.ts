@@ -14,17 +14,14 @@ import {MediaEntity} from './enitites/MediaEntity';
 import {VideoEntity} from './enitites/VideoEntity';
 import {DataStructureVersion} from '../../../common/DataStructureVersion';
 import {FileEntity} from './enitites/FileEntity';
-import {PersonEntry} from './enitites/person/PersonEntry';
 import {Utils} from '../../../common/Utils';
 import * as path from 'node:path';
 import {MySQLConfig, ServerDataBaseConfig, SQLiteConfig} from '../../../common/config/private/PrivateConfig';
 import {AlbumBaseEntity} from './enitites/album/AlbumBaseEntity';
 import {SavedSearchEntity} from './enitites/album/SavedSearchEntity';
 import {NotificationManager} from '../NotifocationManager';
-import {PersonJunctionTable} from './enitites/person/PersonJunctionTable';
 import {MDFileEntity} from './enitites/MDFileEntity';
 import {ProjectedDirectoryCacheEntity} from './enitites/ProjectedDirectoryCacheEntity';
-import {ProjectedPersonCacheEntity} from './enitites/person/ProjectedPersonCacheEntity';
 import {ProjectedAlbumCacheEntity} from './enitites/album/ProjectedAlbumCacheEntity';
 import {foldText} from './enitites/EntityUtils';
 
@@ -42,8 +39,6 @@ export class SQLConnection {
     UserEntity,
     FileEntity,
     MDFileEntity,
-    PersonJunctionTable,
-    PersonEntry,
     MediaEntity,
     PhotoEntity,
     VideoEntity,
@@ -53,7 +48,6 @@ export class SQLConnection {
     VersionEntity,
     // projection-aware cache entries
     ProjectedDirectoryCacheEntity,
-    ProjectedPersonCacheEntity,
     ProjectedAlbumCacheEntity
   ];
   private static connection: DataSource | null = null;

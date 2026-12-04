@@ -23,7 +23,7 @@ describe('SearchQueryDTOUtils.sortQuery', () => {
   describe('AND and OR ordering', () => {
     it('should treat (A AND B) equal to (B AND A)', () => {
       const A: TextSearch = {type: SearchQueryTypes.keyword, value: 'alpha'};
-      const B: TextSearch = {type: SearchQueryTypes.person, value: 'bob'};
+      const B: TextSearch = {type: SearchQueryTypes.position, value: 'bob'};
       const q1: ANDSearchQuery = {type: SearchQueryTypes.AND, list: [A, B]};
       const q2: ANDSearchQuery = {type: SearchQueryTypes.AND, list: [B, A]};
 
@@ -50,7 +50,7 @@ describe('SearchQueryDTOUtils.sortQuery', () => {
   describe('SOME_OF ordering and min preservation', () => {
     it('should keep min and ignore list order; also preserve negate flags', () => {
       const x1: TextSearch = {type: SearchQueryTypes.keyword, value: 'x'};
-      const x2: TextSearch = {type: SearchQueryTypes.person, value: 'y', negate: true};
+      const x2: TextSearch = {type: SearchQueryTypes.caption, value: 'y', negate: true};
       const x3: TextSearch = {type: SearchQueryTypes.directory, value: 'z'};
 
       const q1: SomeOfSearchQuery = {
@@ -74,8 +74,8 @@ describe('SearchQueryDTOUtils.sortQuery', () => {
       const expected = [x1, x2, x3].map((c) => SearchQueryUtils.stringifyForComparison(c));
       expect(serializedChildren.sort()).to.deep.equal(expected.sort());
 
-      // Negate flag stayed on the same semantic child (person:y)
-      const hasNegPersonY = s.list.some((c) => (c as TextSearch).type === SearchQueryTypes.person && (c as TextSearch).value === 'y' && !!(c as TextSearch).negate);
+      // Negate flag stayed on the same semantic child (caption:y)
+      const hasNegPersonY = s.list.some((c) => (c as TextSearch).type === SearchQueryTypes.caption && (c as TextSearch).value === 'y' && !!(c as TextSearch).negate);
       expect(hasNegPersonY).to.equal(true);
     });
   });
@@ -131,22 +131,22 @@ describe('SearchQueryDTOUtils.validateSearchQuery', () => {
   };
 
   it('should validate a top-level leaf with mathtype exact_match', () => {
-    const q: TextSearch = {type: SearchQueryTypes.person, value: 'alice', matchType: TextSearchQueryMatchTypes.exact_match};
+    const q: TextSearch = {type: SearchQueryTypes.caption, value: 'alice', matchType: TextSearchQueryMatchTypes.exact_match};
     assertValid(q);
   });
 
   it('should validate a top-level leaf with mathtype like', () => {
-    const q: TextSearch = {type: SearchQueryTypes.person, value: 'alice', matchType: TextSearchQueryMatchTypes.like};
+    const q: TextSearch = {type: SearchQueryTypes.caption, value: 'alice', matchType: TextSearchQueryMatchTypes.like};
     assertValid(q);
   });
 
   it('should validate a top-level leaf with mathtype like and spaces', () => {
-    const q: TextSearch = {type: SearchQueryTypes.person, value: 'alice doe', matchType: TextSearchQueryMatchTypes.like};
+    const q: TextSearch = {type: SearchQueryTypes.caption, value: 'alice doe', matchType: TextSearchQueryMatchTypes.like};
     assertValid(q);
   });
 
   it('should validate a top-level leaf with negate:false', () => {
-    const q: TextSearch = {type: SearchQueryTypes.person, value: 'alice', negate: false};
+    const q: TextSearch = {type: SearchQueryTypes.caption, value: 'alice', negate: false};
     assertValid(q);
   });
 
@@ -154,7 +154,7 @@ describe('SearchQueryDTOUtils.validateSearchQuery', () => {
     const q: ANDSearchQuery = {
       type: SearchQueryTypes.AND,
       list: [
-        {type: SearchQueryTypes.person, value: 'bob', negate: false} as TextSearch,
+        {type: SearchQueryTypes.caption, value: 'bob', negate: false} as TextSearch,
         {type: SearchQueryTypes.keyword, value: 'k'} as TextSearch,
       ],
     };
@@ -184,7 +184,7 @@ describe('SearchQueryDTOUtils.validateSearchQuery', () => {
       min: 1,
       list: [
         {type: SearchQueryTypes.keyword, value: 'x', negate: false} as TextSearch,
-        {type: SearchQueryTypes.person, value: 'y'} as TextSearch,
+        {type: SearchQueryTypes.caption, value: 'y'} as TextSearch,
       ],
     };
     assertValid(q);
@@ -199,21 +199,21 @@ describe('SearchQueryDTOUtils.urlify', () => {
   };
 
   it('should validate a top-level leaf with negate:false', () => {
-    const q: TextSearch = {type: SearchQueryTypes.person, value: 'alice', negate: false};
+    const q: TextSearch = {type: SearchQueryTypes.caption, value: 'alice', negate: false};
     assertValid(q);
-    expect(SearchQueryUtils.urlify(q)).to.equal('{"t":105,"v":"alice"}');
+    expect(SearchQueryUtils.urlify(q)).to.equal('{"t":101,"v":"alice"}');
   });
 
   it('should validate an AND with a child having negate:false', () => {
     const q: ANDSearchQuery = {
       type: SearchQueryTypes.AND,
       list: [
-        {type: SearchQueryTypes.person, value: 'bob', negate: false} as TextSearch,
+        {type: SearchQueryTypes.caption, value: 'bob', negate: false} as TextSearch,
         {type: SearchQueryTypes.keyword, value: 'k'} as TextSearch,
       ],
     };
     assertValid(q);
-    expect(SearchQueryUtils.urlify(q)).to.equal('{"t":1,"l":[{"t":105,"v":"bob"},{"t":104,"v":"k"}]}');
+    expect(SearchQueryUtils.urlify(q)).to.equal('{"t":1,"l":[{"t":101,"v":"bob"},{"t":104,"v":"k"}]}');
   });
 
   it('should use shortened JSON for complex/ambiguous queries if necessary', () => {
@@ -243,7 +243,7 @@ describe('SearchQueryDTOUtils.urlify', () => {
           value: '8004 Dienerstrasse 7'
         } as TextSearch,
         {
-          type: SearchQueryTypes.person,
+          type: SearchQueryTypes.caption,
           value: 'Szendrei Alma',
           matchType: TextSearchQueryMatchTypes.exact_match
         } as TextSearch
@@ -482,12 +482,12 @@ describe('SearchQueryDTOUtils.parseURLifiedQuery', () => {
   });
 
   it('should parse an urlified query', () => {
-    expect(SearchQueryUtils.parseURLifiedQuery('{"t":105,"v":"alice"}'))
-      .to.deep.equal({type: SearchQueryTypes.person, value: 'alice'});
+    expect(SearchQueryUtils.parseURLifiedQuery('{"t":101,"v":"alice"}'))
+      .to.deep.equal({type: SearchQueryTypes.caption, value: 'alice'});
   });
 
   it('should search for a plain text url as any text', () => {
-    for (const text of ['squirrel', 'árvíztűrő tükörfúrógép', '{"t":105', '2015', 'true', 'null', '[1,2]', '"quoted"']) {
+    for (const text of ['squirrel', 'árvíztűrő tükörfúrógép', '{"t":101', '2015', 'true', 'null', '[1,2]', '"quoted"']) {
       expect(SearchQueryUtils.parseURLifiedQuery(text), text)
         .to.deep.equal({type: SearchQueryTypes.any_text, value: text} as TextSearch);
     }
@@ -495,9 +495,8 @@ describe('SearchQueryDTOUtils.parseURLifiedQuery', () => {
 });
 
 describe('SearchQueryDTOUtils.urlifyExactMatch', () => {
-  it('should build the exact match search of a keyword, a person and a place', () => {
+  it('should build the exact match search of a keyword and a place', () => {
     expect(SearchQueryUtils.urlifyExactMatch(SearchQueryTypes.keyword, 'Balaton nyár')).to.equal('{"t":104,"mt":1,"v":"Balaton nyár"}');
-    expect(SearchQueryUtils.urlifyExactMatch(SearchQueryTypes.person, 'Árvíztűrő Tükörfúrógép')).to.equal('{"t":105,"mt":1,"v":"Árvíztűrő Tükörfúrógép"}');
     expect(SearchQueryUtils.urlifyExactMatch(SearchQueryTypes.position, 'Székesfehérvár')).to.equal('{"t":106,"mt":1,"v":"Székesfehérvár"}');
   });
 
@@ -514,7 +513,7 @@ describe('SearchQueryDTOUtils.isKnownQuery', () => {
     expect(SearchQueryUtils.isKnownQuery({type: SearchQueryTypes.date, min: 0} as SearchQueryDTO)).to.equal(true);
     expect(SearchQueryUtils.isKnownQuery({
       type: SearchQueryTypes.AND, list: [
-        {type: SearchQueryTypes.person, value: 'Árvíztűrő Tükörfúrógép'} as TextSearch,
+        {type: SearchQueryTypes.caption, value: 'Árvíztűrő Tükörfúrógép'} as TextSearch,
         {type: SearchQueryTypes.OR, list: [{type: SearchQueryTypes.rating, min: 3} as SearchQueryDTO]} as SearchQueryDTO
       ]
     } as SearchQueryDTO)).to.equal(true);
@@ -577,7 +576,7 @@ describe('SearchQueryDTOUtils.hasRelativeDate', () => {
       type: SearchQueryTypes.AND,
       list: [
         {type: SearchQueryTypes.directory, value: 'trips'} as DirectorySearch,
-        {type: SearchQueryTypes.OR, list: [{type: SearchQueryTypes.person, value: 'Alice'} as TextSearch]} as ORSearchQuery
+        {type: SearchQueryTypes.OR, list: [{type: SearchQueryTypes.caption, value: 'Alice'} as TextSearch]} as ORSearchQuery
       ]
     } as ANDSearchQuery)).to.equal(false);
     expect(SearchQueryUtils.hasRelativeDate({type: SearchQueryTypes.AND, list: []} as ANDSearchQuery)).to.equal(false);

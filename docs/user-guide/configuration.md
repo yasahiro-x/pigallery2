@@ -27,7 +27,7 @@ Default values can be also overwritten by prefixing the options with 'default-',
 
 App CLI options: 
   --Server-applicationTitle                                                  (default: 'PiGallery 2')
-  --Server-publicUrl                                                        If you access the page from local network it's good to know the public url for creating sharing link. (default: '')
+  --Server-publicUrl                                                        If you access the page from local network it's good to know the public url for links. (default: '')
   --Server-urlBase                                                          If you access the gallery under a sub url (like: https://mydomain.com/myGallery), set it here. If it is not working you might miss the '/' from the beginning of the url. (default: '')
   --Server-apiPath                                                          PiGallery api path. (default: '/pgapi')
   --Server-customHTMLHead                                                   Injects the content of this between the <head></head> HTML tags of the app. (You can use it to add analytics or custom code to the app). (default: '')
@@ -74,7 +74,7 @@ App CLI options:
   --Gallery-NavBar-enableDirectoryFlattening                                Adds a button to flatten the file structure, by listing the content of all subdirectories. (Won't work if the gallery has multiple folders with the same path.) (default: false)
   --Gallery-NavBar-defaultGidSize                                           Default grid size that is used to render photos and videos. (default: 'medium')
   --Gallery-NavBar-showItemCount                                            Shows the number photos and videos on the navigation bar. (default: true)
-  --Gallery-NavBar-links                                                    Visible links in the top menu. (default: [{"type":1},{"type":3},{"type":2}])
+  --Gallery-NavBar-links                                                    Visible links in the top menu. (default: [{"type":1},{"type":3}])
   --Gallery-NavBar-NavbarShowDelay                                          Ratio of the page height, you need to scroll to show the navigation bar. (default: 0.3)
   --Gallery-NavBar-NavbarHideDelay                                          Ratio of the page height, you need to scroll to hide the navigation bar. (default: 0.15)
   --Gallery-NavBar-showScrollUpButton                                       Set when the floating scroll-up button should be visible. (default: 'mobileOnly')
@@ -90,7 +90,6 @@ App CLI options:
   --Gallery-captionFirstNaming                                              Show the caption (IPTC 120) tags from the EXIF data instead of the filenames. (default: false)
   --Gallery-Lightbox-slideshowSpeed                                         Default time interval for displaying a photo in the slide show. (default: 5)
   --Gallery-Lightbox-captionAlwaysOn                                        If enabled, lightbox will always show caption by default, not only on hover. (default: false)
-  --Gallery-Lightbox-facesAlwaysOn                                          If enabled, lightbox will always show faces by default, not only on hover. (default: false)
   --Gallery-Lightbox-loopVideos                                             If enabled, lightbox will loop videos by default. (default: false)
   --Gallery-Lightbox-loopSlideshow                                          If enabled, the lightbox starts over from the first photo after the last one, and going back from the first photo jumps to the last one. (default: true)
   --Gallery-Lightbox-loadFullImageOnZoom                                    Enables loading the full resolution image on zoom in the lightbox (preview). (default: true)
@@ -98,7 +97,7 @@ App CLI options:
   --Gallery-Lightbox-Titles-topLeftTitle                                     (default: [6])
   --Gallery-Lightbox-Titles-topLeftSubtitle                                  (default: [5])
   --Gallery-Lightbox-Titles-bottomLeftTitle                                  (default: [10,9])
-  --Gallery-Lightbox-Titles-bottomLeftSubtitle                               (default: [8])
+  --Gallery-Lightbox-Titles-bottomLeftSubtitle                               (default: [7])
   --Gallery-Themes-enabled                                                  Enable themes and color modes. (default: true)
   --Gallery-Themes-defaultMode                                              Sets the default theme mode that is used for the application. (default: 'auto')
   --Gallery-Themes-selectedTheme                                            Selected theme to use on the site. (default: 'modern')
@@ -120,8 +119,7 @@ App CLI options:
   --Media-Video-transcoding-preset                                          A preset is a collection of options that will provide a certain encoding speed to compression ratio. A slower preset will provide better compression (compression is quality per filesize). (default: 'medium')
   --Media-Video-transcoding-customOutputOptions                             It will be sent to ffmpeg as it is, as custom output options. (default: [])
   --Media-Video-transcoding-customInputOptions                              It will be sent to ffmpeg as it is, as custom input options. (default: [])
-  --Media-Photo-iconSize                                                    Icon size (used on maps). (default: 45)
-  --Media-Photo-personThumbnailSize                                         Person (face) thumbnail size. (default: 200)
+  --Media-Photo-iconSize                                                    Icon size (used on the duplicates page). (default: 45)
   --Media-Photo-thumbnailSizes                                              Size of the thumbnails and photo previews. The best matching size will be used (smaller for photo and video thumbnail, bigger for photo preview). More sizes give better quality, but use more storage and CPU to render. If size is 240, that shorter side of the thumbnail will be 240 pixels. (default: [320,540,1080,2160])
   --Media-Photo-concurrentThumbnailGenerationsLimit                         By default the app uses the number of cpus -1 concurrent threads to generate thumbnails. Set this number higher than 0 to limit the number of concurrent threads. (default: 0)
   --Media-Photo-supportedFormats                                            Photo formats that are supported. Browser needs to support these formats natively. Also sharp (libvips) package should be able to convert these formats. (default: ["gif","jpeg","jpg","jpe","png","webp","svg","avif","heic","dng","arw","tiff","jxl"])
@@ -129,20 +127,13 @@ App CLI options:
   --Media-Photo-quality                                                     Between 0-100. (default: 80)
   --Media-Photo-smartSubsample                                              Use high quality chroma subsampling in webp. See: https://sharp.pixelplumbing.com/api-output#webp. (default: true)
   --Media-Photo-sharpOptions                                                Add any sharp options here. They will be added to sharp constructor as raw params. See: https://sharp.pixelplumbing.com/api-constructor/. (default: {"test":444})
-  --Media-Photo-personFaceMargin                                            This ratio of the face bounding box will be added to the face as a margin. Higher number add more margin. (default: 0.7)
   --Media-Photo-animateGif                                                  Converts Gif to animated webp. (default: true)
   --Media-LivePhoto-enabled                                                 Pairs Apple Live Photo still images with their companion video clips using Content Identifier metadata. (default: true)
   --Media-folder                                                            Images are loaded from this folder (read permission required) (default: 'demo/images')
   --Media-tempFolder                                                        Thumbnails, converted photos, videos will be stored here (write permission required) (default: 'demo/tmp')
-  --MetaFile-gpx                                                            Reads *.gpx files and renders them on the map. (default: true)
-  --MetaFile-GPXCompressing-enabled                                         Enables lossy (based on delta time and distance. Too frequent points are removed) GPX compression. (default: true)
-  --MetaFile-GPXCompressing-onTheFly                                        Enables on the fly *.gpx compression. (default: true)
-  --MetaFile-GPXCompressing-minDistance                                     Filters out entry that are closer than this to each other in meters. (default: 5)
-  --MetaFile-GPXCompressing-maxMiddleDeviance                               Filters out entry that would fall on the line if we would just connect the previous and the next points. This setting sets the sensitivity for that (higher number, more points are filtered). (default: 5)
-  --MetaFile-GPXCompressing-minTimeDistance                                 Filters out entry that are closer than this in time in milliseconds. (default: 5000)
   --MetaFile-markdown                                                       Reads *.md files in a directory and shows the next to the map. (default: true)
   --MetaFile-pg2conf                                                        Reads *.pg2conf files (You can use it for custom sorting and saved search (albums)). (default: true)
-  --MetaFile-supportedFormats                                               The app will read and process these files. (default: ["gpx","pg2conf","md"])
+  --MetaFile-supportedFormats                                               The app will read and process these files. (default: ["pg2conf","md"])
   --Album-enabled                                                            (default: true)
   --Album-readAccessMinRole                                                 Required minimum right to show the albums tab. (default: 'User')
   --Album-writeAccessMinRole                                                Required minimum right to create and delete albums. Albums are visible to every user who can list them. (default: 'Admin')
@@ -154,31 +145,12 @@ App CLI options:
   --Search-AutoComplete-ItemsPerCategory-directory                          Maximum number autocomplete items shown per directory category. (default: 2)
   --Search-AutoComplete-ItemsPerCategory-caption                            Maximum number autocomplete items shown per caption category. (default: 3)
   --Search-AutoComplete-ItemsPerCategory-position                           Maximum number autocomplete items shown per position category. (default: 3)
-  --Search-AutoComplete-ItemsPerCategory-person                             Maximum number autocomplete items shown per faces category. (default: 5)
   --Search-AutoComplete-ItemsPerCategory-keyword                            Maximum number autocomplete items shown per keyword category. (default: 5)
   --Search-AutoComplete-cacheTimeout                                        Autocomplete cache timeout.  (default: 3600000)
   --Search-maxMediaResult                                                   Maximum number of photos and videos that are listed in one search result. (default: 10000)
   --Search-maxDirectoryResult                                               Maximum number of directories that are listed in one search result. (default: 200)
   --Search-listDirectories                                                  Search returns also with directories, not just media. (default: false)
   --Search-listMetafiles                                                    Search also returns with metafiles from directories that contain a media file of the matched search result. (default: true)
-  --Sharing-enabled                                                         Enables sharing. (default: true)
-  --Sharing-passwordRequired                                                Requires password protected sharing links. (default: false)
-  --Sharing-sharingKeyLength                                                The longer the keys are, the harder they are to guess. Changing this number won't invalidate existing sharing. (default: 8)
-  --Sharing-updateTimeout                                                   After creating a sharing link, it can be updated for this long. (default: 300000)
-  --Map-enabled                                                              (default: true)
-  --Map-useImageMarkers                                                     Map will use thumbnail images as markers instead of the default pin. (default: true)
-  --Map-mapProvider                                                          (default: 'OpenStreetMap')
-  --Map-mapboxAccessToken                                                   MapBox needs an access token to work, create one at https://www.mapbox.com. (default: '')
-  --Map-customLayers                                                        The map module will use these urls to fetch the map tiles. (default: [{"name":"street","url":"","darkLayer":false}])
-  --Map-maxPreviewMarkers                                                   Maximum number of markers to be shown on the map preview on the gallery page. (default: 50)
-  --Map-MapPathGroupConfig                                                  Markers are grouped and themed by these settings (default: [{"name":"Transportation","matchers":[{"matchers":["flight","flying"],"theme":{"color":"var(--bs-orange)","dashArray":"4 8","svgIcon":{"viewBox":"0 0 567 512","items":"<path d=\"M482.3 192c34.2 0 93.7 29 93.7 64c0 36-59.5 64-93.7 64l-116.6 0L265.2 495.9c-5.7 10-16.3 16.1-27.8 16.1l-56.2 0c-10.6 0-18.3-10.2-15.4-20.4l49-171.6L112 320 68.8 377.6c-3 4-7.8 6.4-12.8 6.4l-42 0c-7.8 0-14-6.3-14-14c0-1.3 .2-2.6 .5-3.9L32 256 .5 145.9c-.4-1.3-.5-2.6-.5-3.9c0-7.8 6.3-14 14-14l42 0c5 0 9.8 2.4 12.8 6.4L112 192l102.9 0-49-171.6C162.9 10.2 170.6 0 181.2 0l56.2 0c11.5 0 22.1 6.2 27.8 16.1L365.7 192l116.6 0z\"/>"}}},{"matchers":["drive","driving"],"theme":{"color":"var(--bs-orange)","dashArray":"4 8","svgIcon":{"viewBox":"0 0 640 512","items":"<path d=\"M171.3 96H224v96H111.3l30.4-75.9C146.5 104 158.2 96 171.3 96zM272 192V96h81.2c9.7 0 18.9 4.4 25 12l67.2 84H272zm256.2 1L428.2 68c-18.2-22.8-45.8-36-75-36H171.3c-39.3 0-74.6 23.9-89.1 60.3L40.6 196.4C16.8 205.8 0 228.9 0 256V368c0 17.7 14.3 32 32 32H65.3c7.6 45.4 47.1 80 94.7 80s87.1-34.6 94.7-80H385.3c7.6 45.4 47.1 80 94.7 80s87.1-34.6 94.7-80H608c17.7 0 32-14.3 32-32V320c0-65.2-48.8-119-111.8-127zM434.7 368a48 48 0 1 1 90.5 32 48 48 0 1 1 -90.5-32zM160 336a48 48 0 1 1 0 96 48 48 0 1 1 0-96z\"/>"}}},{"matchers":["ship","sailing","cruise"],"theme":{"color":"var(--bs-orange)","dashArray":"4 8","svgIcon":{"viewBox":"0 0 576 512","items":"<path d=\"M256 16c0-7 4.5-13.2 11.2-15.3s13.9 .4 17.9 6.1l224 320c3.4 4.9 3.8 11.3 1.1 16.6s-8.2 8.6-14.2 8.6H272c-8.8 0-16-7.2-16-16V16zM212.1 96.5c7 1.9 11.9 8.2 11.9 15.5V336c0 8.8-7.2 16-16 16H80c-5.7 0-11-3-13.8-8s-2.9-11-.1-16l128-224c3.6-6.3 11-9.4 18-7.5zM5.7 404.3C2.8 394.1 10.5 384 21.1 384H554.9c10.6 0 18.3 10.1 15.4 20.3l-4 14.3C550.7 473.9 500.4 512 443 512H133C75.6 512 25.3 473.9 9.7 418.7l-4-14.3z\"/>"}}}]},{"name":"Sport","matchers":[{"matchers":["(\b|_|-)run"],"theme":{"color":"var(--bs-primary)","dashArray":"","svgIcon":{"viewBox":"0 0 417 512","items":"<path d=\"M320 48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM125.7 175.5c9.9-9.9 23.4-15.5 37.5-15.5c1.9 0 3.8 .1 5.6 .3L137.6 254c-9.3 28 1.7 58.8 26.8 74.5l86.2 53.9-25.4 88.8c-4.9 17 5 34.7 22 39.6s34.7-5 39.6-22l28.7-100.4c5.9-20.6-2.6-42.6-20.7-53.9L238 299l30.9-82.4 5.1 12.3C289 264.7 323.9 288 362.7 288H384c17.7 0 32-14.3 32-32s-14.3-32-32-32H362.7c-12.9 0-24.6-7.8-29.5-19.7l-6.3-15c-14.6-35.1-44.1-61.9-80.5-73.1l-48.7-15c-11.1-3.4-22.7-5.2-34.4-5.2c-31 0-60.8 12.3-82.7 34.3L57.4 153.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l23.1-23.1zM91.2 352H32c-17.7 0-32 14.3-32 32s14.3 32 32 32h69.6c19 0 36.2-11.2 43.9-28.5L157 361.6l-9.5-6c-17.5-10.9-30.5-26.8-37.9-44.9L91.2 352z\"/>"}}},{"matchers":["(\b|_|-)walk"],"theme":{"color":"var(--bs-primary)","dashArray":"","svgIcon":{"viewBox":"0 0 320 512","items":"<path d=\"M160 48a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zM126.5 199.3c-1 .4-1.9 .8-2.9 1.2l-8 3.5c-16.4 7.3-29 21.2-34.7 38.2l-2.6 7.8c-5.6 16.8-23.7 25.8-40.5 20.2s-25.8-23.7-20.2-40.5l2.6-7.8c11.4-34.1 36.6-61.9 69.4-76.5l8-3.5c20.8-9.2 43.3-14 66.1-14c44.6 0 84.8 26.8 101.9 67.9L281 232.7l21.4 10.7c15.8 7.9 22.2 27.1 14.3 42.9s-27.1 22.2-42.9 14.3L247 287.3c-10.3-5.2-18.4-13.8-22.8-24.5l-9.6-23-19.3 65.5 49.5 54c5.4 5.9 9.2 13 11.2 20.8l23 92.1c4.3 17.1-6.1 34.5-23.3 38.8s-34.5-6.1-38.8-23.3l-22-88.1-70.7-77.1c-14.8-16.1-20.3-38.6-14.7-59.7l16.9-63.5zM68.7 398l25-62.4c2.1 3 4.5 5.8 7 8.6l40.7 44.4-14.5 36.2c-2.4 6-6 11.5-10.6 16.1L54.6 502.6c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L68.7 398z\"/>"}}},{"matchers":["(\b|_|-)hike","(\b|_|-)hiking"],"theme":{"color":"var(--bs-primary)","dashArray":"","svgIcon":{"viewBox":"0 0 384 512","items":"<path d=\"M192 48a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zm51.3 182.7L224.2 307l49.7 49.7c9 9 14.1 21.2 14.1 33.9V480c0 17.7-14.3 32-32 32s-32-14.3-32-32V397.3l-73.9-73.9c-15.8-15.8-22.2-38.6-16.9-60.3l20.4-84c8.3-34.1 42.7-54.9 76.7-46.4c19 4.8 35.6 16.4 46.4 32.7L305.1 208H336V184c0-13.3 10.7-24 24-24s24 10.7 24 24v55.8c0 .1 0 .2 0 .2s0 .2 0 .2V488c0 13.3-10.7 24-24 24s-24-10.7-24-24V272H296.6c-16 0-31-8-39.9-21.4l-13.3-20zM81.1 471.9L117.3 334c3 4.2 6.4 8.2 10.1 11.9l41.9 41.9L142.9 488.1c-4.5 17.1-22 27.3-39.1 22.8s-27.3-22-22.8-39.1zm55.5-346L101.4 266.5c-3 12.1-14.9 19.9-27.2 17.9l-47.9-8c-14-2.3-22.9-16.3-19.2-30L31.9 155c9.5-34.8 41.1-59 77.2-59h4.2c15.6 0 27.1 14.7 23.3 29.8z\"/>"}}},{"matchers":["(\b|_|-)bike","(\b|_|-)biking","(\b|_|-)cycling"],"theme":{"color":"var(--bs-primary)","dashArray":"","svgIcon":{"viewBox":"0 0 640 512","items":"<path d=\"M400 96a48 48 0 1 0 0-96 48 48 0 1 0 0 96zm27.2 64l-61.8-48.8c-17.3-13.6-41.7-13.8-59.1-.3l-83.1 64.2c-30.7 23.8-28.5 70.8 4.3 91.6L288 305.1V416c0 17.7 14.3 32 32 32s32-14.3 32-32V288c0-10.7-5.3-20.7-14.2-26.6L295 232.9l60.3-48.5L396 217c5.7 4.5 12.7 7 20 7h64c17.7 0 32-14.3 32-32s-14.3-32-32-32H427.2zM56 384a72 72 0 1 1 144 0A72 72 0 1 1 56 384zm200 0A128 128 0 1 0 0 384a128 128 0 1 0 256 0zm184 0a72 72 0 1 1 144 0 72 72 0 1 1 -144 0zm200 0a128 128 0 1 0 -256 0 128 128 0 1 0 256 0z\"/>"}}},{"matchers":["(\b|_|-)skiing","(\b|_|-)ski"],"theme":{"color":"var(--bs-primary)","dashArray":"","svgIcon":{"viewBox":"0 0 512 512","items":"<path d=\"M380.7 48a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zM2.7 268.9c6.1-11.8 20.6-16.3 32.4-10.2L232.7 361.3l46.2-69.2-75.1-75.1c-14.6-14.6-20.4-33.9-18.4-52.1l108.8 52 39.3 39.3c16.2 16.2 18.7 41.5 6 60.6L289.8 391l128.7 66.8c13.6 7.1 29.8 7.2 43.6 .3l15.2-7.6c11.9-5.9 26.3-1.1 32.2 10.7s1.1 26.3-10.7 32.2l-15.2 7.6c-27.5 13.7-59.9 13.5-87.2-.7L12.9 301.3C1.2 295.2-3.4 280.7 2.7 268.9zM118.9 65.6L137 74.2l8.7-17.4c4-7.9 13.6-11.1 21.5-7.2s11.1 13.6 7.2 21.5l-8.5 16.9 54.7 26.2c1.5-.7 3.1-1.4 4.7-2.1l83.4-33.4c34.2-13.7 72.8 4.2 84.5 39.2l17.1 51.2 52.1 26.1c15.8 7.9 22.2 27.1 14.3 42.9s-27.1 22.2-42.9 14.3l-58.1-29c-11.4-5.7-20-15.7-24.1-27.8l-5.8-17.3-27.3 12.1-6.8 3-6.7-3.2L151.5 116.7l-9.2 18.4c-4 7.9-13.6 11.1-21.5 7.2s-11.1-13.6-7.2-21.5l9-18-17.6-8.4c-8-3.8-11.3-13.4-7.5-21.3s13.4-11.3 21.3-7.5z\"/>"}}}]},{"name":"Other paths","matchers":[{"matchers":[],"theme":{"color":"var(--bs-secondary)","dashArray":"","svgIcon":{"viewBox":"","items":""}}}]}])
-  --Map-bendLongPathsTrigger                                                Map will bend the path if two points are this far apart on latitude axes. This intended to bend flight if only the end and the start points are given. (default: 0.5)
-  --Faces-enabled                                                            (default: true)
-  --Faces-sorting-method                                                     (default: 'PersonCount')
-  --Faces-sorting-ascending                                                  (default: true)
-  --Faces-keywordsToPersons                                                 If a photo has the same face (person) name and keyword, the app removes the duplicate, keeping the face only. (default: true)
-  --Faces-writeAccessMinRole                                                Required minimum right to star (favourite) a face. (default: 'Admin')
-  --Faces-readAccessMinRole                                                 Required minimum right to show the faces tab. (default: 'User')
   --RandomPhoto-enabled                                                     Enables random link generation. (default: true)
   --Extensions-enabled                                                       (default: true)
   --Extensions-repositoryUrl                                                Repository url that points to a list of extensions in .md format. (default: 'https://raw.githubusercontent.com/bpatrik/pigallery2/master/extension/REPOSITORY.md')
@@ -204,7 +176,7 @@ App CLI options:
   --Indexing-excludeFileList                                                Skip folders that contain a file with any of these names. (default: [])
   --Indexing-excludeFilenameList                                            Photos and videos to skip by file name. Supports * and ?, case-sensitive. E.g.: ._* or *.rm (default: [])
   --AlbumCover-SearchQuery                                                  Filters the sub-folders with this search query. If filter results no photo, the app will search again without the filter. (default: {"type":100,"value":""})
-  --AlbumCover-Sorting                                                      If multiple cover is available sorts them by these methods and selects the first one. Using random sorting does not allow to use any other sorting method. (default: [{"method":30,"ascending":false},{"method":20,"ascending":false},{"method":40,"ascending":false}])
+  --AlbumCover-Sorting                                                      If multiple cover is available sorts them by these methods and selects the first one. Using random sorting does not allow to use any other sorting method. (default: [{"method":30,"ascending":false},{"method":20,"ascending":false}])
   --Duplicates-listingLimit                                                 Maximum number of duplicates to list. (default: 1000)
   --Messaging-Email-emailFrom                                               Some services do not allow sending from random e-mail addresses. Set this accordingly. (default: 'noreply@pigallery2.com')
   --Messaging-Email-smtp-host                                               SMTP host server (default: '')
@@ -215,11 +187,11 @@ App CLI options:
   --Messaging-Email-smtp-password                                           Password to connect to the SMTP server. (default: '')
   --Jobs-maxSavedProgress                                                   Job history size. (default: 20)
   --Jobs-mediaProcessingBatchSize                                           Jobs load this many photos or videos from the DB for processing at once. (default: 1000)
-  --Jobs-scheduled                                                           (default: [{"name":"Indexing","jobName":"Indexing","config":{"indexChangesOnly":true},"allowParallelRun":false,"trigger":{"type":1,"periodicity":7,"atTime":0}},{"name":"Album Cover Filling","jobName":"Album Cover Filling","config":{},"allowParallelRun":false,"trigger":{"type":4,"periodicity":7,"atTime":0,"afterScheduleName":"Indexing"}},{"name":"Photo Converting","jobName":"Photo Converting","config":{"sizes":[320],"maxVideoSize":800,"indexedOnly":true},"allowParallelRun":false,"trigger":{"type":4,"periodicity":7,"atTime":0,"afterScheduleName":"Album Cover Filling"}},{"name":"Video Converting","jobName":"Video Converting","config":{"indexedOnly":true},"allowParallelRun":false,"trigger":{"type":4,"periodicity":7,"atTime":0,"afterScheduleName":"Photo Converting"}},{"name":"GPX Compression","jobName":"GPX Compression","config":{"indexedOnly":true},"allowParallelRun":false,"trigger":{"type":4,"periodicity":7,"atTime":0,"afterScheduleName":"Video Converting"}},{"name":"Temp Folder Cleaning","jobName":"Temp Folder Cleaning","config":{"indexedOnly":true},"allowParallelRun":false,"trigger":{"type":4,"periodicity":7,"atTime":0,"afterScheduleName":"GPX Compression"}}])
+  --Jobs-scheduled                                                           (default: [{"name":"Indexing","jobName":"Indexing","config":{"indexChangesOnly":true},"allowParallelRun":false,"trigger":{"type":1,"periodicity":7,"atTime":0}},{"name":"Album Cover Filling","jobName":"Album Cover Filling","config":{},"allowParallelRun":false,"trigger":{"type":4,"periodicity":7,"atTime":0,"afterScheduleName":"Indexing"}},{"name":"Photo Converting","jobName":"Photo Converting","config":{"sizes":[320],"maxVideoSize":800,"indexedOnly":true},"allowParallelRun":false,"trigger":{"type":4,"periodicity":7,"atTime":0,"afterScheduleName":"Album Cover Filling"}},{"name":"Video Converting","jobName":"Video Converting","config":{"indexedOnly":true},"allowParallelRun":false,"trigger":{"type":4,"periodicity":7,"atTime":0,"afterScheduleName":"Photo Converting"}},{"name":"Temp Folder Cleaning","jobName":"Temp Folder Cleaning","config":{"indexedOnly":true},"allowParallelRun":false,"trigger":{"type":4,"periodicity":7,"atTime":0,"afterScheduleName":"Video Converting"}}])
 
 Environmental variables: 
   Server-applicationTitle                                                (default: 'PiGallery 2')
-  Server-publicUrl                                                      If you access the page from local network it's good to know the public url for creating sharing link. (default: '')
+  Server-publicUrl                                                      If you access the page from local network it's good to know the public url for links. (default: '')
   Server-urlBase                                                        If you access the gallery under a sub url (like: https://mydomain.com/myGallery), set it here. If it is not working you might miss the '/' from the beginning of the url. (default: '')
   Server-apiPath                                                        PiGallery api path. (default: '/pgapi')
   Server-customHTMLHead                                                 Injects the content of this between the <head></head> HTML tags of the app. (You can use it to add analytics or custom code to the app). (default: '')
@@ -267,7 +239,7 @@ Environmental variables:
   Gallery-NavBar-enableDirectoryFlattening                              Adds a button to flatten the file structure, by listing the content of all subdirectories. (Won't work if the gallery has multiple folders with the same path.) (default: false)
   Gallery-NavBar-defaultGidSize                                         Default grid size that is used to render photos and videos. (default: 'medium')
   Gallery-NavBar-showItemCount                                          Shows the number photos and videos on the navigation bar. (default: true)
-  Gallery-NavBar-links                                                  Visible links in the top menu. (default: [{"type":1},{"type":3},{"type":2}])
+  Gallery-NavBar-links                                                  Visible links in the top menu. (default: [{"type":1},{"type":3}])
   Gallery-NavBar-NavbarShowDelay                                        Ratio of the page height, you need to scroll to show the navigation bar. (default: 0.3)
   Gallery-NavBar-NavbarHideDelay                                        Ratio of the page height, you need to scroll to hide the navigation bar. (default: 0.15)
   Gallery-NavBar-showScrollUpButton                                     Set when the floating scroll-up button should be visible. (default: 'mobileOnly')
@@ -283,7 +255,6 @@ Environmental variables:
   Gallery-captionFirstNaming                                            Show the caption (IPTC 120) tags from the EXIF data instead of the filenames. (default: false)
   Gallery-Lightbox-slideshowSpeed                                       Default time interval for displaying a photo in the slide show. (default: 5)
   Gallery-Lightbox-captionAlwaysOn                                      If enabled, lightbox will always show caption by default, not only on hover. (default: false)
-  Gallery-Lightbox-facesAlwaysOn                                        If enabled, lightbox will always show faces by default, not only on hover. (default: false)
   Gallery-Lightbox-loopVideos                                           If enabled, lightbox will loop videos by default. (default: false)
   Gallery-Lightbox-loopSlideshow                                        If enabled, the lightbox starts over from the first photo after the last one, and going back from the first photo jumps to the last one. (default: true)
   Gallery-Lightbox-loadFullImageOnZoom                                  Enables loading the full resolution image on zoom in the lightbox (preview). (default: true)
@@ -291,7 +262,7 @@ Environmental variables:
   Gallery-Lightbox-Titles-topLeftTitle                                   (default: [6])
   Gallery-Lightbox-Titles-topLeftSubtitle                                (default: [5])
   Gallery-Lightbox-Titles-bottomLeftTitle                                (default: [10,9])
-  Gallery-Lightbox-Titles-bottomLeftSubtitle                             (default: [8])
+  Gallery-Lightbox-Titles-bottomLeftSubtitle                             (default: [7])
   Gallery-Themes-enabled                                                Enable themes and color modes. (default: true)
   Gallery-Themes-defaultMode                                            Sets the default theme mode that is used for the application. (default: 'auto')
   Gallery-Themes-selectedTheme                                          Selected theme to use on the site. (default: 'modern')
@@ -313,8 +284,7 @@ Environmental variables:
   Media-Video-transcoding-preset                                        A preset is a collection of options that will provide a certain encoding speed to compression ratio. A slower preset will provide better compression (compression is quality per filesize). (default: 'medium')
   Media-Video-transcoding-customOutputOptions                           It will be sent to ffmpeg as it is, as custom output options. (default: [])
   Media-Video-transcoding-customInputOptions                            It will be sent to ffmpeg as it is, as custom input options. (default: [])
-  Media-Photo-iconSize                                                  Icon size (used on maps). (default: 45)
-  Media-Photo-personThumbnailSize                                       Person (face) thumbnail size. (default: 200)
+  Media-Photo-iconSize                                                  Icon size (used on the duplicates page). (default: 45)
   Media-Photo-thumbnailSizes                                            Size of the thumbnails and photo previews. The best matching size will be used (smaller for photo and video thumbnail, bigger for photo preview). More sizes give better quality, but use more storage and CPU to render. If size is 240, that shorter side of the thumbnail will be 240 pixels. (default: [320,540,1080,2160])
   Media-Photo-concurrentThumbnailGenerationsLimit                       By default the app uses the number of cpus -1 concurrent threads to generate thumbnails. Set this number higher than 0 to limit the number of concurrent threads. (default: 0)
   Media-Photo-supportedFormats                                          Photo formats that are supported. Browser needs to support these formats natively. Also sharp (libvips) package should be able to convert these formats. (default: ["gif","jpeg","jpg","jpe","png","webp","svg","avif","heic","dng","arw","tiff","jxl"])
@@ -322,20 +292,13 @@ Environmental variables:
   Media-Photo-quality                                                   Between 0-100. (default: 80)
   Media-Photo-smartSubsample                                            Use high quality chroma subsampling in webp. See: https://sharp.pixelplumbing.com/api-output#webp. (default: true)
   Media-Photo-sharpOptions                                              Add any sharp options here. They will be added to sharp constructor as raw params. See: https://sharp.pixelplumbing.com/api-constructor/. (default: {"test":444})
-  Media-Photo-personFaceMargin                                          This ratio of the face bounding box will be added to the face as a margin. Higher number add more margin. (default: 0.7)
   Media-Photo-animateGif                                                Converts Gif to animated webp. (default: true)
   Media-LivePhoto-enabled                                               Pairs Apple Live Photo still images with their companion video clips using Content Identifier metadata. (default: true)
   Media-folder                                                          Images are loaded from this folder (read permission required) (default: 'demo/images')
   Media-tempFolder                                                      Thumbnails, converted photos, videos will be stored here (write permission required) (default: 'demo/tmp')
-  MetaFile-gpx                                                          Reads *.gpx files and renders them on the map. (default: true)
-  MetaFile-GPXCompressing-enabled                                       Enables lossy (based on delta time and distance. Too frequent points are removed) GPX compression. (default: true)
-  MetaFile-GPXCompressing-onTheFly                                      Enables on the fly *.gpx compression. (default: true)
-  MetaFile-GPXCompressing-minDistance                                   Filters out entry that are closer than this to each other in meters. (default: 5)
-  MetaFile-GPXCompressing-maxMiddleDeviance                             Filters out entry that would fall on the line if we would just connect the previous and the next points. This setting sets the sensitivity for that (higher number, more points are filtered). (default: 5)
-  MetaFile-GPXCompressing-minTimeDistance                               Filters out entry that are closer than this in time in milliseconds. (default: 5000)
   MetaFile-markdown                                                     Reads *.md files in a directory and shows the next to the map. (default: true)
   MetaFile-pg2conf                                                      Reads *.pg2conf files (You can use it for custom sorting and saved search (albums)). (default: true)
-  MetaFile-supportedFormats                                             The app will read and process these files. (default: ["gpx","pg2conf","md"])
+  MetaFile-supportedFormats                                             The app will read and process these files. (default: ["pg2conf","md"])
   Album-enabled                                                          (default: true)
   Album-readAccessMinRole                                               Required minimum right to show the albums tab. (default: 'User')
   Album-writeAccessMinRole                                              Required minimum right to create and delete albums. Albums are visible to every user who can list them. (default: 'Admin')
@@ -347,31 +310,12 @@ Environmental variables:
   Search-AutoComplete-ItemsPerCategory-directory                        Maximum number autocomplete items shown per directory category. (default: 2)
   Search-AutoComplete-ItemsPerCategory-caption                          Maximum number autocomplete items shown per caption category. (default: 3)
   Search-AutoComplete-ItemsPerCategory-position                         Maximum number autocomplete items shown per position category. (default: 3)
-  Search-AutoComplete-ItemsPerCategory-person                           Maximum number autocomplete items shown per faces category. (default: 5)
   Search-AutoComplete-ItemsPerCategory-keyword                          Maximum number autocomplete items shown per keyword category. (default: 5)
   Search-AutoComplete-cacheTimeout                                      Autocomplete cache timeout.  (default: 3600000)
   Search-maxMediaResult                                                 Maximum number of photos and videos that are listed in one search result. (default: 10000)
   Search-maxDirectoryResult                                             Maximum number of directories that are listed in one search result. (default: 200)
   Search-listDirectories                                                Search returns also with directories, not just media. (default: false)
   Search-listMetafiles                                                  Search also returns with metafiles from directories that contain a media file of the matched search result. (default: true)
-  Sharing-enabled                                                       Enables sharing. (default: true)
-  Sharing-passwordRequired                                              Requires password protected sharing links. (default: false)
-  Sharing-sharingKeyLength                                              The longer the keys are, the harder they are to guess. Changing this number won't invalidate existing sharing. (default: 8)
-  Sharing-updateTimeout                                                 After creating a sharing link, it can be updated for this long. (default: 300000)
-  Map-enabled                                                            (default: true)
-  Map-useImageMarkers                                                   Map will use thumbnail images as markers instead of the default pin. (default: true)
-  Map-mapProvider                                                        (default: 'OpenStreetMap')
-  Map-mapboxAccessToken                                                 MapBox needs an access token to work, create one at https://www.mapbox.com. (default: '')
-  Map-customLayers                                                      The map module will use these urls to fetch the map tiles. (default: [{"name":"street","url":"","darkLayer":false}])
-  Map-maxPreviewMarkers                                                 Maximum number of markers to be shown on the map preview on the gallery page. (default: 50)
-  Map-MapPathGroupConfig                                                Markers are grouped and themed by these settings (default: [{"name":"Transportation","matchers":[{"matchers":["flight","flying"],"theme":{"color":"var(--bs-orange)","dashArray":"4 8","svgIcon":{"viewBox":"0 0 567 512","items":"<path d=\"M482.3 192c34.2 0 93.7 29 93.7 64c0 36-59.5 64-93.7 64l-116.6 0L265.2 495.9c-5.7 10-16.3 16.1-27.8 16.1l-56.2 0c-10.6 0-18.3-10.2-15.4-20.4l49-171.6L112 320 68.8 377.6c-3 4-7.8 6.4-12.8 6.4l-42 0c-7.8 0-14-6.3-14-14c0-1.3 .2-2.6 .5-3.9L32 256 .5 145.9c-.4-1.3-.5-2.6-.5-3.9c0-7.8 6.3-14 14-14l42 0c5 0 9.8 2.4 12.8 6.4L112 192l102.9 0-49-171.6C162.9 10.2 170.6 0 181.2 0l56.2 0c11.5 0 22.1 6.2 27.8 16.1L365.7 192l116.6 0z\"/>"}}},{"matchers":["drive","driving"],"theme":{"color":"var(--bs-orange)","dashArray":"4 8","svgIcon":{"viewBox":"0 0 640 512","items":"<path d=\"M171.3 96H224v96H111.3l30.4-75.9C146.5 104 158.2 96 171.3 96zM272 192V96h81.2c9.7 0 18.9 4.4 25 12l67.2 84H272zm256.2 1L428.2 68c-18.2-22.8-45.8-36-75-36H171.3c-39.3 0-74.6 23.9-89.1 60.3L40.6 196.4C16.8 205.8 0 228.9 0 256V368c0 17.7 14.3 32 32 32H65.3c7.6 45.4 47.1 80 94.7 80s87.1-34.6 94.7-80H385.3c7.6 45.4 47.1 80 94.7 80s87.1-34.6 94.7-80H608c17.7 0 32-14.3 32-32V320c0-65.2-48.8-119-111.8-127zM434.7 368a48 48 0 1 1 90.5 32 48 48 0 1 1 -90.5-32zM160 336a48 48 0 1 1 0 96 48 48 0 1 1 0-96z\"/>"}}},{"matchers":["ship","sailing","cruise"],"theme":{"color":"var(--bs-orange)","dashArray":"4 8","svgIcon":{"viewBox":"0 0 576 512","items":"<path d=\"M256 16c0-7 4.5-13.2 11.2-15.3s13.9 .4 17.9 6.1l224 320c3.4 4.9 3.8 11.3 1.1 16.6s-8.2 8.6-14.2 8.6H272c-8.8 0-16-7.2-16-16V16zM212.1 96.5c7 1.9 11.9 8.2 11.9 15.5V336c0 8.8-7.2 16-16 16H80c-5.7 0-11-3-13.8-8s-2.9-11-.1-16l128-224c3.6-6.3 11-9.4 18-7.5zM5.7 404.3C2.8 394.1 10.5 384 21.1 384H554.9c10.6 0 18.3 10.1 15.4 20.3l-4 14.3C550.7 473.9 500.4 512 443 512H133C75.6 512 25.3 473.9 9.7 418.7l-4-14.3z\"/>"}}}]},{"name":"Sport","matchers":[{"matchers":["(\b|_|-)run"],"theme":{"color":"var(--bs-primary)","dashArray":"","svgIcon":{"viewBox":"0 0 417 512","items":"<path d=\"M320 48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM125.7 175.5c9.9-9.9 23.4-15.5 37.5-15.5c1.9 0 3.8 .1 5.6 .3L137.6 254c-9.3 28 1.7 58.8 26.8 74.5l86.2 53.9-25.4 88.8c-4.9 17 5 34.7 22 39.6s34.7-5 39.6-22l28.7-100.4c5.9-20.6-2.6-42.6-20.7-53.9L238 299l30.9-82.4 5.1 12.3C289 264.7 323.9 288 362.7 288H384c17.7 0 32-14.3 32-32s-14.3-32-32-32H362.7c-12.9 0-24.6-7.8-29.5-19.7l-6.3-15c-14.6-35.1-44.1-61.9-80.5-73.1l-48.7-15c-11.1-3.4-22.7-5.2-34.4-5.2c-31 0-60.8 12.3-82.7 34.3L57.4 153.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l23.1-23.1zM91.2 352H32c-17.7 0-32 14.3-32 32s14.3 32 32 32h69.6c19 0 36.2-11.2 43.9-28.5L157 361.6l-9.5-6c-17.5-10.9-30.5-26.8-37.9-44.9L91.2 352z\"/>"}}},{"matchers":["(\b|_|-)walk"],"theme":{"color":"var(--bs-primary)","dashArray":"","svgIcon":{"viewBox":"0 0 320 512","items":"<path d=\"M160 48a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zM126.5 199.3c-1 .4-1.9 .8-2.9 1.2l-8 3.5c-16.4 7.3-29 21.2-34.7 38.2l-2.6 7.8c-5.6 16.8-23.7 25.8-40.5 20.2s-25.8-23.7-20.2-40.5l2.6-7.8c11.4-34.1 36.6-61.9 69.4-76.5l8-3.5c20.8-9.2 43.3-14 66.1-14c44.6 0 84.8 26.8 101.9 67.9L281 232.7l21.4 10.7c15.8 7.9 22.2 27.1 14.3 42.9s-27.1 22.2-42.9 14.3L247 287.3c-10.3-5.2-18.4-13.8-22.8-24.5l-9.6-23-19.3 65.5 49.5 54c5.4 5.9 9.2 13 11.2 20.8l23 92.1c4.3 17.1-6.1 34.5-23.3 38.8s-34.5-6.1-38.8-23.3l-22-88.1-70.7-77.1c-14.8-16.1-20.3-38.6-14.7-59.7l16.9-63.5zM68.7 398l25-62.4c2.1 3 4.5 5.8 7 8.6l40.7 44.4-14.5 36.2c-2.4 6-6 11.5-10.6 16.1L54.6 502.6c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L68.7 398z\"/>"}}},{"matchers":["(\b|_|-)hike","(\b|_|-)hiking"],"theme":{"color":"var(--bs-primary)","dashArray":"","svgIcon":{"viewBox":"0 0 384 512","items":"<path d=\"M192 48a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zm51.3 182.7L224.2 307l49.7 49.7c9 9 14.1 21.2 14.1 33.9V480c0 17.7-14.3 32-32 32s-32-14.3-32-32V397.3l-73.9-73.9c-15.8-15.8-22.2-38.6-16.9-60.3l20.4-84c8.3-34.1 42.7-54.9 76.7-46.4c19 4.8 35.6 16.4 46.4 32.7L305.1 208H336V184c0-13.3 10.7-24 24-24s24 10.7 24 24v55.8c0 .1 0 .2 0 .2s0 .2 0 .2V488c0 13.3-10.7 24-24 24s-24-10.7-24-24V272H296.6c-16 0-31-8-39.9-21.4l-13.3-20zM81.1 471.9L117.3 334c3 4.2 6.4 8.2 10.1 11.9l41.9 41.9L142.9 488.1c-4.5 17.1-22 27.3-39.1 22.8s-27.3-22-22.8-39.1zm55.5-346L101.4 266.5c-3 12.1-14.9 19.9-27.2 17.9l-47.9-8c-14-2.3-22.9-16.3-19.2-30L31.9 155c9.5-34.8 41.1-59 77.2-59h4.2c15.6 0 27.1 14.7 23.3 29.8z\"/>"}}},{"matchers":["(\b|_|-)bike","(\b|_|-)biking","(\b|_|-)cycling"],"theme":{"color":"var(--bs-primary)","dashArray":"","svgIcon":{"viewBox":"0 0 640 512","items":"<path d=\"M400 96a48 48 0 1 0 0-96 48 48 0 1 0 0 96zm27.2 64l-61.8-48.8c-17.3-13.6-41.7-13.8-59.1-.3l-83.1 64.2c-30.7 23.8-28.5 70.8 4.3 91.6L288 305.1V416c0 17.7 14.3 32 32 32s32-14.3 32-32V288c0-10.7-5.3-20.7-14.2-26.6L295 232.9l60.3-48.5L396 217c5.7 4.5 12.7 7 20 7h64c17.7 0 32-14.3 32-32s-14.3-32-32-32H427.2zM56 384a72 72 0 1 1 144 0A72 72 0 1 1 56 384zm200 0A128 128 0 1 0 0 384a128 128 0 1 0 256 0zm184 0a72 72 0 1 1 144 0 72 72 0 1 1 -144 0zm200 0a128 128 0 1 0 -256 0 128 128 0 1 0 256 0z\"/>"}}},{"matchers":["(\b|_|-)skiing","(\b|_|-)ski"],"theme":{"color":"var(--bs-primary)","dashArray":"","svgIcon":{"viewBox":"0 0 512 512","items":"<path d=\"M380.7 48a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zM2.7 268.9c6.1-11.8 20.6-16.3 32.4-10.2L232.7 361.3l46.2-69.2-75.1-75.1c-14.6-14.6-20.4-33.9-18.4-52.1l108.8 52 39.3 39.3c16.2 16.2 18.7 41.5 6 60.6L289.8 391l128.7 66.8c13.6 7.1 29.8 7.2 43.6 .3l15.2-7.6c11.9-5.9 26.3-1.1 32.2 10.7s1.1 26.3-10.7 32.2l-15.2 7.6c-27.5 13.7-59.9 13.5-87.2-.7L12.9 301.3C1.2 295.2-3.4 280.7 2.7 268.9zM118.9 65.6L137 74.2l8.7-17.4c4-7.9 13.6-11.1 21.5-7.2s11.1 13.6 7.2 21.5l-8.5 16.9 54.7 26.2c1.5-.7 3.1-1.4 4.7-2.1l83.4-33.4c34.2-13.7 72.8 4.2 84.5 39.2l17.1 51.2 52.1 26.1c15.8 7.9 22.2 27.1 14.3 42.9s-27.1 22.2-42.9 14.3l-58.1-29c-11.4-5.7-20-15.7-24.1-27.8l-5.8-17.3-27.3 12.1-6.8 3-6.7-3.2L151.5 116.7l-9.2 18.4c-4 7.9-13.6 11.1-21.5 7.2s-11.1-13.6-7.2-21.5l9-18-17.6-8.4c-8-3.8-11.3-13.4-7.5-21.3s13.4-11.3 21.3-7.5z\"/>"}}}]},{"name":"Other paths","matchers":[{"matchers":[],"theme":{"color":"var(--bs-secondary)","dashArray":"","svgIcon":{"viewBox":"","items":""}}}]}])
-  Map-bendLongPathsTrigger                                              Map will bend the path if two points are this far apart on latitude axes. This intended to bend flight if only the end and the start points are given. (default: 0.5)
-  Faces-enabled                                                          (default: true)
-  Faces-sorting-method                                                   (default: 'PersonCount')
-  Faces-sorting-ascending                                                (default: true)
-  Faces-keywordsToPersons                                               If a photo has the same face (person) name and keyword, the app removes the duplicate, keeping the face only. (default: true)
-  Faces-writeAccessMinRole                                              Required minimum right to star (favourite) a face. (default: 'Admin')
-  Faces-readAccessMinRole                                               Required minimum right to show the faces tab. (default: 'User')
   RandomPhoto-enabled                                                   Enables random link generation. (default: true)
   Extensions-enabled                                                     (default: true)
   Extensions-repositoryUrl                                              Repository url that points to a list of extensions in .md format. (default: 'https://raw.githubusercontent.com/bpatrik/pigallery2/master/extension/REPOSITORY.md')
@@ -402,7 +346,7 @@ Environmental variables:
   Indexing-excludeFileList                                              Skip folders that contain a file with any of these names. (default: [])
   Indexing-excludeFilenameList                                          Photos and videos to skip by file name. Supports * and ?, case-sensitive. E.g.: ._* or *.rm (default: [])
   AlbumCover-SearchQuery                                                Filters the sub-folders with this search query. If filter results no photo, the app will search again without the filter. (default: {"type":100,"value":""})
-  AlbumCover-Sorting                                                    If multiple cover is available sorts them by these methods and selects the first one. Using random sorting does not allow to use any other sorting method. (default: [{"method":30,"ascending":false},{"method":20,"ascending":false},{"method":40,"ascending":false}])
+  AlbumCover-Sorting                                                    If multiple cover is available sorts them by these methods and selects the first one. Using random sorting does not allow to use any other sorting method. (default: [{"method":30,"ascending":false},{"method":20,"ascending":false}])
   Duplicates-listingLimit                                               Maximum number of duplicates to list. (default: 1000)
   Messaging-Email-emailFrom                                             Some services do not allow sending from random e-mail addresses. Set this accordingly. (default: 'noreply@pigallery2.com')
   Messaging-Email-smtp-host                                             SMTP host server (default: '')
@@ -413,7 +357,7 @@ Environmental variables:
   Messaging-Email-smtp-password                                         Password to connect to the SMTP server. (default: '')
   Jobs-maxSavedProgress                                                 Job history size. (default: 20)
   Jobs-mediaProcessingBatchSize                                         Jobs load this many photos or videos from the DB for processing at once. (default: 1000)
-  Jobs-scheduled                                                         (default: [{"name":"Indexing","jobName":"Indexing","config":{"indexChangesOnly":true},"allowParallelRun":false,"trigger":{"type":1,"periodicity":7,"atTime":0}},{"name":"Album Cover Filling","jobName":"Album Cover Filling","config":{},"allowParallelRun":false,"trigger":{"type":4,"periodicity":7,"atTime":0,"afterScheduleName":"Indexing"}},{"name":"Photo Converting","jobName":"Photo Converting","config":{"sizes":[320],"maxVideoSize":800,"indexedOnly":true},"allowParallelRun":false,"trigger":{"type":4,"periodicity":7,"atTime":0,"afterScheduleName":"Album Cover Filling"}},{"name":"Video Converting","jobName":"Video Converting","config":{"indexedOnly":true},"allowParallelRun":false,"trigger":{"type":4,"periodicity":7,"atTime":0,"afterScheduleName":"Photo Converting"}},{"name":"GPX Compression","jobName":"GPX Compression","config":{"indexedOnly":true},"allowParallelRun":false,"trigger":{"type":4,"periodicity":7,"atTime":0,"afterScheduleName":"Video Converting"}},{"name":"Temp Folder Cleaning","jobName":"Temp Folder Cleaning","config":{"indexedOnly":true},"allowParallelRun":false,"trigger":{"type":4,"periodicity":7,"atTime":0,"afterScheduleName":"GPX Compression"}}])
+  Jobs-scheduled                                                         (default: [{"name":"Indexing","jobName":"Indexing","config":{"indexChangesOnly":true},"allowParallelRun":false,"trigger":{"type":1,"periodicity":7,"atTime":0}},{"name":"Album Cover Filling","jobName":"Album Cover Filling","config":{},"allowParallelRun":false,"trigger":{"type":4,"periodicity":7,"atTime":0,"afterScheduleName":"Indexing"}},{"name":"Photo Converting","jobName":"Photo Converting","config":{"sizes":[320],"maxVideoSize":800,"indexedOnly":true},"allowParallelRun":false,"trigger":{"type":4,"periodicity":7,"atTime":0,"afterScheduleName":"Album Cover Filling"}},{"name":"Video Converting","jobName":"Video Converting","config":{"indexedOnly":true},"allowParallelRun":false,"trigger":{"type":4,"periodicity":7,"atTime":0,"afterScheduleName":"Photo Converting"}},{"name":"Temp Folder Cleaning","jobName":"Temp Folder Cleaning","config":{"indexedOnly":true},"allowParallelRun":false,"trigger":{"type":4,"periodicity":7,"atTime":0,"afterScheduleName":"Video Converting"}}])
 ```
 
  ### `config.json` sample:
@@ -422,7 +366,7 @@ Environmental variables:
 {
     "Server": {
         "applicationTitle": "PiGallery 2",
-        "//[publicUrl]": "If you access the page from local network it's good to know the public url for creating sharing link.",
+        "//[publicUrl]": "If you access the page from local network it's good to know the public url for links.",
         "publicUrl": "",
         "//[urlBase]": "If you access the gallery under a sub url (like: https://mydomain.com/myGallery), set it here. If it is not working you might miss the '/' from the beginning of the url.",
         "urlBase": "",
@@ -540,9 +484,6 @@ Environmental variables:
                 },
                 {
                     "type": "albums"
-                },
-                {
-                    "type": "faces"
                 }
             ],
             "//[NavbarShowDelay]": "Ratio of the page height, you need to scroll to show the navigation bar.",
@@ -584,8 +525,6 @@ Environmental variables:
             "slideshowSpeed": 5,
             "//[captionAlwaysOn]": "If enabled, lightbox will always show caption by default, not only on hover.",
             "captionAlwaysOn": false,
-            "//[facesAlwaysOn]": "If enabled, lightbox will always show faces by default, not only on hover.",
-            "facesAlwaysOn": false,
             "//[loopVideos]": "If enabled, lightbox will loop videos by default.",
             "loopVideos": false,
             "//[loopSlideshow]": "If enabled, the lightbox starts over from the first photo after the last one, and going back from the first photo jumps to the last one.",
@@ -607,7 +546,7 @@ Environmental variables:
                     9
                 ],
                 "bottomLeftSubtitle": [
-                    8
+                    7
                 ]
             }
         },
@@ -698,10 +637,8 @@ Environmental variables:
             }
         },
         "Photo": {
-            "//[iconSize]": "Icon size (used on maps).",
+            "//[iconSize]": "Icon size (used on the duplicates page).",
             "iconSize": 45,
-            "//[personThumbnailSize]": "Person (face) thumbnail size.",
-            "personThumbnailSize": 200,
             "//[thumbnailSizes]": "Size of the thumbnails and photo previews. The best matching size will be used (smaller for photo and video thumbnail, bigger for photo preview). More sizes give better quality, but use more storage and CPU to render. If size is 240, that shorter side of the thumbnail will be 240 pixels.",
             "thumbnailSizes": [
                 320,
@@ -737,8 +674,6 @@ Environmental variables:
             "sharpOptions": {
                 "test": 444
             },
-            "//[personFaceMargin]": "This ratio of the face bounding box will be added to the face as a margin. Higher number add more margin.",
-            "personFaceMargin": 0.7,
             "//[animateGif]": "Converts Gif to animated webp.",
             "animateGif": true
         },
@@ -752,27 +687,12 @@ Environmental variables:
         "tempFolder": "demo/tmp"
     },
     "MetaFile": {
-        "//[gpx]": "Reads *.gpx files and renders them on the map.",
-        "gpx": true,
-        "GPXCompressing": {
-            "//[enabled]": "Enables lossy (based on delta time and distance. Too frequent points are removed) GPX compression.",
-            "enabled": true,
-            "//[onTheFly]": "Enables on the fly *.gpx compression.",
-            "onTheFly": true,
-            "//[minDistance]": "Filters out entry that are closer than this to each other in meters.",
-            "minDistance": 5,
-            "//[maxMiddleDeviance]": "Filters out entry that would fall on the line if we would just connect the previous and the next points. This setting sets the sensitivity for that (higher number, more points are filtered).",
-            "maxMiddleDeviance": 5,
-            "//[minTimeDistance]": "Filters out entry that are closer than this in time in milliseconds.",
-            "minTimeDistance": 5000
-        },
         "//[markdown]": "Reads *.md files in a directory and shows the next to the map.",
         "markdown": true,
         "//[pg2conf]": "Reads *.pg2conf files (You can use it for custom sorting and saved search (albums)).",
         "pg2conf": true,
         "//[supportedFormats]": "The app will read and process these files.",
         "supportedFormats": [
-            "gpx",
             "pg2conf",
             "md"
         ]
@@ -804,8 +724,6 @@ Environmental variables:
                 "caption": 3,
                 "//[position]": "Maximum number autocomplete items shown per position category.",
                 "position": 3,
-                "//[person]": "Maximum number autocomplete items shown per faces category.",
-                "person": 5,
                 "//[keyword]": "Maximum number autocomplete items shown per keyword category.",
                 "keyword": 5
             },
@@ -820,263 +738,6 @@ Environmental variables:
         "listDirectories": false,
         "//[listMetafiles]": "Search also returns with metafiles from directories that contain a media file of the matched search result.",
         "listMetafiles": true
-    },
-    "Sharing": {
-        "//[enabled]": "Enables sharing.",
-        "enabled": true,
-        "//[passwordRequired]": "Requires password protected sharing links.",
-        "passwordRequired": false,
-        "//[sharingKeyLength]": "The longer the keys are, the harder they are to guess. Changing this number won't invalidate existing sharing.",
-        "sharingKeyLength": 8,
-        "//[updateTimeout]": "After creating a sharing link, it can be updated for this long.",
-        "updateTimeout": 300000
-    },
-    "Map": {
-        "enabled": true,
-        "//[useImageMarkers]": "Map will use thumbnail images as markers instead of the default pin.",
-        "useImageMarkers": true,
-        "mapProvider": "OpenStreetMap",
-        "//[mapboxAccessToken]": "MapBox needs an access token to work, create one at https://www.mapbox.com.",
-        "mapboxAccessToken": "",
-        "//[customLayers]": "The map module will use these urls to fetch the map tiles.",
-        "customLayers": [
-            {
-                "//[name]": "Name of a map layer.",
-                "name": "street",
-                "//[url]": "Url of a map layer.",
-                "url": "",
-                "//[darkLayer]": "Sets if the layer is dark (used as default in the dark mode).",
-                "darkLayer": false
-            }
-        ],
-        "//[maxPreviewMarkers]": "Maximum number of markers to be shown on the map preview on the gallery page.",
-        "maxPreviewMarkers": 50,
-        "//[MapPathGroupConfig]": "Markers are grouped and themed by these settings",
-        "MapPathGroupConfig": [
-            {
-                "//[name]": "Name of the marker and path group on the map.",
-                "name": "Transportation",
-                "//[matchers]": "Matchers for a given map and path theme.",
-                "matchers": [
-                    {
-                        "//[matchers]": "List of regex string to match the name of the path. Case insensitive. Empty list matches everything.",
-                        "matchers": [
-                            "flight",
-                            "flying"
-                        ],
-                        "//[theme]": "List of regex string to match the name of the path.",
-                        "theme": {
-                            "//[color]": "Color of the path. Use any valid css colors.",
-                            "color": "var(--bs-orange)",
-                            "//[dashArray]": "Dash pattern of the path. Represents the spacing and length of the dash. Read more about dash array at: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/stroke-dasharray.",
-                            "dashArray": "4 8",
-                            "//[svgIcon]": "Set the icon of the map marker pin.",
-                            "svgIcon": {
-                                "//[viewBox]": "SVG path viewBox. See: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/viewBox",
-                                "viewBox": "0 0 567 512",
-                                "//[items]": "Content elements (paths, circles, rects) of the SVG icon. Icons used on the map: fontawesome.com/icons.",
-                                "items": "<path d=\"M482.3 192c34.2 0 93.7 29 93.7 64c0 36-59.5 64-93.7 64l-116.6 0L265.2 495.9c-5.7 10-16.3 16.1-27.8 16.1l-56.2 0c-10.6 0-18.3-10.2-15.4-20.4l49-171.6L112 320 68.8 377.6c-3 4-7.8 6.4-12.8 6.4l-42 0c-7.8 0-14-6.3-14-14c0-1.3 .2-2.6 .5-3.9L32 256 .5 145.9c-.4-1.3-.5-2.6-.5-3.9c0-7.8 6.3-14 14-14l42 0c5 0 9.8 2.4 12.8 6.4L112 192l102.9 0-49-171.6C162.9 10.2 170.6 0 181.2 0l56.2 0c11.5 0 22.1 6.2 27.8 16.1L365.7 192l116.6 0z\"/>"
-                            }
-                        }
-                    },
-                    {
-                        "//[matchers]": "List of regex string to match the name of the path. Case insensitive. Empty list matches everything.",
-                        "matchers": [
-                            "drive",
-                            "driving"
-                        ],
-                        "//[theme]": "List of regex string to match the name of the path.",
-                        "theme": {
-                            "//[color]": "Color of the path. Use any valid css colors.",
-                            "color": "var(--bs-orange)",
-                            "//[dashArray]": "Dash pattern of the path. Represents the spacing and length of the dash. Read more about dash array at: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/stroke-dasharray.",
-                            "dashArray": "4 8",
-                            "//[svgIcon]": "Set the icon of the map marker pin.",
-                            "svgIcon": {
-                                "//[viewBox]": "SVG path viewBox. See: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/viewBox",
-                                "viewBox": "0 0 640 512",
-                                "//[items]": "Content elements (paths, circles, rects) of the SVG icon. Icons used on the map: fontawesome.com/icons.",
-                                "items": "<path d=\"M171.3 96H224v96H111.3l30.4-75.9C146.5 104 158.2 96 171.3 96zM272 192V96h81.2c9.7 0 18.9 4.4 25 12l67.2 84H272zm256.2 1L428.2 68c-18.2-22.8-45.8-36-75-36H171.3c-39.3 0-74.6 23.9-89.1 60.3L40.6 196.4C16.8 205.8 0 228.9 0 256V368c0 17.7 14.3 32 32 32H65.3c7.6 45.4 47.1 80 94.7 80s87.1-34.6 94.7-80H385.3c7.6 45.4 47.1 80 94.7 80s87.1-34.6 94.7-80H608c17.7 0 32-14.3 32-32V320c0-65.2-48.8-119-111.8-127zM434.7 368a48 48 0 1 1 90.5 32 48 48 0 1 1 -90.5-32zM160 336a48 48 0 1 1 0 96 48 48 0 1 1 0-96z\"/>"
-                            }
-                        }
-                    },
-                    {
-                        "//[matchers]": "List of regex string to match the name of the path. Case insensitive. Empty list matches everything.",
-                        "matchers": [
-                            "ship",
-                            "sailing",
-                            "cruise"
-                        ],
-                        "//[theme]": "List of regex string to match the name of the path.",
-                        "theme": {
-                            "//[color]": "Color of the path. Use any valid css colors.",
-                            "color": "var(--bs-orange)",
-                            "//[dashArray]": "Dash pattern of the path. Represents the spacing and length of the dash. Read more about dash array at: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/stroke-dasharray.",
-                            "dashArray": "4 8",
-                            "//[svgIcon]": "Set the icon of the map marker pin.",
-                            "svgIcon": {
-                                "//[viewBox]": "SVG path viewBox. See: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/viewBox",
-                                "viewBox": "0 0 576 512",
-                                "//[items]": "Content elements (paths, circles, rects) of the SVG icon. Icons used on the map: fontawesome.com/icons.",
-                                "items": "<path d=\"M256 16c0-7 4.5-13.2 11.2-15.3s13.9 .4 17.9 6.1l224 320c3.4 4.9 3.8 11.3 1.1 16.6s-8.2 8.6-14.2 8.6H272c-8.8 0-16-7.2-16-16V16zM212.1 96.5c7 1.9 11.9 8.2 11.9 15.5V336c0 8.8-7.2 16-16 16H80c-5.7 0-11-3-13.8-8s-2.9-11-.1-16l128-224c3.6-6.3 11-9.4 18-7.5zM5.7 404.3C2.8 394.1 10.5 384 21.1 384H554.9c10.6 0 18.3 10.1 15.4 20.3l-4 14.3C550.7 473.9 500.4 512 443 512H133C75.6 512 25.3 473.9 9.7 418.7l-4-14.3z\"/>"
-                            }
-                        }
-                    }
-                ]
-            },
-            {
-                "//[name]": "Name of the marker and path group on the map.",
-                "name": "Sport",
-                "//[matchers]": "Matchers for a given map and path theme.",
-                "matchers": [
-                    {
-                        "//[matchers]": "List of regex string to match the name of the path. Case insensitive. Empty list matches everything.",
-                        "matchers": [
-                            "(\b|_|-)run"
-                        ],
-                        "//[theme]": "List of regex string to match the name of the path.",
-                        "theme": {
-                            "//[color]": "Color of the path. Use any valid css colors.",
-                            "color": "var(--bs-primary)",
-                            "//[dashArray]": "Dash pattern of the path. Represents the spacing and length of the dash. Read more about dash array at: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/stroke-dasharray.",
-                            "dashArray": "",
-                            "//[svgIcon]": "Set the icon of the map marker pin.",
-                            "svgIcon": {
-                                "//[viewBox]": "SVG path viewBox. See: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/viewBox",
-                                "viewBox": "0 0 417 512",
-                                "//[items]": "Content elements (paths, circles, rects) of the SVG icon. Icons used on the map: fontawesome.com/icons.",
-                                "items": "<path d=\"M320 48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM125.7 175.5c9.9-9.9 23.4-15.5 37.5-15.5c1.9 0 3.8 .1 5.6 .3L137.6 254c-9.3 28 1.7 58.8 26.8 74.5l86.2 53.9-25.4 88.8c-4.9 17 5 34.7 22 39.6s34.7-5 39.6-22l28.7-100.4c5.9-20.6-2.6-42.6-20.7-53.9L238 299l30.9-82.4 5.1 12.3C289 264.7 323.9 288 362.7 288H384c17.7 0 32-14.3 32-32s-14.3-32-32-32H362.7c-12.9 0-24.6-7.8-29.5-19.7l-6.3-15c-14.6-35.1-44.1-61.9-80.5-73.1l-48.7-15c-11.1-3.4-22.7-5.2-34.4-5.2c-31 0-60.8 12.3-82.7 34.3L57.4 153.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l23.1-23.1zM91.2 352H32c-17.7 0-32 14.3-32 32s14.3 32 32 32h69.6c19 0 36.2-11.2 43.9-28.5L157 361.6l-9.5-6c-17.5-10.9-30.5-26.8-37.9-44.9L91.2 352z\"/>"
-                            }
-                        }
-                    },
-                    {
-                        "//[matchers]": "List of regex string to match the name of the path. Case insensitive. Empty list matches everything.",
-                        "matchers": [
-                            "(\b|_|-)walk"
-                        ],
-                        "//[theme]": "List of regex string to match the name of the path.",
-                        "theme": {
-                            "//[color]": "Color of the path. Use any valid css colors.",
-                            "color": "var(--bs-primary)",
-                            "//[dashArray]": "Dash pattern of the path. Represents the spacing and length of the dash. Read more about dash array at: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/stroke-dasharray.",
-                            "dashArray": "",
-                            "//[svgIcon]": "Set the icon of the map marker pin.",
-                            "svgIcon": {
-                                "//[viewBox]": "SVG path viewBox. See: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/viewBox",
-                                "viewBox": "0 0 320 512",
-                                "//[items]": "Content elements (paths, circles, rects) of the SVG icon. Icons used on the map: fontawesome.com/icons.",
-                                "items": "<path d=\"M160 48a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zM126.5 199.3c-1 .4-1.9 .8-2.9 1.2l-8 3.5c-16.4 7.3-29 21.2-34.7 38.2l-2.6 7.8c-5.6 16.8-23.7 25.8-40.5 20.2s-25.8-23.7-20.2-40.5l2.6-7.8c11.4-34.1 36.6-61.9 69.4-76.5l8-3.5c20.8-9.2 43.3-14 66.1-14c44.6 0 84.8 26.8 101.9 67.9L281 232.7l21.4 10.7c15.8 7.9 22.2 27.1 14.3 42.9s-27.1 22.2-42.9 14.3L247 287.3c-10.3-5.2-18.4-13.8-22.8-24.5l-9.6-23-19.3 65.5 49.5 54c5.4 5.9 9.2 13 11.2 20.8l23 92.1c4.3 17.1-6.1 34.5-23.3 38.8s-34.5-6.1-38.8-23.3l-22-88.1-70.7-77.1c-14.8-16.1-20.3-38.6-14.7-59.7l16.9-63.5zM68.7 398l25-62.4c2.1 3 4.5 5.8 7 8.6l40.7 44.4-14.5 36.2c-2.4 6-6 11.5-10.6 16.1L54.6 502.6c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L68.7 398z\"/>"
-                            }
-                        }
-                    },
-                    {
-                        "//[matchers]": "List of regex string to match the name of the path. Case insensitive. Empty list matches everything.",
-                        "matchers": [
-                            "(\b|_|-)hike",
-                            "(\b|_|-)hiking"
-                        ],
-                        "//[theme]": "List of regex string to match the name of the path.",
-                        "theme": {
-                            "//[color]": "Color of the path. Use any valid css colors.",
-                            "color": "var(--bs-primary)",
-                            "//[dashArray]": "Dash pattern of the path. Represents the spacing and length of the dash. Read more about dash array at: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/stroke-dasharray.",
-                            "dashArray": "",
-                            "//[svgIcon]": "Set the icon of the map marker pin.",
-                            "svgIcon": {
-                                "//[viewBox]": "SVG path viewBox. See: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/viewBox",
-                                "viewBox": "0 0 384 512",
-                                "//[items]": "Content elements (paths, circles, rects) of the SVG icon. Icons used on the map: fontawesome.com/icons.",
-                                "items": "<path d=\"M192 48a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zm51.3 182.7L224.2 307l49.7 49.7c9 9 14.1 21.2 14.1 33.9V480c0 17.7-14.3 32-32 32s-32-14.3-32-32V397.3l-73.9-73.9c-15.8-15.8-22.2-38.6-16.9-60.3l20.4-84c8.3-34.1 42.7-54.9 76.7-46.4c19 4.8 35.6 16.4 46.4 32.7L305.1 208H336V184c0-13.3 10.7-24 24-24s24 10.7 24 24v55.8c0 .1 0 .2 0 .2s0 .2 0 .2V488c0 13.3-10.7 24-24 24s-24-10.7-24-24V272H296.6c-16 0-31-8-39.9-21.4l-13.3-20zM81.1 471.9L117.3 334c3 4.2 6.4 8.2 10.1 11.9l41.9 41.9L142.9 488.1c-4.5 17.1-22 27.3-39.1 22.8s-27.3-22-22.8-39.1zm55.5-346L101.4 266.5c-3 12.1-14.9 19.9-27.2 17.9l-47.9-8c-14-2.3-22.9-16.3-19.2-30L31.9 155c9.5-34.8 41.1-59 77.2-59h4.2c15.6 0 27.1 14.7 23.3 29.8z\"/>"
-                            }
-                        }
-                    },
-                    {
-                        "//[matchers]": "List of regex string to match the name of the path. Case insensitive. Empty list matches everything.",
-                        "matchers": [
-                            "(\b|_|-)bike",
-                            "(\b|_|-)biking",
-                            "(\b|_|-)cycling"
-                        ],
-                        "//[theme]": "List of regex string to match the name of the path.",
-                        "theme": {
-                            "//[color]": "Color of the path. Use any valid css colors.",
-                            "color": "var(--bs-primary)",
-                            "//[dashArray]": "Dash pattern of the path. Represents the spacing and length of the dash. Read more about dash array at: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/stroke-dasharray.",
-                            "dashArray": "",
-                            "//[svgIcon]": "Set the icon of the map marker pin.",
-                            "svgIcon": {
-                                "//[viewBox]": "SVG path viewBox. See: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/viewBox",
-                                "viewBox": "0 0 640 512",
-                                "//[items]": "Content elements (paths, circles, rects) of the SVG icon. Icons used on the map: fontawesome.com/icons.",
-                                "items": "<path d=\"M400 96a48 48 0 1 0 0-96 48 48 0 1 0 0 96zm27.2 64l-61.8-48.8c-17.3-13.6-41.7-13.8-59.1-.3l-83.1 64.2c-30.7 23.8-28.5 70.8 4.3 91.6L288 305.1V416c0 17.7 14.3 32 32 32s32-14.3 32-32V288c0-10.7-5.3-20.7-14.2-26.6L295 232.9l60.3-48.5L396 217c5.7 4.5 12.7 7 20 7h64c17.7 0 32-14.3 32-32s-14.3-32-32-32H427.2zM56 384a72 72 0 1 1 144 0A72 72 0 1 1 56 384zm200 0A128 128 0 1 0 0 384a128 128 0 1 0 256 0zm184 0a72 72 0 1 1 144 0 72 72 0 1 1 -144 0zm200 0a128 128 0 1 0 -256 0 128 128 0 1 0 256 0z\"/>"
-                            }
-                        }
-                    },
-                    {
-                        "//[matchers]": "List of regex string to match the name of the path. Case insensitive. Empty list matches everything.",
-                        "matchers": [
-                            "(\b|_|-)skiing",
-                            "(\b|_|-)ski"
-                        ],
-                        "//[theme]": "List of regex string to match the name of the path.",
-                        "theme": {
-                            "//[color]": "Color of the path. Use any valid css colors.",
-                            "color": "var(--bs-primary)",
-                            "//[dashArray]": "Dash pattern of the path. Represents the spacing and length of the dash. Read more about dash array at: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/stroke-dasharray.",
-                            "dashArray": "",
-                            "//[svgIcon]": "Set the icon of the map marker pin.",
-                            "svgIcon": {
-                                "//[viewBox]": "SVG path viewBox. See: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/viewBox",
-                                "viewBox": "0 0 512 512",
-                                "//[items]": "Content elements (paths, circles, rects) of the SVG icon. Icons used on the map: fontawesome.com/icons.",
-                                "items": "<path d=\"M380.7 48a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zM2.7 268.9c6.1-11.8 20.6-16.3 32.4-10.2L232.7 361.3l46.2-69.2-75.1-75.1c-14.6-14.6-20.4-33.9-18.4-52.1l108.8 52 39.3 39.3c16.2 16.2 18.7 41.5 6 60.6L289.8 391l128.7 66.8c13.6 7.1 29.8 7.2 43.6 .3l15.2-7.6c11.9-5.9 26.3-1.1 32.2 10.7s1.1 26.3-10.7 32.2l-15.2 7.6c-27.5 13.7-59.9 13.5-87.2-.7L12.9 301.3C1.2 295.2-3.4 280.7 2.7 268.9zM118.9 65.6L137 74.2l8.7-17.4c4-7.9 13.6-11.1 21.5-7.2s11.1 13.6 7.2 21.5l-8.5 16.9 54.7 26.2c1.5-.7 3.1-1.4 4.7-2.1l83.4-33.4c34.2-13.7 72.8 4.2 84.5 39.2l17.1 51.2 52.1 26.1c15.8 7.9 22.2 27.1 14.3 42.9s-27.1 22.2-42.9 14.3l-58.1-29c-11.4-5.7-20-15.7-24.1-27.8l-5.8-17.3-27.3 12.1-6.8 3-6.7-3.2L151.5 116.7l-9.2 18.4c-4 7.9-13.6 11.1-21.5 7.2s-11.1-13.6-7.2-21.5l9-18-17.6-8.4c-8-3.8-11.3-13.4-7.5-21.3s13.4-11.3 21.3-7.5z\"/>"
-                            }
-                        }
-                    }
-                ]
-            },
-            {
-                "//[name]": "Name of the marker and path group on the map.",
-                "name": "Other paths",
-                "//[matchers]": "Matchers for a given map and path theme.",
-                "matchers": [
-                    {
-                        "//[matchers]": "List of regex string to match the name of the path. Case insensitive. Empty list matches everything.",
-                        "matchers": [],
-                        "//[theme]": "List of regex string to match the name of the path.",
-                        "theme": {
-                            "//[color]": "Color of the path. Use any valid css colors.",
-                            "color": "var(--bs-secondary)",
-                            "//[dashArray]": "Dash pattern of the path. Represents the spacing and length of the dash. Read more about dash array at: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/stroke-dasharray.",
-                            "dashArray": "",
-                            "//[svgIcon]": "Set the icon of the map marker pin.",
-                            "svgIcon": {
-                                "//[viewBox]": "SVG path viewBox. See: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/viewBox",
-                                "viewBox": "",
-                                "//[items]": "Content elements (paths, circles, rects) of the SVG icon. Icons used on the map: fontawesome.com/icons.",
-                                "items": ""
-                            }
-                        }
-                    }
-                ]
-            }
-        ],
-        "//[bendLongPathsTrigger]": "Map will bend the path if two points are this far apart on latitude axes. This intended to bend flight if only the end and the start points are given.",
-        "bendLongPathsTrigger": 0.5
-    },
-    "Faces": {
-        "enabled": true,
-        "//[sorting]": "Default sorting on the faces page",
-        "sorting": {
-            "method": "PersonCount",
-            "ascending": true
-        },
-        "//[keywordsToPersons]": "If a photo has the same face (person) name and keyword, the app removes the duplicate, keeping the face only.",
-        "keywordsToPersons": true,
-        "//[writeAccessMinRole]": "Required minimum right to star (favourite) a face.",
-        "writeAccessMinRole": "Admin",
-        "//[readAccessMinRole]": "Required minimum right to show the faces tab.",
-        "readAccessMinRole": "User"
     },
     "//[RandomPhoto]": "This feature enables you to generate 'random photo' urls. That URL returns a photo random selected from your gallery. You can use the url with 3rd party application like random changing desktop background. Note: With the current implementation, random link also requires login.",
     "RandomPhoto": {
@@ -1157,10 +818,6 @@ Environmental variables:
             },
             {
                 "method": "Date",
-                "ascending": false
-            },
-            {
-                "method": "PersonCount",
                 "ascending": false
             }
         ]
@@ -1255,20 +912,6 @@ Environmental variables:
                 }
             },
             {
-                "name": "GPX Compression",
-                "jobName": "GPX Compression",
-                "config": {
-                    "indexedOnly": true
-                },
-                "allowParallelRun": false,
-                "trigger": {
-                    "type": "after",
-                    "periodicity": 7,
-                    "atTime": 0,
-                    "afterScheduleName": "Video Converting"
-                }
-            },
-            {
                 "name": "Temp Folder Cleaning",
                 "jobName": "Temp Folder Cleaning",
                 "config": {
@@ -1279,7 +922,7 @@ Environmental variables:
                     "type": "after",
                     "periodicity": 7,
                     "atTime": 0,
-                    "afterScheduleName": "GPX Compression"
+                    "afterScheduleName": "Video Converting"
                 }
             }
         ]
@@ -1296,12 +939,10 @@ The following files can be placed in gallery directories to customize behavior (
 | `.order_ascending_date.pg2conf` | Client | Forces the directory contents to be sorted by date in ascending order. |
 | `.order_ascending_filesize.pg2conf` | Client | Forces the directory contents to be sorted by filesize in ascending order. |
 | `.order_ascending_name.pg2conf` | Client | Forces the directory contents to be sorted by name in ascending order. |
-| `.order_ascending_personcount.pg2conf` | Client | Forces the directory contents to be sorted by personcount in ascending order. |
 | `.order_ascending_rating.pg2conf` | Client | Forces the directory contents to be sorted by rating in ascending order. |
 | `.order_descending_date.pg2conf` | Client | Forces the directory contents to be sorted by date in descending order. |
 | `.order_descending_filesize.pg2conf` | Client | Forces the directory contents to be sorted by filesize in descending order. |
 | `.order_descending_name.pg2conf` | Client | Forces the directory contents to be sorted by name in descending order. |
-| `.order_descending_personcount.pg2conf` | Client | Forces the directory contents to be sorted by personcount in descending order. |
 | `.order_descending_rating.pg2conf` | Client | Forces the directory contents to be sorted by rating in descending order. |
 | `.order_random.pg2conf` | Client | Forces the directory contents to be sorted in a random order. |
 | `.uploader.pg2conf` | Client | Whitelists the directory for file uploads. When enforced, users can only upload files to directories containing this file. |

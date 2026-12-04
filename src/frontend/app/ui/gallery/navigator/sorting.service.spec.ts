@@ -50,10 +50,10 @@ const folder = (name: string, metaFile: { name: string }[] = []): ContentWrapper
 const media = (name: string, creationDate: number, rating = 0): MediaDTO =>
   ({name, metadata: {creationDate, rating, size: {width: 10, height: 10}}} as unknown as MediaDTO);
 
-const detailedMedia = (name: string, creationDate: number, rating: number, faceCount: number, fileSize: number): MediaDTO =>
+const detailedMedia = (name: string, creationDate: number, rating: number, fileSize: number): MediaDTO =>
   ({
     name,
-    metadata: {creationDate, rating, fileSize, faces: new Array(faceCount).fill({name: 'Jane Smith'}), size: {width: 10, height: 10}}
+    metadata: {creationDate, rating, fileSize, size: {width: 10, height: 10}}
   } as unknown as MediaDTO);
 
 describe('GallerySortingService', () => {
@@ -158,16 +158,16 @@ describe('GallerySortingService', () => {
 
     describe('every sorting and grouping option (#1308)', () => {
       const MB = 1024 * 1024;
-      // name, date, rating, number of faces, file size; the order differs for every option
+      // name, date, rating, file size; the order differs for every option
       // (the names have accents on purpose: the sorting must be accent aware)
       const all: DirectoryContent = {
         directories: [],
         metaFile: [],
         media: [
-          detailedMedia('Zebra.jpg', Date.UTC(2025, 0, 3), 1, 3, 0.2 * MB),
-          detailedMedia('Árvíztűrő.jpg', Date.UTC(2025, 0, 1), 3, 1, 12 * MB),
-          detailedMedia('Avocado.jpg', Date.UTC(2025, 0, 2), 2, 2, 3 * MB),
-          detailedMedia('éclair.jpg', Date.UTC(2025, 0, 4), 4, 0, 1.5 * MB),
+          detailedMedia('Zebra.jpg', Date.UTC(2025, 0, 3), 1, 0.2 * MB),
+          detailedMedia('Árvíztűrő.jpg', Date.UTC(2025, 0, 1), 3, 12 * MB),
+          detailedMedia('Avocado.jpg', Date.UTC(2025, 0, 2), 2, 3 * MB),
+          detailedMedia('éclair.jpg', Date.UTC(2025, 0, 4), 4, 1.5 * MB),
         ]
       };
       const flat = (s: SortingMethod, g: GroupingMethod = noGrouping): string[] => names(all, s, g).flat();
@@ -183,10 +183,6 @@ describe('GallerySortingService', () => {
 
       it('should sort by rating', () => {
         expect(flat({method: SortByTypes.Rating, ascending: false})).toEqual(['éclair.jpg', 'Árvíztűrő.jpg', 'Avocado.jpg', 'Zebra.jpg']);
-      });
-
-      it('should sort by the number of persons', () => {
-        expect(flat({method: SortByTypes.PersonCount, ascending: true})).toEqual(['éclair.jpg', 'Árvíztűrő.jpg', 'Avocado.jpg', 'Zebra.jpg']);
       });
 
       it('should sort by file size', () => {
@@ -224,12 +220,6 @@ describe('GallerySortingService', () => {
         expect(groups.map(g => g.name)).toEqual(['1', '2', '3', '4']);
       });
 
-      it('should group by the number of persons', () => {
-        const groups = service.applySorting({...all, media: [...all.media]}, {method: SortByTypes.Name, ascending: true},
-          {method: GroupByTypes.PersonCount, ascending: true})!.mediaGroups;
-        expect(groups.map(g => g.name)).toEqual(['0', '1', '2', '3']);
-      });
-
       it('should group by file size', () => {
         const groups = service.applySorting({...all, media: [...all.media]}, {method: SortByTypes.Name, ascending: true},
           {method: GroupByTypes.FileSize, ascending: true})!.mediaGroups;
@@ -258,7 +248,7 @@ describe('GallerySortingService', () => {
           ...all,
           directories: ['Zurich', 'Árvíztűrő', 'Aspen', 'Évian'].map(name => ({name} as SubDirectoryDTO))
         }, s, noGrouping)!.directories.map(d => d.name);
-        for (const method of [SortByTypes.Name, SortByTypes.Rating, SortByTypes.PersonCount, SortByTypes.FileSize]) {
+        for (const method of [SortByTypes.Name, SortByTypes.Rating, SortByTypes.FileSize]) {
           expect(dirs({method, ascending: true}), SortByTypes[method]).toEqual(['Árvíztűrő', 'Aspen', 'Évian', 'Zurich']);
         }
         expect(dirs({method: SortByTypes.Name, ascending: false})).toEqual(['Zurich', 'Évian', 'Aspen', 'Árvíztűrő']);
@@ -322,7 +312,7 @@ describe('GallerySortingService', () => {
   });
 
   describe('getScrollLabelFn', () => {
-    const photo = detailedMedia('Bravo.jpg', Date.UTC(2021, 5, 30, 23, 30), 4, 2, 3 * 1024 * 1024);
+    const photo = detailedMedia('Bravo.jpg', Date.UTC(2021, 5, 30, 23, 30), 4, 3 * 1024 * 1024);
     const label = (s: SortingMethod, g: GroupingMethod) => service.getScrollLabelFn(s, g)?.label(photo);
     const sortBy = (method: SortingMethod['method']): SortingMethod => ({method, ascending: true});
     const groupBy = (method: GroupingMethod['method']): GroupingMethod => ({method, ascending: true});
@@ -361,7 +351,6 @@ describe('GallerySortingService', () => {
       expect(label(sortBy(SortByTypes.Name), groupBy(GroupByTypes.NoGrouping))).toBe('B');
       expect(label(sortBy(SortByTypes.Rating), groupBy(GroupByTypes.NoGrouping))).toBe('4');
       expect(label(sortBy(SortByTypes.FileSize), groupBy(GroupByTypes.NoGrouping))).toBe('2 - 5 MB');
-      expect(label(sortBy(SortByTypes.PersonCount), groupBy(GroupByTypes.NoGrouping))).toBe('2');
     });
 
     it('should not have a label for the random order', () => {

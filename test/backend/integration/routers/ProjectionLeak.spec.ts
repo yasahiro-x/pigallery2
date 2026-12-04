@@ -34,8 +34,8 @@ declare const it: any;
  * Hidden media never leaks (#1316): the same restricted user against every endpoint that returns media or data about it.
  *
  * The gallery has one visible photo and three kinds of hidden content:
- *  - secret.jpg: hidden by the user's media block list (its keyword); the only photo of the person 'Bambi'
- *  - 'private folder/': hidden by the user's directory block list, with a photo of 'Joe', a video and a markdown file
+ *  - secret.jpg: hidden by the user's media block list (its keyword)
+ *  - 'private folder/': hidden by the user's directory block list, with a photo, a video and a markdown file
  * Every check first asks as an admin (no lists) and expects to see the hidden content, so a check can't pass by not
  * finding anything at all. Then it asks as the restricted user and expects to see none of it.
  * The same checks run for a limited guest whose allow list only has 'shared folder/': for the guest,
@@ -52,10 +52,10 @@ describe('Projection leak', (sqlHelper: DBTestHelper) => {
   const assets = path.join(__dirname, '../../assets');
   const HIDDEN_DIR = 'private folder';
   const HIDDEN_KEYWORD = 'USA Road trip';
-  const HIDDEN_ALBUM = 'album of Bambi';
+  const HIDDEN_ALBUM = 'album of secrets';
   // what should never reach the restricted user
   const HIDDEN_FILES = ['secret.jpg', 'Portrait.jpg', 'video.mp4', 'notes.md'];
-  const HIDDEN = [...HIDDEN_FILES, HIDDEN_DIR, HIDDEN_KEYWORD, 'Bambi', 'Joe'];
+  const HIDDEN = [...HIDDEN_FILES, HIDDEN_DIR, HIDDEN_KEYWORD];
 
   type TestUser = Omit<UserDTO, 'id'>;
   const admin: TestUser = {name: 'test-admin', password: 'test-admin', role: UserRoles.Admin};
@@ -81,8 +81,7 @@ describe('Projection leak', (sqlHelper: DBTestHelper) => {
   const hiddenQuery: ORSearchQuery = {
     type: SearchQueryTypes.OR,
     list: [
-      {type: SearchQueryTypes.person, value: 'Bambi'} as TextSearch,
-      {type: SearchQueryTypes.person, value: 'Joe'} as TextSearch,
+      {type: SearchQueryTypes.file_name, value: 'secret'} as TextSearch,
       {type: SearchQueryTypes.directory, value: HIDDEN_DIR} as TextSearch,
     ]
   };
@@ -120,7 +119,7 @@ describe('Projection leak', (sqlHelper: DBTestHelper) => {
     await om.IndexingManager.indexDirectory('.', true);
     await om.IndexingManager.indexDirectory(HIDDEN_DIR, true);
     await om.IndexingManager.indexDirectory(SHARED_DIR, true);
-    await om.AlbumManager.addSavedSearch(HIDDEN_ALBUM, {type: SearchQueryTypes.person, value: 'Bambi'} as TextSearch);
+    await om.AlbumManager.addSavedSearch(HIDDEN_ALBUM, {type: SearchQueryTypes.file_name, value: 'secret'} as TextSearch);
     for (const user of [admin, restricted, limitedGuest]) {
       await om.UserManager.createUser(Utils.clone(user) as UserDTO);
       const agent = request.agent(server.Server);
@@ -182,23 +181,15 @@ describe('Projection leak', (sqlHelper: DBTestHelper) => {
     },
     {
       name: 'folder listing (blocked folder)',
-      leaks: async (u) => hiddenInResult(await get(u, '/gallery/content/' + hiddenDir), ['Portrait.jpg', 'video.mp4', 'notes.md', 'Joe'])
+      leaks: async (u) => hiddenInResult(await get(u, '/gallery/content/' + hiddenDir), ['Portrait.jpg', 'video.mp4', 'notes.md'])
     },
     {
       name: 'search',
       leaks: async (u) => hiddenInResult(await get(u, '/search/' + q(hiddenQuery)))
     },
-    ...['Bam', 'Jo', 'secr', 'Portr', 'USA R', 'priv'].map(text => ({
+    ...['secr', 'Portr', 'USA R', 'priv'].map(text => ({
       name: 'autocomplete of "' + text + '"',
       leaks: async (u: TestUser) => hiddenInResult(await get(u, '/autocomplete/' + encodeURIComponent(text)))
-    })),
-    {
-      name: 'faces',
-      leaks: async (u) => hiddenInResult(await get(u, '/person'), ['Bambi', 'Joe'])
-    },
-    ...['Bambi', 'Joe'].map(name => ({
-      name: 'face thumbnail of ' + name,
-      leaks: async (u: TestUser) => servedFile(await get(u, '/person/' + name + '/thumbnail'))
     })),
     {
       name: 'albums (count and cover)',

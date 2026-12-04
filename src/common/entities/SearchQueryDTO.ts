@@ -10,7 +10,6 @@ export enum SearchQueryTypes {
   date = 10,
   rating = 12,
   resolution = 14,
-  person_count = 16,
 
   orientation = 51,
 
@@ -23,8 +22,7 @@ export enum SearchQueryTypes {
   directory,
   file_name,
   keyword,
-  person,
-  position,
+  position = 106,
 
 
 }
@@ -40,14 +38,12 @@ export const TextSearchQueryTypes = [
   SearchQueryTypes.directory,
   SearchQueryTypes.file_name,
   SearchQueryTypes.keyword,
-  SearchQueryTypes.person,
   SearchQueryTypes.position,
 ];
 export const RangeSearchQueryTypes = [
   SearchQueryTypes.date,
   SearchQueryTypes.rating,
   SearchQueryTypes.resolution,
-  SearchQueryTypes.person_count,
 ];
 
 
@@ -95,7 +91,6 @@ export interface SomeOfSearchQuery extends SearchQueryDTO, SearchListQuery {
 export interface TextSearch extends NegatableSearchQuery {
   type:
     | SearchQueryTypes.any_text // keyword can be omitted for single word, like match type with any text
-    | SearchQueryTypes.person
     | SearchQueryTypes.keyword
     | SearchQueryTypes.position
     | SearchQueryTypes.caption
@@ -131,12 +126,6 @@ export interface RatingSearch extends RangeSearch {
   max?: number;
 }
 
-
-export interface PersonCountSearch extends RangeSearch {
-  type: SearchQueryTypes.person_count;
-  min?: number;
-  max?: number;
-}
 
 
 export interface ResolutionSearch extends RangeSearch {

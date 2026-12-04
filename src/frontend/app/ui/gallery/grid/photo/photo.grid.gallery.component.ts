@@ -83,35 +83,13 @@ export class GalleryPhotoComponent implements IRenderable, OnInit, OnDestroy {
     return this.gridMedia().media.name;
   });
 
-  // the faces and keywords of the media with their search links, null if it has none
-  readonly keywords = computed((): { value: string; type: SearchQueryTypes; link: string }[] | null => {
-    const metadata = this.gridMedia().media.metadata as PhotoMetadata;
-    if (
-      !(metadata.keywords && metadata.keywords.length > 0) &&
-      !(metadata.faces && metadata.faces.length > 0)
-    ) {
+  // the keywords of the media with their search links, null if it has none
+  readonly keywords = computed((): { value: string; link: string }[] | null => {
+    const keywords = (this.gridMedia().media.metadata as PhotoMetadata).keywords;
+    if (!keywords?.length) {
       return null;
     }
-    let keywords: { value: string; type: SearchQueryTypes }[] = [];
-    if (Config.Faces.enabled) {
-      const names: string[] = (metadata.faces || []).map(
-        (f): string => f.name
-      );
-      keywords = names
-        .filter((name, index): boolean => names.indexOf(name) === index)
-        .map((n): { type: SearchQueryTypes; value: string } => ({
-          value: n,
-          type: SearchQueryTypes.person,
-        }));
-    }
-    return keywords.concat(
-      (metadata.keywords || []).map(
-        (k): { type: SearchQueryTypes; value: string } => ({
-          value: k,
-          type: SearchQueryTypes.keyword,
-        })
-      )
-    ).map(k => ({...k, link: SearchQueryUtils.urlifyExactMatch(k.type, k.value)}));
+    return keywords.map(k => ({value: k, link: SearchQueryUtils.urlifyExactMatch(SearchQueryTypes.keyword, k)}));
   });
 
   readonly positionText = computed((): string => {

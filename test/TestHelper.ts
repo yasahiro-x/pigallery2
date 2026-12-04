@@ -11,7 +11,6 @@ import {MediaDimension, MediaDTO, RatingTypes} from '../src/common/entities/Medi
 import {
   CameraMetadata,
   CoverPhotoDTO,
-  FaceRegion,
   GPSMetadata,
   PhotoDTO,
   PhotoMetadata,
@@ -201,25 +200,6 @@ export class TestHelper {
     p.metadata.size.height = 1000;
     p.metadata.size.width = 1000;
 
-    p.metadata.faces = [{
-      box: {height: 10, width: 10, left: 10, top: 10},
-      name: 'Boba Fett'
-    } as FaceRegion, {
-      box: {height: 10, width: 10, left: 102, top: 102},
-      name: 'Luke Skywalker'
-    } as FaceRegion, {
-      box: {height: 10, width: 10, left: 103, top: 103},
-      name: 'Han Solo'
-    } as FaceRegion, {
-      box: {height: 10, width: 10, left: 101, top: 101},
-      name: 'Anakin Skywalker'
-    } as FaceRegion, {
-      box: {height: 10, width: 10, left: 104, top: 104},
-      name: 'Unkle Ben'
-    } as FaceRegion, {
-      box: {height: 10, width: 10, left: 201, top: 201},
-      name: 'R2-D2'
-    } as FaceRegion] as any[];
     return p;
   }
 
@@ -240,19 +220,6 @@ export class TestHelper {
     p.metadata.size.height = 2000;
     p.metadata.size.width = 1000;
 
-    p.metadata.faces = [{
-      box: {height: 10, width: 10, left: 10, top: 10},
-      name: 'Padmé Amidala'
-    } as FaceRegion, {
-      box: {height: 10, width: 10, left: 101, top: 101},
-      name: 'Anakin Skywalker'
-    } as FaceRegion, {
-      box: {height: 10, width: 10, left: 101, top: 101},
-      name: 'Obivan Kenobi'
-    } as FaceRegion, {
-      box: {height: 10, width: 10, left: 201, top: 201},
-      name: 'R2-D2'
-    } as FaceRegion] as any[];
     return p;
   }
 
@@ -272,16 +239,6 @@ export class TestHelper {
     p.metadata.rating = 3;
     p.metadata.size.height = 1000;
     p.metadata.size.width = 2000;
-    p.metadata.faces = [{
-      box: {height: 10, width: 10, left: 10, top: 10},
-      name: 'Kylo Ren'
-    } as FaceRegion, {
-      box: {height: 10, width: 10, left: 101, top: 101},
-      name: 'Leia Organa'
-    } as FaceRegion, {
-      box: {height: 10, width: 10, left: 103, top: 103},
-      name: 'Han Solo'
-    } as FaceRegion] as any[];
     return p;
   }
 
@@ -301,19 +258,6 @@ export class TestHelper {
     p.metadata.size.height = 3000;
     p.metadata.size.width = 2000;
 
-    p.metadata.faces = [{
-      box: {height: 10, width: 10, left: 10, top: 10},
-      name: 'Kylo Ren'
-    } as FaceRegion, {
-      box: {height: 10, width: 10, left: 101, top: 101},
-      name: 'Anakin Skywalker'
-    } as FaceRegion, {
-      box: {height: 10, width: 10, left: 101, top: 101},
-      name: 'Obivan Kenobi'
-    } as FaceRegion, {
-      box: {height: 10, width: 10, left: 201, top: 201},
-      name: 'R2-D2'
-    } as FaceRegion] as any[];
 
     return p;
   }
@@ -354,30 +298,7 @@ export class TestHelper {
     return d;
   }
 
-  public static getRandomizedFace(media: PhotoDTO, forceStr: string | null = null): FaceRegion {
-    const rndStr = (): string => {
-      return forceStr + '_' + Math.random().toString(36).substring(7);
-    };
-
-    const rndInt = (max = 5000): number => {
-      return Math.floor(Math.random() * max);
-    };
-
-    const f: FaceRegion = {
-      name: rndStr() + '.jpg',
-      box: {
-        left: rndInt(),
-        top: rndInt(),
-        width: rndInt(),
-        height: rndInt()
-      }
-    };
-    media.metadata.faces = (media.metadata.faces || []);
-    media.metadata.faces.push(f);
-    return f;
-  }
-
-  public static getRandomizedPhotoEntry(dir: DirectoryBaseDTO, forceStr: string | null = null, faces = 2, rating?: RatingTypes): PhotoDTO {
+  public static getRandomizedPhotoEntry(dir: DirectoryBaseDTO, forceStr: string | null = null, rating?: RatingTypes): PhotoDTO {
 
 
     const rndStr = (): string => {
@@ -431,10 +352,6 @@ export class TestHelper {
       directory: dir,
       metadata: m
     };
-
-    for (let i = 0; i < faces; i++) {
-      this.getRandomizedFace(p, 'Person ' + i);
-    }
 
     dir.media!.push(p);
     TestHelper.updateDirCache(dir);

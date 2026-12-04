@@ -71,8 +71,7 @@ export enum LightBoxTitleTexts {
   title,
 
   keywords,
-  persons,
-  location,
+  location = 9,
   date,
 
   camera,
@@ -88,5 +87,5 @@ export enum LightBoxTitleTexts {
 }
 
 export enum NavigationLinkTypes {
-  gallery = 1, faces, albums, search, url
+  gallery = 1, albums = 3, search, url
 }

@@ -170,12 +170,6 @@ export class GallerySortingService {
             (a.metadata.rating || 0) - (b.metadata.rating || 0)
         );
         break;
-      case SortByTypes.PersonCount:
-        media.sort(
-          (a: PhotoDTO, b: PhotoDTO) =>
-            (a.metadata?.faces?.length || 0) - (b.metadata?.faces?.length || 0)
-        );
-        break;
       case SortByTypes.FileSize:
         media.sort(
           (a: PhotoDTO, b: PhotoDTO) =>
@@ -234,9 +228,6 @@ export class GallerySortingService {
         };
       }
 
-      case SortByTypes.PersonCount:
-        return (m: MediaDTO) => ((m as PhotoDTO).metadata.faces || []).length.toString();
-
     }
     return () => '';
   }
@@ -261,7 +252,6 @@ export class GallerySortingService {
       case SortByTypes.Name:
       case SortByTypes.Rating:
       case SortByTypes.FileSize:
-      case SortByTypes.PersonCount:
         return {order: method, label: this.getGroupByNameFn({method, ascending: true})};
     }
     return null;
@@ -283,8 +273,7 @@ export class GallerySortingService {
     if (c.directories) {
       switch (sorting.method) {
         case SortByTypes.FileSize:
-        case SortByTypes.PersonCount:
-        case SortByTypes.Rating: // directories do not have rating
+          case SortByTypes.Rating: // directories do not have rating
         case SortByTypes.Directory:
         case SortByTypes.Name:
           c.directories.sort((a, b) =>

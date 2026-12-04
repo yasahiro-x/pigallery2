@@ -58,7 +58,7 @@ export class TempFolderCleaningJob extends Job {
 
   protected async stepTempDirectory(): Promise<boolean> {
     const files = await this.readDir(ProjectPath.TempFolder);
-    const validFiles = [ProjectPath.TranscodedFolder, ProjectPath.FacesFolder];
+    const validFiles = [ProjectPath.TranscodedFolder];
     for (const file of files) {
       if (validFiles.indexOf(file) === -1) {
         this.Progress.log('processing: ' + file);

@@ -601,16 +601,6 @@ export class ServerPhotoConfig extends ClientPhotoConfig {
   sharpOptions = {test: 444};
 
   @ConfigProperty({
-    type: 'float',
-    tags:
-      {
-        name: $localize`Person face margin`,
-        priority: ConfigPriority.underTheHood
-      },
-    description: $localize`This ratio of the face bounding box will be added to the face as a margin. Higher number add more margin.`
-  })
-  personFaceMargin: number = 0.7; // in ratio [0-1]
-  @ConfigProperty({
     type: 'boolean',
     tags:
       {
@@ -1091,8 +1081,7 @@ export class ServerAlbumCoverConfig {
   })
   Sorting: ClientSortingConfig[] = [
     new ClientSortingConfig(SortByTypes.Rating, false),
-    new ClientSortingConfig(SortByTypes.Date, false),
-    new ClientSortingConfig(SortByTypes.PersonCount, false)
+    new ClientSortingConfig(SortByTypes.Date, false)
   ];
 }
 

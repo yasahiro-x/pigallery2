@@ -16,18 +16,8 @@
   },
   "title": "Digikam Title field",
   "caption": "Digikam Caption field",
-  "faces": [
-    {
-      "box": {
-        "height": 2,
-        "left": 3,
-        "top": 2,
-        "width": 2
-      },
-      "name": "Æske Øllegård"
-    }
-  ],
   "keywords": [
+    "Æske Øllegård",
     "æÆøØåÅéÉüÜäÄöÖïÏñÑ"
   ],
   "positionData": {

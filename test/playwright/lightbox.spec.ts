@@ -81,14 +81,12 @@ test.describe('Lightbox', () => {
     const content = page.waitForResponse(res => isGalleryContent(new URL(res.url())));
     await page.goto('/gallery/');
     await content;
-    // a photo without faces: a tap on a face opens the search of that person, it would end the double tap
     const gridPhoto = page.locator('app-gallery-grid .photo-link > img').nth(1);
     const first = await gridPhoto.getAttribute('alt');
     await gridPhoto.click();
     await expect(page).toHaveURL(url => url.searchParams.get('p') === first);
     await expectLightboxPhoto(page, first!);
     await expect(page.locator('app-lightbox-controls #rightArrow')).toBeVisible();
-    await expect(page.locator('app-lightbox-controls .faces-container .face'), 'faces of ' + first).toHaveCount(0);
     await expect(zoomSlider(page)).toHaveCount(0);
 
     // spreading two fingers zooms in: the zoom slider shows up and the photo is scaled up
@@ -123,58 +121,6 @@ test.describe('Lightbox', () => {
     await page.locator('app-lightbox-controls ng-icon[name="ionCloseOutline"]').click();
     await expect(lightboxImages(page)).toHaveCount(0);
     await expect(page).toHaveURL(url => url.pathname.startsWith('/gallery') && !url.searchParams.has('p'));
-  });
-
-  // The search of the face is not cached yet (a fresh browser): its empty content removes the grid while the lightbox closes
-  test('Clicking a face should close the lightbox and open the search of the person', async ({page, isMobile}) => {
-    test.skip(isMobile, 'mouse: desktop only');
-    await page.goto('/gallery/?p=IMG_5910.jpg');
-    await expectLightboxPhoto(page, 'IMG_5910.jpg');
-    await expect(page.locator('app-lightbox-controls #rightArrow')).toBeVisible();
-    const face = page.locator('app-lightbox-controls .faces-container a.face').filter({hasText: 'Alvin the Squirrel'});
-    await face.hover();
-    await face.click();
-
-    await expect(page).toHaveURL(/\/search\//);
-    await expect(lightboxImages(page)).toHaveCount(0);
-    await expect(page.locator('app-gallery-grid .photo-link > img').first()).toBeVisible();
-  });
-
-  // A phone has no hover: a tap shows the faces, a double tap zooms (also on a face), a tap on a shown face opens its search.
-  test('Tapping a face on a phone should show the faces first, not open the search', async ({page, isMobile}) => {
-    test.skip(!isMobile, 'touch gestures: mobile project only');
-    await page.goto('/gallery/?p=IMG_5910.jpg');
-    await expectLightboxPhoto(page, 'IMG_5910.jpg');
-    await expect(page.locator('app-lightbox-controls #rightArrow')).toBeVisible();
-    const face = page.locator('app-lightbox-controls .faces-container a.face').filter({hasText: 'Alvin the Squirrel'});
-    const faceBox = face.locator('.face-box');
-    const box = await face.boundingBox();
-    expect(box, 'the face box of Alvin the Squirrel').not.toBeNull();
-    const faceCenter = {x: box!.x + box!.width / 2, y: box!.y + box!.height / 2};
-    const opacity = (): Promise<number> => faceBox.evaluate(el => Number(getComputedStyle(el).opacity));
-    // a tap counts once no second tap followed (not a double tap); the sticky :hover of a phone can show the face before that
-    const facesShown = page.locator('app-lightbox-controls .faces-container.faces-shown');
-
-    // the face is hidden until a tap shows it; the tap does not follow the link
-    expect(await opacity()).toBe(0);
-    await page.touchscreen.tap(faceCenter.x, faceCenter.y);
-    await expect.poll(opacity, {message: 'face box opacity after a tap'}).toBeGreaterThan(0);
-    await expect(facesShown).toBeAttached();
-    await expect(page).toHaveURL(url => url.searchParams.get('p') === 'IMG_5910.jpg');
-
-    // a double tap on the face zooms in and out, it does not open the search
-    await doubleTap(page, faceCenter);
-    await expect(zoomSlider(page)).toBeVisible();
-    await expect(page).toHaveURL(url => url.searchParams.get('p') === 'IMG_5910.jpg');
-    await doubleTap(page, faceCenter);
-    await expect(zoomSlider(page)).toHaveCount(0);
-
-    // a tap on the shown face opens the search of that person
-    await page.touchscreen.tap(faceCenter.x, faceCenter.y);
-    await expect.poll(opacity, {message: 'face box opacity after a tap'}).toBeGreaterThan(0);
-    await expect(facesShown).toBeAttached();
-    await page.touchscreen.tap(faceCenter.x, faceCenter.y);
-    await expect(page).toHaveURL(/\/search\//);
   });
 
   test('Closing the lightbox should scroll the grid to the last shown photo', async ({page, isMobile}) => {

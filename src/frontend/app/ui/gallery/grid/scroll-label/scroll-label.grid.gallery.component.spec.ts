@@ -185,13 +185,6 @@ describe('GalleryGridScrollLabelComponent', () => {
     expect(label()?.textContent?.trim()).toBe('');
   });
 
-  it('should show the person count with the people icon like the group headers', () => {
-    sortingService.scrollLabelFn = {order: SortByTypes.PersonCount, label: () => '2'};
-    scroll(250);
-    expect(label()?.textContent?.trim()).toBe('2');
-    expect(label()?.querySelectorAll('ng-icon').length).toBe(1);
-  });
-
   // #1308: browser back or forward scrolls the page itself
   it('should not show while the scroll position of a browser back is restored', () => {
     restoreTarget = 250;

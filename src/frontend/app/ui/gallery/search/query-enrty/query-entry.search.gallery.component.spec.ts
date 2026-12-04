@@ -194,8 +194,8 @@ describe('GallerySearchQueryEntryComponent - suggestions', () => {
   });
 
   it('should fill in the value of a clicked suggestion', async () => {
-    const entry = {type: SearchQueryTypes.person, value: ''} as TextSearch;
-    const {element, input, changes, type, pause, shown, settle} = await setUp(entry, [item('Ödön Álmos', SearchQueryTypes.person)]);
+    const entry = {type: SearchQueryTypes.keyword, value: ''} as TextSearch;
+    const {element, input, changes, type, pause, shown, settle} = await setUp(entry, [item('Ödön Álmos', SearchQueryTypes.keyword)]);
     await type('Ödö');
     await pause();
 

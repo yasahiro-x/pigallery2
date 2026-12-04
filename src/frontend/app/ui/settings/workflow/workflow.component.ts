@@ -362,8 +362,7 @@ export class WorkflowComponent implements ControlValueAccessor, Validator, OnIni
   AddNewMediaPickDTO(configElement: string | number | boolean | string[] | number[] | MediaPickDTO[]): void {
     (configElement as MediaPickDTO[]).push({
       searchQuery: {type: SearchQueryTypes.any_text, value: ''} as TextSearch,
-      sortBy: [{method: SortByTypes.Rating, ascending: true},
-        {method: SortByTypes.PersonCount, ascending: true}],
+      sortBy: [{method: SortByTypes.Rating, ascending: true}],
       pick: 5
     });
   }

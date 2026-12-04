@@ -325,7 +325,7 @@ test.describe('Search', () => {
   test('Search builder should look right', {tag: '@sanity'}, async ({page}) => {
     await page.goto('/gallery/');
     await page.locator('app-gallery-search .search-text')
-      .fill('rating>=3 and 2-of:(caption:sky position:Berkeley) and (keyword:Berkley or person:Alvin)');
+      .fill('rating>=3 and 2-of:(caption:sky position:Berkeley) and (keyword:Berkley or caption:Alvin)');
     await page.locator('app-gallery-search ng-icon[name="ionChevronDownOutline"]').click();
     const body = page.locator('modal-container .modal-body');
     await expect(body.locator('app-gallery-search-query-entry').first()).toBeVisible();

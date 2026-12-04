@@ -1,7 +1,7 @@
 import {LightBoxTitleTexts} from '../../../../../../common/config/Enums';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {signal} from '@angular/core';
-import {provideRouter, Router} from '@angular/router';
+import {provideRouter} from '@angular/router';
 import {NgIconsModule} from '@ng-icons/core';
 import {
   ionChevronBackOutline,
@@ -23,10 +23,8 @@ import {AuthenticationService} from '../../../../model/network/authentication.se
 import {GridMedia} from '../../grid/GridMedia';
 import {PhotoDTO} from '../../../../../../common/entities/PhotoDTO';
 
-import {Config} from '../../../../../../common/config/public/Config';
+import '../../../../../../common/config/public/Config';
 import {GalleryLightboxMediaComponent} from '../media/media.lightbox.gallery.component';
-import {SearchQueryUtils} from '../../../../../../common/SearchQueryUtils';
-import {SearchQueryTypes, TextSearch, TextSearchQueryMatchTypes} from '../../../../../../common/entities/SearchQueryDTO';
 import {NotificationService} from '../../../../model/notification.service';
 import {By} from '@angular/platform-browser';
 import {BsDropdownDirective} from 'ngx-bootstrap/dropdown';
@@ -35,7 +33,6 @@ class MockLightboxService {
   readonly controllersDimmed = signal(false);
   readonly slideshowSpeed = signal(5);
   readonly captionAlwaysOn = signal(false);
-  readonly facesAlwaysOn = signal(false);
   readonly loopSlideshow = signal(false);
   readonly loopVideos = signal(false);
   readonly playback = signal(false);
@@ -46,10 +43,6 @@ class MockLightboxService {
 
   setCaptionAlwaysOn(value: boolean): void {
     this.captionAlwaysOn.set(value);
-  }
-
-  setFacesAlwaysOn(value: boolean): void {
-    this.facesAlwaysOn.set(value);
   }
 
   setPlayback(value: boolean): void {
@@ -138,9 +131,7 @@ describe('ControlsLightboxComponent', () => {
   let lightboxService: MockLightboxService;
   let next: ReturnType<typeof vi.fn<() => void>>;
   let previous: ReturnType<typeof vi.fn<() => void>>;
-  const facesEnabled = Config.Faces.enabled;
-
-  // a landscape photo (3:2) with a face; the caption has accents, to check that it shows as it is
+  // a landscape photo (3:2); the caption has accents, to check that it shows as it is
   const photo = (name = 'autumn hike.jpg'): GridMedia => new GridMedia({
     name,
     directory: {name: 'Vacation', path: './'},
@@ -148,8 +139,7 @@ describe('ControlsLightboxComponent', () => {
       size: {width: 3000, height: 2000},
       caption: 'Árvíztűrő tükörfúrógép',
       creationDate: Date.UTC(2020, 0, 1),
-      fileSize: 1024,
-      faces: [{name: 'Jane Doe', box: {left: 300, top: 200, width: 600, height: 400}}]
+      fileSize: 1024
     }
   } as unknown as PhotoDTO, 300, 200, 0);
 
@@ -203,10 +193,6 @@ describe('ControlsLightboxComponent', () => {
       ],
     }).compileComponents();
     lightboxService = TestBed.inject(LightboxService) as unknown as MockLightboxService;
-  });
-
-  afterEach(() => {
-    Config.Faces.enabled = facesEnabled;
   });
 
   describe('paging', () => {
@@ -387,120 +373,7 @@ describe('ControlsLightboxComponent', () => {
     });
   });
 
-  describe('faces and captions', () => {
-    const faceNames = (): string[] => [...fixture.nativeElement.querySelectorAll('.faces-container .face-name')]
-      .map((e: Element) => e.textContent!.trim());
-
-    it('should show the face boxes with the names when faces are enabled', () => {
-      Config.Faces.enabled = true;
-      create();
-      expect(faceNames()).toEqual(['Jane Doe']);
-      const face = query('.faces-container .face')!;
-      // in % of the photo
-      expect(face.style.left).toBe('10%');
-      expect(face.style.top).toBe('10%');
-      expect(face.style.width).toBe('20%');
-      expect(face.style.height).toBe('20%');
-    });
-
-    it('should not show the face boxes when faces are disabled', () => {
-      Config.Faces.enabled = false;
-      create();
-      expect(query('.faces-container')).toBeNull();
-    });
-
-    it('should keep the face boxes on with the "Always show faces" setting and its key', () => {
-      Config.Faces.enabled = true;
-      create();
-      expect(query('.face-box.controls-nodim')).toBeNull();
-      key('a');
-      expect(lightboxService.facesAlwaysOn()).toBe(true);
-      expect(query('.face-box.controls-nodim')).not.toBeNull();
-      key('a');
-      expect(query('.face-box.controls-nodim')).toBeNull();
-    });
-
-    // #1310: a phone has no hover, the face boxes are hidden but still links
-    describe('the search of a face', () => {
-      let navigateByUrl: ReturnType<typeof vi.spyOn>;
-      let faceUrl: string;
-
-      beforeEach(() => {
-        Config.Faces.enabled = true;
-        vi.spyOn(TestBed.inject(AuthenticationService), 'canSearch').mockReturnValue(true);
-        const router = TestBed.inject(Router);
-        navigateByUrl = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
-        faceUrl = router.serializeUrl(router.createUrlTree(['/search', SearchQueryUtils.urlify({
-          type: SearchQueryTypes.person,
-          matchType: TextSearchQueryMatchTypes.exact_match,
-          value: 'Jane Doe'
-        } as TextSearch)]));
-        create();
-      });
-
-      afterEach(() => {
-        vi.useRealTimers();
-        vi.restoreAllMocks();
-      });
-
-      const face = (): HTMLAnchorElement => query('a.face') as HTMLAnchorElement;
-      const tapFace = (): void => {
-        component.onTap({pointerType: 'touch', target: face().querySelector('.face-box')});
-        fixture.detectChanges();
-      };
-      const click = (init: PointerEventInit): PointerEvent => {
-        const e = new PointerEvent('click', {bubbles: true, cancelable: true, button: 0, ...init});
-        face().dispatchEvent(e);
-        return e;
-      };
-
-      it('should link the face to its search', () => {
-        expect(face().getAttribute('href')).toBe(faceUrl);
-      });
-
-      it('should show the faces on the first tap, and open the search on a tap on a shown face', () => {
-        // the click of the tap does not follow the link
-        expect(click({pointerType: 'touch'}).defaultPrevented).toBe(true);
-        expect(query('.faces-shown')).toBeNull();
-        tapFace();
-        expect(query('.faces-shown')).not.toBeNull();
-        expect(navigateByUrl).not.toHaveBeenCalled();
-
-        tapFace();
-        expect(navigateByUrl).toHaveBeenCalledWith(faceUrl);
-      });
-
-      it('should open the search on the first tap with "Always show faces"', () => {
-        lightboxService.setFacesAlwaysOn(true);
-        tapFace();
-        expect(navigateByUrl).toHaveBeenCalledWith(faceUrl);
-      });
-
-      it('should hide the faces when the controls dim and on a zoom', async () => {
-        vi.useFakeTimers();
-        tapFace();
-        component.doubleTap();
-        fixture.detectChanges();
-        expect(query('.faces-shown')).toBeNull();
-
-        tapFace();
-        await vi.advanceTimersByTimeAsync(2000);
-        fixture.detectChanges();
-        expect(query('.faces-shown')).toBeNull();
-        expect(navigateByUrl).not.toHaveBeenCalled();
-      });
-
-      it('should open the search with a mouse click, and leave a ctrl click to the browser', () => {
-        component.onTap({pointerType: 'mouse', target: face()});
-        expect(query('.faces-shown')).toBeNull();
-        expect(click({pointerType: 'mouse', ctrlKey: true}).defaultPrevented).toBe(false);
-        expect(navigateByUrl).not.toHaveBeenCalled();
-
-        expect(click({pointerType: 'mouse'}).defaultPrevented).toBe(true);
-        expect(navigateByUrl).toHaveBeenCalledWith(faceUrl);
-      });
-    });
-
+  describe('captions', () => {
     it('should show the caption of the photo', () => {
       lightboxService.bottomLeftTitle.set([LightBoxTitleTexts.caption]);
       create();

@@ -27,7 +27,6 @@ export class AutoCompleteService {
           k !== defaultQueryKeywords.NSomeOf &&
           k !== defaultQueryKeywords.rating &&
           k !== defaultQueryKeywords.resolution &&
-          k !== defaultQueryKeywords.personCount &&
           k !== defaultQueryKeywords.every_week &&
           k !== defaultQueryKeywords.every_month &&
           k !== defaultQueryKeywords.every_year &&
@@ -103,9 +102,6 @@ export class AutoCompleteService {
 
     this.noACKeywordsMap[defaultQueryKeywords.rating]
       = SearchQueryTypes.rating;
-
-    this.noACKeywordsMap[defaultQueryKeywords.personCount]
-      = SearchQueryTypes.person_count;
 
     this.noACKeywordsMap[defaultQueryKeywords.resolution]
       = SearchQueryTypes.resolution;
@@ -241,17 +237,7 @@ export class AutoCompleteService {
       const aLC = a.value.toLowerCase();
       const bLC = b.value.toLowerCase();
 
-      const basicCompare = () => {
-        // prioritize persons higher
-        if (a.type !== b.type) {
-          if (a.type === SearchQueryTypes.person) {
-            return -1;
-          } else if (b.type === SearchQueryTypes.person) {
-            return 1;
-          }
-        }
-        return aLC.localeCompare(bLC);
-      };
+      const basicCompare = () => aLC.localeCompare(bLC);
 
       // both starts with the searched string
       if (aLC.startsWith(textLC) && bLC.startsWith(textLC)) {
@@ -335,7 +321,6 @@ export class AutoCompleteService {
       }
     };
     addRangeAutoComp(defaultQueryKeywords.rating, 1, 5);
-    addRangeAutoComp(defaultQueryKeywords.personCount, 0, 9);
 
 
     // Date patterns

@@ -163,33 +163,6 @@
                 type="number">
             </div>
           }
-          @case (SearchQueryTypes.person_count) {
-            <div class="query-range">
-              <input [id]="'min_person_count'+id()"
-                [name]="'min_person_count'+id()"
-                title="Minimum Person count"
-                placeholder="0"
-                i18n-title
-                min="0"
-                max="5"
-                class="form-control rounded-2"
-                [(ngModel)]="AsRangeQuery.min" [ngModelOptions]="{standalone: true}"
-                (ngModelChange)="onChange()"
-                type="number">
-              <span class="range-separator">–</span>
-              <input [id]="'max_person_count'+id()"
-                [name]="'max_person_count'+id()"
-                title="Maximum Person count"
-                placeholder="5"
-                i18n-title
-                min="0"
-                max="5"
-                class="form-control rounded-2"
-                [(ngModel)]="AsRangeQuery.max" [ngModelOptions]="{standalone: true}"
-                (ngModelChange)="onChange()"
-                type="number">
-            </div>
-          }
           @case (SearchQueryTypes.resolution) {
             <div class="query-range">
               <div class="input-group">

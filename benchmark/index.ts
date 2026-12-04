@@ -109,10 +109,6 @@ const run = async () => {
     printResult(await bm.bmListDirectory());
   }
 
-  if (BMConfig.Benchmarks.bmListPersons) {
-    printResult(await bm.bmListPersons());
-  }
-
   if (BMConfig.Benchmarks.bmAllSearch) {
     (await bm.bmAllSearch()).forEach(res => printResult(res.result));
   }

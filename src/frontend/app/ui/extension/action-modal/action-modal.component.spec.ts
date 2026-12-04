@@ -87,32 +87,24 @@ describe('ActionModalComponent', () => {
       fileSize: 1000,
       size: {width: 10, height: 20},
       positionData: {city: 'Zürich', GPSData: {latitude: 47.3, longitude: 8.5}},
-      keywords: ['lake', 'summer'],
-      faces: [{name: 'Alice', box: {left: 1, top: 2, width: 3, height: 4}}]
+      keywords: ['lake', 'summer']
     };
     const m = {...media, metadata} as unknown as MediaDTO;
-    await service.click(action('edit', {fields: ['fileSize', 'size', 'positionData', 'keywords', 'faces']}), m);
+    await service.click(action('edit', {fields: ['fileSize', 'size', 'positionData', 'keywords']}), m);
     fixture.detectChanges();
     await fixture.whenStable();
 
     expect(el().querySelector<HTMLInputElement>('#action-field-size-width')!.value).toBe('10');
     expect(el().querySelector<HTMLInputElement>('#action-field-positionData-city')!.value).toBe('Zürich');
     expect(el().querySelector<HTMLInputElement>('#action-field-positionData-GPSData-latitude')!.value).toBe('47.3');
-    expect(el().querySelector<HTMLInputElement>('#action-field-faces-0')!.value).toBe('Alice');
 
     await type('#action-field-fileSize', '2000');
     await type('#action-field-size-width', '30');
     await type('#action-field-positionData-city', '');
     await type('#action-field-positionData-GPSData-latitude', '47.5');
     await type('#action-field-positionData-GPSData-longitude', '');
-    // a face can't lose its name
-    await type('#action-field-faces-0', ' ');
-    expect(el().querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(true);
-    await type('#action-field-faces-0', 'Alice B.');
     // remove 'lake', add 'sea', and add one that stays empty
     el().querySelector<HTMLButtonElement>('#action-field-keywords-0 + button')!.click();
-    // only keywords can be added or removed: faces belong to a region of the photo
-    expect(el().querySelector('#action-field-faces-0 + button')).toBeNull();
     const addButtons = el().querySelectorAll<HTMLButtonElement>('fieldset > button');
     expect(addButtons.length).toBe(1);
     addButtons[0].click();
@@ -129,15 +121,13 @@ describe('ActionModalComponent', () => {
           fileSize: 2000,
           size: {width: 30, height: 20},
           positionData: {city: '', GPSData: {latitude: 47.5, longitude: null}},
-          keywords: ['summer', 'sea'],
-          faces: [{name: 'Alice B.', box: {left: 1, top: 2, width: 3, height: 4}}]
+          keywords: ['summer', 'sea']
         }
       }
     });
     // the media of the grid did not change
     expect(metadata.size.width).toBe(10);
     expect(metadata.keywords).toEqual(['lake', 'summer']);
-    expect(metadata.faces[0].name).toBe('Alice');
   });
 
   it('should fall back to the label as header and need the required fields', async () => {

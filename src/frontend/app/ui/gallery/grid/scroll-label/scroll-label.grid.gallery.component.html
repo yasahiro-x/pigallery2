@@ -21,10 +21,6 @@
             <ng-icon [name]="filled ? 'ionStar' : 'ionStarOutline'" />
           }
         }
-        @case (GroupByTypes.PersonCount) {
-          {{ label.text }}
-          <ng-icon class="ms-1" name="ionPeopleOutline" />
-        }
         @case (GroupByTypes.Directory) {
           <ng-icon class="me-1 flex-shrink-0" name="ionFolderOutline" /><span class="trim-start"><bdi>{{ label.text }}</bdi></span>
         }

@@ -30,8 +30,6 @@ describe('MetadataLoader', () => {
 
   before(() => {
     Config.Database.type = DatabaseType.sqlite;
-    Config.Faces.enabled = true;
-    Config.Faces.keywordsToPersons = true;
     Config.Extensions.enabled = false;
   });
 

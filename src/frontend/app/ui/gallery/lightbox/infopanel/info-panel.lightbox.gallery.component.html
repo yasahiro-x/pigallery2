@@ -219,23 +219,17 @@
   @if (keywords(); as keywords) {
     <div class="row" title="Keywords and people tags associated with this media" i18n-title>
       <div class="col-1 ps-0">
-        <ng-icon class="details-icon" name="ionPricetagOutline" title="Keywords and people" i18n-title />
+        <ng-icon class="details-icon" name="ionPricetagOutline" title="Keywords" i18n-title />
       </div>
       <div class="col-11 keywords clickable">
         @for (keyword of keywords; track keyword; let last = $last) {
           @if (searchEnabled) {
             <a [routerLink]="['/search', keyword.link]">
-              @switch (keyword.type) {
-                @case (SearchQueryTypes.keyword) {#}
-                @case (SearchQueryTypes.person) {<ng-icon name="ionPersonOutline" />}
-              }<!--
+              #<!--
            -->{{ keyword.value }}</a>
           } @else {
             <span>
-              @switch (keyword.type) {
-                @case (SearchQueryTypes.keyword) {#}
-                @case (SearchQueryTypes.person) {<ng-icon name="ionPersonOutline" />}
-              }<!--
+              #<!--
            -->{{ keyword.value }}</span>
           }<!--
        -->@if (!last) {,&#32;}

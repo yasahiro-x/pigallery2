@@ -8,7 +8,6 @@ import {TestHelper} from '../../../../TestHelper';
 import {DataSource} from 'typeorm';
 import {Utils} from '../../../../../src/common/Utils';
 import {MediaDTO} from '../../../../../src/common/entities/MediaDTO';
-import {PhotoMetadata} from '../../../../../src/common/entities/PhotoDTO';
 import {FileDTO} from '../../../../../src/common/entities/FileDTO';
 import {IndexingManager} from '../../../../../src/backend/model/database/IndexingManager';
 import {ObjectManagers} from '../../../../../src/backend/model/ObjectManagers';
@@ -24,8 +23,6 @@ import {SessionContext} from '../../../../../src/backend/model/SessionContext';
 import {DirectoryEntity} from '../../../../../src/backend/model/database/enitites/DirectoryEntity';
 import {MediaEntity} from '../../../../../src/backend/model/database/enitites/MediaEntity';
 import {FileEntity} from '../../../../../src/backend/model/database/enitites/FileEntity';
-import {PersonJunctionTable} from '../../../../../src/backend/model/database/enitites/person/PersonJunctionTable';
-import {PersonEntry} from '../../../../../src/backend/model/database/enitites/person/PersonEntry';
 import {ProjectedDirectoryCacheEntity} from '../../../../../src/backend/model/database/enitites/ProjectedDirectoryCacheEntity';
 
 const deepEqualInAnyOrder = require('deep-equal-in-any-order');
@@ -153,8 +150,8 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     const session = DBTestHelper.defaultSession;
 
     const parent = TestHelper.getRandomizedDirectoryEntry();
-    const p1 = TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 2, 3);
-    const p2 = TestHelper.getRandomizedPhotoEntry(parent, 'Photo2', 2, 2);
+    const p1 = TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 3);
+    const p2 = TestHelper.getRandomizedPhotoEntry(parent, 'Photo2', 2);
     p1.name = 'test.jpg';
     p2.name = 'Test.jpg';
 
@@ -239,9 +236,9 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
 
     const parent = TestHelper.getRandomizedDirectoryEntry(null, 'parent');
     const subDir1 = TestHelper.getRandomizedDirectoryEntry(parent, 'subDir');
-    TestHelper.getRandomizedPhotoEntry(subDir1, 'subPhoto1', 0, 5);
+    TestHelper.getRandomizedPhotoEntry(subDir1, 'subPhoto1', 5);
     const subDir2 = TestHelper.getRandomizedDirectoryEntry(parent, 'SUBDIR');
-    TestHelper.getRandomizedPhotoEntry(subDir2, 'subPhoto2', 0, 3);
+    TestHelper.getRandomizedPhotoEntry(subDir2, 'subPhoto2', 3);
 
 
     DirectoryDTOUtils.removeReferences(parent);
@@ -268,9 +265,9 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     const parent1 = TestHelper.getRandomizedDirectoryEntry(null, 'parent');
     const parent2 = TestHelper.getRandomizedDirectoryEntry(null, 'PARENT');
     const subDir1 = TestHelper.getRandomizedDirectoryEntry(parent1, 'subDir');
-    TestHelper.getRandomizedPhotoEntry(subDir1, 'subPhoto1', 0);
+    TestHelper.getRandomizedPhotoEntry(subDir1, 'subPhoto1');
     const subDir2 = TestHelper.getRandomizedDirectoryEntry(parent2, 'subDir2');
-    TestHelper.getRandomizedPhotoEntry(subDir2, 'subPhoto2', 0);
+    TestHelper.getRandomizedPhotoEntry(subDir2, 'subPhoto2');
 
 
     DirectoryDTOUtils.removeReferences(parent1);
@@ -366,16 +363,16 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     const subDir1 = TestHelper.getRandomizedDirectoryEntry(parent, 'subDir');
     await saveToDBAndCheck(parent);
 
-    TestHelper.getRandomizedPhotoEntry(subDir1, 'subPhoto1', 0, 3);
+    TestHelper.getRandomizedPhotoEntry(subDir1, 'subPhoto1', 3);
     await saveToDBAndCheck(subDir1);
 
     const subDir2 = TestHelper.getRandomizedDirectoryEntry(parent, 'subDir2');
     await saveToDBAndCheck(parent);
 
-    TestHelper.getRandomizedPhotoEntry(subDir2, 'subPhoto2', 0, 2);
+    TestHelper.getRandomizedPhotoEntry(subDir2, 'subPhoto2', 2);
     await saveToDBAndCheck(subDir2);
 
-    TestHelper.getRandomizedPhotoEntry(parent, 'photo', 0, 5);
+    TestHelper.getRandomizedPhotoEntry(parent, 'photo', 5);
     await saveToDBAndCheck(parent);
 
 
@@ -388,12 +385,12 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     const session = DBTestHelper.defaultSession;
 
     const parent = TestHelper.getRandomizedDirectoryEntry(null, 'parentDir');
-    TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 2, 2);
+    TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 2);
 
     const subDir = TestHelper.getRandomizedDirectoryEntry(null, 'subDir');
     subDir.path = DiskManager.pathFromParent(parent);
-    TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto1', 0, 5);
-    TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto2', 0, 3);
+    TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto1', 5);
+    TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto2', 3);
     Config.AlbumCover.Sorting = [new ClientSortingConfig(SortByTypes.Rating, false)];
 
     DirectoryDTOUtils.removeReferences(subDir);
@@ -429,9 +426,9 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
 
     const subDir = TestHelper.getRandomizedDirectoryEntry(null, 'subDir');
     subDir.path = DiskManager.pathFromParent(parent);
-    const sp1 = TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto1', 0);
+    const sp1 = TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto1');
     sp1.metadata.rating = 5;
-    const sp2 = TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto2', 0);
+    const sp2 = TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto2');
     sp2.metadata.rating = 3;
     Config.AlbumCover.Sorting = [new ClientSortingConfig(SortByTypes.Rating, false)];
 
@@ -463,12 +460,12 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     const session = DBTestHelper.defaultSession;
 
     const parent = TestHelper.getRandomizedDirectoryEntry(null, '.');
-    TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 2, 4);
-    TestHelper.getRandomizedPhotoEntry(parent, 'Photo2', 2, 3);
+    TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 4);
+    TestHelper.getRandomizedPhotoEntry(parent, 'Photo2', 3);
     TestHelper.getRandomizedMetaFileEntry(parent, 'Meta1');
     const subDir = TestHelper.getRandomizedDirectoryEntry(parent, 'subDir');
-    TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto1', 0, 5);
-    TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto2', 0, 3);
+    TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto1', 5);
+    TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto2', 3);
 
     DirectoryDTOUtils.removeReferences(parent);
     await im.saveToDB(Utils.clone(parent) as ParentDirectoryDTO);
@@ -526,8 +523,8 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     const session = DBTestHelper.defaultSession;
 
     const parent = TestHelper.getRandomizedDirectoryEntry();
-    TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 2, 3);
-    TestHelper.getRandomizedPhotoEntry(parent, 'Photo2', 2, 4);
+    TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 3);
+    TestHelper.getRandomizedPhotoEntry(parent, 'Photo2', 4);
     TestHelper.getRandomizedMetaFileEntry(parent, 'Meta1');
     DirectoryDTOUtils.removeReferences(parent);
     Config.MetaFile.markdown = true;
@@ -557,13 +554,13 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     TestHelper.getRandomizedPhotoEntry(parent);
     const subDir = TestHelper.getRandomizedDirectoryEntry(parent, 'subDir');
     subDir.name = 'subDir';
-    TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto1', 5, 5);
+    TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto1', 5);
 
     DirectoryDTOUtils.removeReferences(parent);
     await im.saveToDB(Utils.clone(parent) as ParentDirectoryDTO);
 
-    TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto2', 2, 2);
-    TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto3', 3, 3);
+    TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto2', 2);
+    TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto3', 3);
 
     DirectoryDTOUtils.removeReferences(subDir);
     await im.saveToDB(Utils.clone(subDir) as ParentDirectoryDTO);
@@ -590,12 +587,12 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     Config.MetaFile.markdown = true;
 
     const parent = TestHelper.getRandomizedDirectoryEntry(null, 'Szülő');
-    const photo1 = TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 1);
+    const photo1 = TestHelper.getRandomizedPhotoEntry(parent, 'Photo1');
     const subDir = TestHelper.getRandomizedDirectoryEntry(parent, 'Árvíztűrő');
-    TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto1', 2);
+    TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto1');
     TestHelper.getRandomizedMetaFileEntry(subDir, 'Meta1');
     const subSubDir = TestHelper.getRandomizedDirectoryEntry(subDir, 'tükörfúrógép');
-    TestHelper.getRandomizedPhotoEntry(subSubDir, 'subSubPhoto1', 2);
+    TestHelper.getRandomizedPhotoEntry(subSubDir, 'subSubPhoto1');
     DirectoryDTOUtils.removeReferences(parent);
 
     const fullParent = Utils.clone(parent) as ParentDirectoryDTO;
@@ -613,9 +610,7 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     expect(await count(DirectoryEntity)).to.equal(3);
     expect(await count(MediaEntity)).to.equal(3);
     expect(await count(FileEntity)).to.equal(1);
-    expect(await count(PersonJunctionTable)).to.equal(5);
     expect(await count(ProjectedDirectoryCacheEntity)).to.equal(3);
-    const personCount = await count(PersonEntry);
 
     // the sub directory is gone from the disk
     fullParent.directories = [];
@@ -624,21 +619,18 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     expect((await conn.getRepository(DirectoryEntity).find()).map(d => d.name)).to.deep.equal([parent.name]);
     expect((await conn.getRepository(MediaEntity).find()).map(m => m.name)).to.deep.equal([photo1.name]);
     expect(await count(FileEntity)).to.equal(0);
-    expect(await count(PersonJunctionTable)).to.equal(1);
     expect((await conn.getRepository(ProjectedDirectoryCacheEntity).createQueryBuilder('c')
       .leftJoinAndSelect('c.directory', 'd').getMany()).map(c => c.directory.name)).to.deep.equal([parent.name]);
-    // persons are kept (their counts are recalculated on the next listing)
-    expect(await count(PersonEntry)).to.equal(personCount);
   });
 
-  it('should remove the faces of a removed photo and the cover pointing to it', async () => {
+  it('should remove the cover pointing to a removed photo', async () => {
     const gm = new GalleryManagerTest();
     const im = new IndexingManagerTest();
     const session = DBTestHelper.defaultSession;
 
     const parent = TestHelper.getRandomizedDirectoryEntry(null, 'Szülő');
-    const photo1 = TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 1, 1);
-    const photo2 = TestHelper.getRandomizedPhotoEntry(parent, 'Photo2', 2, 5);
+    const photo1 = TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 1);
+    const photo2 = TestHelper.getRandomizedPhotoEntry(parent, 'Photo2', 5);
     DirectoryDTOUtils.removeReferences(parent);
     const full = Utils.clone(parent) as ParentDirectoryDTO;
     await im.saveToDB(Utils.clone(full));
@@ -649,44 +641,15 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     const cache = () => conn.getRepository(ProjectedDirectoryCacheEntity)
       .createQueryBuilder('c').leftJoinAndSelect('c.cover', 'cover').getOne();
     expect((await cache())!.cover!.name).to.equal(photo2.name);
-    expect(await conn.getRepository(PersonJunctionTable).count()).to.equal(3);
 
     full.media = full.media.filter(m => m.name !== photo2.name);
     await im.saveToDB(full);
 
     expect((await conn.getRepository(MediaEntity).find()).map(m => m.name)).to.deep.equal([photo1.name]);
-    expect(await conn.getRepository(PersonJunctionTable).count()).to.equal(1);
     const c = await cache();
     // the cover is set to NULL by the DB and the cache is invalidated
     expect(c!.valid).to.equal(false);
     expect(c!.cover).to.equal(null);
-  });
-
-  it('should move a face to the photo it is on after reindexing', async () => {
-    const im = new IndexingManagerTest();
-    const personName = 'Alice Smith';
-    const face = [{name: personName, box: {left: 1, top: 1, width: 1, height: 1}}];
-
-    const parent = TestHelper.getRandomizedDirectoryEntry(null, 'Parent');
-    const photo1 = TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 0);
-    const photo2 = TestHelper.getRandomizedPhotoEntry(parent, 'Photo2', 0);
-    photo1.metadata.faces = face;
-    DirectoryDTOUtils.removeReferences(parent);
-    const full = Utils.clone(parent) as ParentDirectoryDTO;
-    await im.saveToDB(Utils.clone(full));
-
-    const conn = await SQLConnection.getConnection();
-    const facesOn = async (): Promise<string[]> => (await conn.getRepository(PersonJunctionTable).createQueryBuilder('face')
-      .innerJoinAndSelect('face.media', 'media').innerJoin('face.person', 'person')
-      .where('person.name = :name', {name: personName}).getMany()).map(f => f.media.name);
-    expect(await facesOn()).to.deep.equal([photo1.name]);
-
-    // the face moved to the other photo of the same folder (e.g. its metadata was fixed)
-    delete (full.media.find(m => m.name === photo1.name)!.metadata as PhotoMetadata).faces;
-    (full.media.find(m => m.name === photo2.name)!.metadata as PhotoMetadata).faces = face;
-    await im.saveToDB(Utils.clone(full));
-
-    expect(await facesOn()).to.deep.equal([photo2.name]);
   });
 
   it('should avoid race condition', async () => {
@@ -697,12 +660,12 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     Config.MetaFile.markdown = true;
     Config.MetaFile.pg2conf = true;
     const parent = TestHelper.getRandomizedDirectoryEntry();
-    TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 2, 2);
-    TestHelper.getRandomizedPhotoEntry(parent, 'Photo2', 2, 3);
+    TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 2);
+    TestHelper.getRandomizedPhotoEntry(parent, 'Photo2', 3);
     TestHelper.getRandomizedMetaFileEntry(parent, 'Meta1');
     const subDir = TestHelper.getRandomizedDirectoryEntry(parent, 'subDir');
-    const sp1 = TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto1', 1, 5);
-    const sp2 = TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto2', 1, 3);
+    TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto1', 5);
+    TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto2', 3);
     Config.AlbumCover.Sorting = [new ClientSortingConfig(SortByTypes.Rating, false)];
 
     DirectoryDTOUtils.removeReferences(parent);
@@ -718,9 +681,6 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     DirectoryDTOUtils.removeReferences(selected);
     removeIds(selected);
     setPartial(subDir);
-    parent.directories!.forEach(d => delete (d.cache!.cover!.metadata as {faces?: unknown}).faces);
-    delete sp1.metadata.faces;
-    delete sp2.metadata.faces;
     expect(Utils.clone(Utils.removeNullOrEmptyObj(selected)))
       .to.deep.equalInAnyOrder(Utils.removeNullOrEmptyObj(indexifyReturn(parent)));
   });
@@ -731,8 +691,8 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     const session = DBTestHelper.defaultSession;
 
     const parent = TestHelper.getRandomizedDirectoryEntry();
-    TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 2, 3);
-    TestHelper.getRandomizedPhotoEntry(parent, 'Photo2', 2, 4);
+    TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 3);
+    TestHelper.getRandomizedPhotoEntry(parent, 'Photo2', 4);
 
     DirectoryDTOUtils.removeReferences(parent);
     await im.saveToDB(Utils.clone(parent) as ParentDirectoryDTO);
@@ -778,7 +738,6 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
 
   it('should save .md with date', async () => {
     Config.Album.enabled = true;
-    Config.Faces.enabled = true;
 
     Config.Media.folder = path.join(__dirname, '/../../../assets');
     ProjectPath.ImageFolder = path.join(__dirname, '/../../../assets');
@@ -873,7 +832,6 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     it('resolves after the specific directory is saved and does not wait for the whole queue (even with duplicates)', async () => {
       // Ensure ImageFolder is non-empty for the empty-root guard
       Config.Album.enabled = true;
-      Config.Faces.enabled = true;
       ProjectPath.reset();
       Config.Media.folder = path.join(__dirname, '/../../../assets');
       ProjectPath.ImageFolder = path.join(__dirname, '/../../../assets');
@@ -959,7 +917,6 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
 
     it('.saved_searches.pg2conf', async () => {
       Config.Album.enabled = true;
-      Config.Faces.enabled = true;
 
       Config.Media.folder = path.join(__dirname, '/../../../assets');
       ProjectPath.ImageFolder = path.join(__dirname, '/../../../assets');
@@ -978,7 +935,7 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
       expect(albums).to.be.deep.equal([
         {
           id: 1,
-          name: 'Alvin',
+          name: 'Exiftool',
           locked: true,
           cache: {
             cover: makePreview(Utils.clone(p!)),
@@ -989,9 +946,9 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
             youngestMedia: p!.metadata.creationDate,
           },
           searchQuery: {
-            type: SearchQueryTypes.person,
-            value: 'Alvin',
-            matchType: TextSearchQueryMatchTypes.like
+            type: SearchQueryTypes.file_name,
+            value: 'exiftool.jpg',
+            matchType: TextSearchQueryMatchTypes.exact_match
           } as TextSearch
         }
       ]);

@@ -57,25 +57,6 @@ export class FilterService {
       isArrayValue: true,
     },
     {
-      name: $localize`Faces`,
-      mapFn: (m: PhotoDTO): string[] | undefined =>
-        m.metadata.faces
-          ? m.metadata.faces.map((f) => f.name)
-          : ['<' + $localize`no face` + '>'],
-      renderType: FilterRenderType.enum,
-      isArrayValue: true,
-    },
-    {
-      name: $localize`Faces groups`,
-      mapFn: (m: PhotoDTO): string | undefined =>
-        m.metadata.faces
-          ?.map((f) => f.name)
-          .sort()
-          .join(', '),
-      renderType: FilterRenderType.enum,
-      isArrayValue: false,
-    },
-    {
       name: $localize`Caption`,
       mapFn: (m: PhotoDTO): string | undefined => m.metadata.caption,
       renderType: FilterRenderType.enum,
@@ -174,15 +155,15 @@ export class FilterService {
           options: [],
         },
         {
-          filter: this.AVAILABLE_FILTERS[1],
+          filter: this.AVAILABLE_FILTERS[6],
           options: [],
         },
         {
-          filter: this.AVAILABLE_FILTERS[7],
+          filter: this.AVAILABLE_FILTERS[5],
           options: [],
         },
         {
-          filter: this.AVAILABLE_FILTERS[4],
+          filter: this.AVAILABLE_FILTERS[2],
           options: [],
         },
       ],

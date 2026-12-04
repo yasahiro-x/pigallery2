@@ -272,57 +272,6 @@ input[type="range"].zoom-progress::-moz-range-track {
 }
 
 
-.faces-container {
-  z-index: 1;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-}
-
-.face {
-  position: absolute;
-  transition: opacity 0.5s;
-}
-
-.face-name {
-  opacity: 0.0;
-  white-space: nowrap;
-  color: white;
-  text-align: center;
-  display: table;
-  font-weight: bold;
-  background-color: rgba(0, 0, 0, 0.2);
-  border-radius: 5px !important;
-  transition: opacity 0.5s;
-}
-
-.face-box {
-  opacity: 0.0;
-  height: 100%;
-  border: 2px solid #FFF;
-  border-radius: 5px !important;
-  transition: opacity 0.5s;
-}
-
-.face .face-box.controls-nodim {
-  opacity: 0.2;
-}
-
-.face .face-name.controls-nodim {
-  opacity: 0.7;
-}
-
-.face:hover, .face:hover .face-box, .face:hover .face-name {
-  opacity: 1.0;
-  text-decoration: none;
-}
-
-/* a phone has no hover: a tap shows the faces */
-.faces-shown .face-box, .faces-shown .face-name {
-  opacity: 1.0;
-}
-
 .dim-controls {
   opacity: 0.0;
 }

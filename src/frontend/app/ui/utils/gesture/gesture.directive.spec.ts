@@ -98,7 +98,7 @@ describe('GestureDirective', () => {
       vi.useRealTimers();
     });
 
-    // e.g. the lightbox shows the faces on a phone; it must not happen on the first tap of a double tap
+    // e.g. the lightbox shows its controls on a phone; it must not happen on the first tap of a double tap
     it('should tap once no second tap followed, with where it started', async () => {
       down(1, 100, 100);
       time += 50;

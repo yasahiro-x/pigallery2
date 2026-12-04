@@ -67,8 +67,6 @@ export class NavigationService {
           return this.router.navigate(['gallery', '']);
         case NavigationLinkTypes.albums:
           return this.router.navigate(['albums']);
-        case NavigationLinkTypes.faces:
-          return this.router.navigate(['faces']);
         case NavigationLinkTypes.search:
           // a search link without a query has nowhere to go, fall back to the gallery
           if (Config.Gallery.NavBar.links[0].SearchQuery) {

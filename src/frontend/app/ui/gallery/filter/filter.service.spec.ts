@@ -1,15 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { FilterService } from './filter.service';
-import { PhotoDTO, FaceRegion, PhotoMetadata } from '../../../../../common/entities/PhotoDTO';
+import { PhotoDTO, PhotoMetadata } from '../../../../../common/entities/PhotoDTO';
 import { ContentLoaderService, DirectoryContent } from '../contentLoader.service';
 
 describe('FilterService', () => {
   let service: FilterService;
   let originalContent: ReturnType<typeof signal<DirectoryContent | null>>;
 
-  const getFacesFilter = () => service.filteredContent().filters.selectedFilters
-    .find(f => f.filter.name === $localize`Faces`)!;
+  const getKeywordsFilter = () => service.filteredContent().filters.selectedFilters
+    .find(f => f.filter.name === $localize`Keywords`)!;
 
   beforeEach(() => {
     originalContent = signal<DirectoryContent | null>(null);
@@ -26,17 +26,17 @@ describe('FilterService', () => {
     expect(service).toBeTruthy();
   });
 
-  describe('Face filtering', () => {
-    it('should keep photos that contain selected face even if photo has multiple faces', () => {
-      // Create test photos with various face combinations
+  describe('Keyword filtering', () => {
+    it('should keep photos that contain the selected keyword even if the photo has more keywords', () => {
+      // Create test photos with various keyword combinations
       const testPhotos: PhotoDTO[] = [
-        createPhotoWithFaces(['John']),
-        createPhotoWithFaces(['Kate']),
-        createPhotoWithFaces(['John', 'Kate']),
-        createPhotoWithFaces(['Kate', 'John']), // Same as above but different order
-        createPhotoWithFaces(['Kate', 'Bob']),
-        createPhotoWithFaces(['Bob']),
-        createPhotoWithFaces([]),
+        createPhotoWithKeywords(['John']),
+        createPhotoWithKeywords(['Kate']),
+        createPhotoWithKeywords(['John', 'Kate']),
+        createPhotoWithKeywords(['Kate', 'John']), // Same as above but different order
+        createPhotoWithKeywords(['Kate', 'Bob']),
+        createPhotoWithKeywords(['Bob']),
+        createPhotoWithKeywords([]),
       ];
 
       originalContent.set({
@@ -48,17 +48,17 @@ describe('FilterService', () => {
       // Make filters visible; filtering populates the options
       service.setShowingFilters(true);
 
-      // Get the faces filter and verify initial state
-      const activeFacesFilter = getFacesFilter();
-      expect(activeFacesFilter).toBeTruthy();
-      expect(activeFacesFilter.options.length).toBe(3); // John, Kate, Bob
+      // Get the keywords filter and verify initial state
+      const activeKeywordsFilter = getKeywordsFilter();
+      expect(activeKeywordsFilter).toBeTruthy();
+      expect(activeKeywordsFilter.options.length).toBe(3); // John, Kate, Bob
 
       // Initially all options are selected, set all to unselected first
-      activeFacesFilter.options.forEach(opt => opt.selected = false);
+      activeKeywordsFilter.options.forEach(opt => opt.selected = false);
       service.onFilterChange();
 
       // Now set only Kate as selected
-      activeFacesFilter.options.forEach(opt => {
+      activeKeywordsFilter.options.forEach(opt => {
         if (opt.name === 'Kate') {
           opt.selected = true;
         }
@@ -71,35 +71,35 @@ describe('FilterService', () => {
       const result = service.filteredContent().content!;
       expect(result.media.length).toBe(4);
       expect(result.media.every(photo =>
-        (photo.metadata as PhotoMetadata).faces?.some((face: FaceRegion) => face.name === 'Kate')
+        (photo.metadata as PhotoMetadata).keywords?.includes('Kate')
       )).toBe(true);
       expect(service.filteredContent().filters.areFiltersActive).toBe(true);
     });
 
     it('should reset the selected options for new content', () => {
-      originalContent.set({directories: [], media: [createPhotoWithFaces(['Kovács Éva']), createPhotoWithFaces(['Bob'])], metaFile: []});
+      originalContent.set({directories: [], media: [createPhotoWithKeywords(['Kovács Éva']), createPhotoWithKeywords(['Bob'])], metaFile: []});
       service.setShowingFilters(true);
-      getFacesFilter().options.find(opt => opt.name === 'Bob')!.selected = false;
+      getKeywordsFilter().options.find(opt => opt.name === 'Bob')!.selected = false;
       service.onFilterChange();
       expect(service.filteredContent().content!.media.length).toBe(1);
 
-      originalContent.set({directories: [], media: [createPhotoWithFaces(['Bob']), createPhotoWithFaces(['Bob'])], metaFile: []});
+      originalContent.set({directories: [], media: [createPhotoWithKeywords(['Bob']), createPhotoWithKeywords(['Bob'])], metaFile: []});
 
       expect(service.filteredContent().content!.media.length).toBe(2);
-      expect(getFacesFilter().options.map(opt => [opt.name, opt.selected])).toEqual([['Bob', true]]);
+      expect(getKeywordsFilter().options.map(opt => [opt.name, opt.selected])).toEqual([['Bob', true]]);
       // the filter panel stays open
       expect(service.filteredContent().filters.filtersVisible).toBe(true);
     });
   });
 });
 
-function createPhotoWithFaces(faceNames: string[]): PhotoDTO {
+function createPhotoWithKeywords(keywords: string[]): PhotoDTO {
   return {
     id: Math.random(),
-    name: `photo_${faceNames.join('_')}.jpg`,
+    name: `photo_${keywords.join('_')}.jpg`,
     directory: { path: '/test', name: 'test' },
     metadata: {
-      faces: faceNames.map(name => ({ name } as FaceRegion)),
+      keywords,
       size: { width: 100, height: 100 },
       creationDate: Date.now(),
       fileSize: 1000,

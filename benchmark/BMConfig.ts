@@ -13,8 +13,6 @@ export class BenchmarksConfig {
   @ConfigProperty()
   bmListDirectory: boolean = true;
   @ConfigProperty()
-  bmListPersons: boolean = true;
-  @ConfigProperty()
   bmAllSearch: boolean = true;
   @ConfigProperty()
   bmAutocomplete: boolean = true;

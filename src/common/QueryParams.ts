@@ -24,7 +24,6 @@ export const QueryParams = {
       playback: 'play',
       captionAlwaysOn: 'cAO',
       controllersDimmed: 'cd',
-      facesAlwaysOn: 'fAO',
       loopVideos: 'lv',
       loopSlideshow: 'ls',
       slideshowSpeed: 'ssp', // in seconds

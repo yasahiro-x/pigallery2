@@ -137,12 +137,6 @@ describe('InfoPanelLightboxComponent - non-ASCII metadata', () => {
       title: 'Café in Zürich',
       caption: 'Crème brûlée – 東京タワー, Kraków',
       keywords: ['Árvíztűrő', '桜', 'Zürich'],
-      faces: [
-        {name: 'Zoë Brontë', box: {left: 0, top: 0, width: 1, height: 1}},
-        {name: '山田太郎', box: {left: 0, top: 0, width: 1, height: 1}},
-        // the same person twice: listed once
-        {name: 'Zoë Brontë', box: {left: 0, top: 0, width: 1, height: 1}},
-      ],
       positionData: {
         city: 'Kraków',
         state: '東京都',
@@ -183,12 +177,10 @@ describe('InfoPanelLightboxComponent - non-ASCII metadata', () => {
     expect(text(el.querySelector('.caption-body'))).toBe('Crème brûlée – 東京タワー, Kraków');
   });
 
-  it('should list the persons once and the keywords, each linked to its search', () => {
+  it('should list the keywords, each linked to its search', () => {
     const links = [...el.querySelectorAll('.keywords a')];
-    expect(links.map(text)).toEqual(['Zoë Brontë', '山田太郎', '#Árvíztűrő', '#桜', '#Zürich']);
+    expect(links.map(text)).toEqual(['#Árvíztűrő', '#桜', '#Zürich']);
     expect(links.map(a => queryOf(a))).toEqual([
-      {type: SearchQueryTypes.person, matchType: TextSearchQueryMatchTypes.exact_match, value: 'Zoë Brontë'},
-      {type: SearchQueryTypes.person, matchType: TextSearchQueryMatchTypes.exact_match, value: '山田太郎'},
       {type: SearchQueryTypes.keyword, matchType: TextSearchQueryMatchTypes.exact_match, value: 'Árvíztűrő'},
       {type: SearchQueryTypes.keyword, matchType: TextSearchQueryMatchTypes.exact_match, value: '桜'},
       {type: SearchQueryTypes.keyword, matchType: TextSearchQueryMatchTypes.exact_match, value: 'Zürich'},

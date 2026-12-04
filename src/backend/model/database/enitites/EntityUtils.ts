@@ -45,7 +45,7 @@ export const sqlIgnoresAccents = (): boolean =>
 // fold() runs for every row of a search: folding char by char from a table is faster than normalizing every text
 const NON_ASCII = /\P{ASCII}/u;
 const NON_ASCII_ALL = /\P{ASCII}/gu;
-// the same keywords, persons and places come for many photos (idea from #1218)
+// the same keywords and places come for many photos (idea from #1218)
 const FOLDED_TEXTS_MAX = 20000;
 const foldedTexts = new Map<string, string>();
 

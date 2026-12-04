@@ -44,7 +44,6 @@ describe('FrameComponent', () => {
     Config.Gallery.NavBar.links = [
       new NavigationLinkConfig(NavigationLinkTypes.gallery, 'gallery'),
       new NavigationLinkConfig(NavigationLinkTypes.albums, 'albums'),
-      new NavigationLinkConfig(NavigationLinkTypes.faces, 'faces'),
       new NavigationLinkConfig(NavigationLinkTypes.search, 'Lake', searchQuery),
       new NavigationLinkConfig(NavigationLinkTypes.url, 'Árvíztűrő', undefined, '/gallery/Árvíztűrő'),
     ];
@@ -80,16 +79,16 @@ describe('FrameComponent', () => {
 
   it('should mark the link of the current page active and follow the url', () => {
     url.set('/albums');
-    expect(activeLinks()).toEqual({gallery: false, albums: true, faces: false, Lake: false, Árvíztűrő: false});
+    expect(activeLinks()).toEqual({gallery: false, albums: true, Lake: false, Árvíztűrő: false});
 
     url.set('/gallery/Holiday/Autumn trip');
-    expect(activeLinks()).toEqual({gallery: true, albums: false, faces: false, Lake: false, Árvíztűrő: false});
+    expect(activeLinks()).toEqual({gallery: true, albums: false, Lake: false, Árvíztűrő: false});
   });
 
   // the custom link has an accented name and url: non-ASCII urls must be matched too
   it('should mark a custom url link active by its prefix', () => {
     url.set('/gallery/Árvíztűrő/Tükörfúrógép');
-    expect(activeLinks()).toEqual({gallery: true, albums: false, faces: false, Lake: false, Árvíztűrő: true});
+    expect(activeLinks()).toEqual({gallery: true, albums: false, Lake: false, Árvíztűrő: true});
   });
 
   it('should link and mark the search link active only for its own search', () => {

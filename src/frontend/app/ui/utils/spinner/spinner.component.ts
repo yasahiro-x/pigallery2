@@ -1,7 +1,7 @@
 import {Component} from '@angular/core';
 
 /**
- * The loading indicator in the middle of the page, e.g. while a folder, the albums or the faces load.
+ * The loading indicator in the middle of the page, e.g. while a folder or the albums load.
  */
 @Component({
   selector: 'app-spinner',

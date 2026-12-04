@@ -6,7 +6,6 @@ import {
   DateSearch,
   OrientationSearch,
   ORSearchQuery,
-  PersonCountSearch,
   RangeSearch,
   RatingSearch,
   ResolutionSearch,
@@ -130,7 +129,7 @@ describe('SearchQueryParser', () => {
   describe('should deserialize and serialize', () => {
     it('Text search', () => {
       check({type: SearchQueryTypes.any_text, value: 'test'} as TextSearch);
-      check({type: SearchQueryTypes.person, value: 'person_test'} as TextSearch);
+      check({type: SearchQueryTypes.caption, value: 'person_test'} as TextSearch);
       check({type: SearchQueryTypes.directory, value: 'directory'} as TextSearch);
       check({type: SearchQueryTypes.directory, value: '2000.10.15 (Some event)'} as TextSearch);
       check({
@@ -307,16 +306,6 @@ describe('SearchQueryParser', () => {
       expect(parser.parse(defaultQueryKeywords.rating + '!>3'))
         .to.deep.equals(query, parser.stringify(query));
     });
-    it('Person count search', () => {
-      check({type: SearchQueryTypes.person_count, min: 10} as PersonCountSearch);
-      check({type: SearchQueryTypes.person_count, min: 3, max: 3} as PersonCountSearch);
-      check({type: SearchQueryTypes.person_count, min: 3, max: 10} as PersonCountSearch);
-      check({type: SearchQueryTypes.person_count, max: 1} as PersonCountSearch);
-      check({type: SearchQueryTypes.person_count, min: 3, max: 3, negate: true} as PersonCountSearch);
-      check({type: SearchQueryTypes.person_count, min: 3, max: 10, negate: true} as PersonCountSearch);
-      check({type: SearchQueryTypes.person_count, min: 10, negate: true} as PersonCountSearch);
-      check({type: SearchQueryTypes.person_count, max: 1, negate: true} as PersonCountSearch);
-    });
     it('Resolution search', () => {
       check({type: SearchQueryTypes.resolution, min: 10} as ResolutionSearch);
       check({type: SearchQueryTypes.resolution, max: 5} as ResolutionSearch);
@@ -466,7 +455,7 @@ describe('SearchQueryParser', () => {
         type: SearchQueryTypes.OR,
         list: [
           {type: SearchQueryTypes.keyword, value: 'big boom'} as TextSearch,
-          {type: SearchQueryTypes.person, value: 'person_test'} as TextSearch,
+          {type: SearchQueryTypes.caption, value: 'person_test'} as TextSearch,
           {type: SearchQueryTypes.position, value: 'New York'} as TextSearch
         ]
       } as ORSearchQuery);
@@ -508,7 +497,7 @@ describe('SearchQueryParser', () => {
         min: 2,
         list: [
           {type: SearchQueryTypes.keyword, value: 'big boom'} as TextSearch,
-          {type: SearchQueryTypes.person, value: 'person_test'} as TextSearch,
+          {type: SearchQueryTypes.caption, value: 'person_test'} as TextSearch,
           {
             type: SearchQueryTypes.AND,
             list: [
@@ -520,7 +509,7 @@ describe('SearchQueryParser', () => {
       } as SomeOfSearchQuery);
     });
     it('a group at the start and another one at the end', () => {
-      const query = '(keyword:Berkley or person:Alvin) and 2-of:(caption:sky position:Berkeley)';
+      const query = '(keyword:Berkley or caption:Alvin) and 2-of:(caption:sky position:Berkeley)';
       reverseCheck(query);
       const parser = new SearchQueryParser(defaultQueryKeywords);
       expect(parser.parse(query)).to.deep.equals({
@@ -530,7 +519,7 @@ describe('SearchQueryParser', () => {
             type: SearchQueryTypes.OR,
             list: [
               {type: SearchQueryTypes.keyword, value: 'Berkley'} as TextSearch,
-              {type: SearchQueryTypes.person, value: 'Alvin'} as TextSearch
+              {type: SearchQueryTypes.caption, value: 'Alvin'} as TextSearch
             ]
           } as ORSearchQuery,
           {

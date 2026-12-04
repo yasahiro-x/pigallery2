@@ -18,7 +18,6 @@ import {MediaEntity} from './enitites/MediaEntity';
 import {AlbumBaseEntity} from './enitites/album/AlbumBaseEntity';
 import {SearchQueryDTO} from '../../../common/entities/SearchQueryDTO';
 import {Config} from '../../../common/config/private/Config';
-import {ProjectedPersonCacheEntity} from './enitites/person/ProjectedPersonCacheEntity';
 import {NotificationManager} from '../NotifocationManager';
 
 const LOG_TAG = '[ProjectedCacheManager]';
@@ -96,11 +95,6 @@ export class ProjectedCacheManager implements IObjectManager {
       .where('projectionKey NOT IN (:...keys)', {keys})
       .execute();
 
-    await connection.getRepository(ProjectedPersonCacheEntity)
-      .createQueryBuilder()
-      .delete()
-      .where('projectionKey NOT IN (:...keys)', {keys})
-      .execute();
   }
 
 

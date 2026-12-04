@@ -8,7 +8,6 @@ export class ProjectPathClass {
   public ImageFolder!: string;
   public TempFolder!: string;
   public TranscodedFolder!: string;
-  public FacesFolder!: string;
   public FrontendFolder!: string;
   public ExtensionFolder!: string;
   public DBFolder!: string;
@@ -76,7 +75,6 @@ export class ProjectPathClass {
     this.ImageFolder = this.getAbsolutePath(this.cfg.Media.folder);
     this.TempFolder = this.getAbsolutePath(this.cfg.Media.tempFolder);
     this.TranscodedFolder = path.join(this.TempFolder, 'tc');
-    this.FacesFolder = path.join(this.TempFolder, 'f');
     this.DBFolder = this.getAbsolutePath(this.cfg.Database.dbFolder);
     this.ExtensionFolder = this.getAbsolutePath(this.cfg.Extensions.folder);
 

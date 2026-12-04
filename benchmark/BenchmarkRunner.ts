@@ -14,10 +14,8 @@ import {JobProgressStates} from '../src/common/entities/job/JobProgressDTO';
 import {JobProgress} from '../src/backend/model/jobs/jobs/JobProgress';
 import {ContentWrapper, ContentWrapperUtils} from '../src/common/entities/ContentWrapper';
 import {GalleryManager} from '../src/backend/model/database/GalleryManager';
-import {PersonManager} from '../src/backend/model/database/PersonManager';
 import {GalleryRouter} from '../src/backend/routes/GalleryRouter';
 import {Express} from 'express';
-import {PersonRouter} from '../src/backend/routes/PersonRouter';
 import {
   ANDSearchQuery,
   ORSearchQuery,
@@ -61,12 +59,6 @@ class BMGalleryRouter extends GalleryRouter {
 
   public static override addAutoComplete(app: Express): void {
     GalleryRouter.addAutoComplete(app);
-  }
-}
-
-class BMPersonRouter extends PersonRouter {
-  public static override addGetPersons(app: Express): void {
-    PersonRouter.addGetPersons(app);
   }
 }
 
@@ -139,24 +131,10 @@ export class BenchmarkRunner {
     return await bm.run(this.RUNS);
   }
 
-  async bmListPersons(): Promise<BenchmarkResult[]> {
-    const bm = new Benchmark('Listing Faces', Utils.clone(this.requestTemplate), async (): Promise<void> => {
-        await ObjectManagers.reset();
-        await ObjectManagers.getInstance().init();
-      }, undefined,
-      async (): Promise<void> => {
-        Config.Indexing.reIndexingSensitivity = ReIndexingSensitivity.low;
-        await this.setupDB();
-      });
-    BMPersonRouter.addGetPersons(bm.BmExpressApp);
-    return await bm.run(this.RUNS);
-  }
-
   async bmAllSearch(): Promise<{ result: BenchmarkResult[], searchQuery: SearchQueryDTO }[]> {
     await this.setupDB();
 
     const queryParser = new SearchQueryParser(defaultQueryKeywords);
-    const names = (await ObjectManagers.getInstance().PersonManager.getAll(await this.getSession())).sort((a, b) => b.cache.count - a.cache.count);
     const queries: { query: SearchQueryDTO, description: string }[] = TextSearchQueryTypes.map(t => {
       const q = {
         type: t, value: 'a'
@@ -173,54 +151,6 @@ export class BenchmarkRunner {
         type: SearchQueryTypes.any_text, value: '.'
       } as TextSearch)
     });
-    if (names.length > 0) {
-      queries.push({
-        query: {
-          type: SearchQueryTypes.person, value: names[0].name,
-          matchType: TextSearchQueryMatchTypes.exact_match
-        } as TextSearch, description: '<Most common name>'
-      });
-    }
-    if (names.length > 1) {
-      queries.push({
-        query: {
-          type: SearchQueryTypes.AND, list: [
-            {
-              type: SearchQueryTypes.person, value: names[0].name,
-              matchType: TextSearchQueryMatchTypes.exact_match
-            } as TextSearch,
-            {
-              type: SearchQueryTypes.person, value: names[1].name,
-              matchType: TextSearchQueryMatchTypes.exact_match
-            } as TextSearch
-          ]
-        } as ANDSearchQuery, description: '<Most AND second common names>'
-      });
-      queries.push({
-        query: {
-          type: SearchQueryTypes.OR, list: [
-            {
-              type: SearchQueryTypes.person, value: names[0].name,
-              matchType: TextSearchQueryMatchTypes.exact_match
-            } as TextSearch,
-            {
-              type: SearchQueryTypes.person, value: names[1].name,
-              matchType: TextSearchQueryMatchTypes.exact_match
-            } as TextSearch
-          ]
-        } as ORSearchQuery, description: '<Most OR second common names>'
-      });
-      queries.push({
-        query: {
-          type: SearchQueryTypes.SOME_OF,
-          min: 2,
-          list: names.map(n => ({
-            type: SearchQueryTypes.person, value: n.name,
-            matchType: TextSearchQueryMatchTypes.exact_match
-          } as TextSearch))
-        } as SomeOfSearchQuery, description: '<Contain at least 2 out of all names>'
-      });
-    }
     const results: { result: BenchmarkResult[], searchQuery: SearchQueryDTO }[] = [];
 
     for (const entry of queries) {
@@ -253,15 +183,12 @@ export class BenchmarkRunner {
   async getStatistic(): Promise<string> {
     await this.setupDB();
     const gm = new GalleryManager();
-    const pm = new PersonManager();
 
 
     return 'directories: ' + await gm.countDirectories() +
       ', photos: ' + await gm.countPhotos() +
       ', videos: ' + await gm.countVideos() +
-      ', diskUsage : ' + Utils.renderDataSize(await gm.countMediaSize()) +
-      ', persons : ' + await pm.countFaces() +
-      ', unique persons (faces): ' + (await pm.getAll(await this.getSession())).length;
+      ', diskUsage : ' + Utils.renderDataSize(await gm.countMediaSize());
 
   }
 

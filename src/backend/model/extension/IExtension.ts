@@ -15,7 +15,6 @@ import {MediaRendererInput, SvgRendererInput} from '../fileaccess/PhotoWorker';
 import {SearchQueryDTO} from '../../../common/entities/SearchQueryDTO';
 import {CoverPhotoDTOWithID} from '../database/CoverManager';
 import {DirectoryPathDTO, ParentDirectoryDTO} from '../../../common/entities/DirectoryDTO';
-import {PersonDTO} from '../../../common/entities/PersonDTO';
 import {AlbumBaseDTO} from '../../../common/entities/album/AlbumBaseDTO';
 import {DirectoryScanSettings} from '../fileaccess/DiskManager';
 import {SessionContext} from '../SessionContext';
@@ -190,7 +189,7 @@ export interface IExtensionMediaRepository {
 
   /**
    * Saves the `metadata` of existing media (by `id`); never inserts, renames or moves a media.
-   * Persons follow `metadata.faces`. The data is lost on the next reindexing of the folder or a DB rebuild.
+   * The data is lost on the next reindexing of the folder or a DB rebuild.
    */
   save(media: MediaEntity | MediaEntity[]): Promise<void>;
 
@@ -224,13 +223,6 @@ export interface IExtensionGallery {
    * Throws an {@link ExtensionError} 404 if it does not exist or the user may not see it.
    */
   getDirectory(session: ExtensionSession, path: string): Promise<ParentDirectoryDTO>;
-
-  /**
-   * The persons with a face the user may see, with their face count (`cache.count`) and sample face.
-   * The faces of a media are in its `metadata.faces`.
-   * Throws an {@link ExtensionError} 403 below the `Faces.readAccessMinRole` setting.
-   */
-  getPersons(session: ExtensionSession): Promise<PersonDTO[]>;
 
   /**
    * The albums the user may see, with their media count and cover. Empty if albums are disabled.

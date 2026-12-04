@@ -30,7 +30,6 @@ describe('ContentWrapper', () => {
         delete (m as PhotoDTO).metadata.caption;
         delete (m as PhotoDTO).metadata.cameraData;
         delete (m as PhotoDTO).metadata.keywords;
-        delete (m as PhotoDTO).metadata.faces;
         delete (m as PhotoDTO).metadata.positionData;
       }
       if (m.missingThumbnails === 0) {

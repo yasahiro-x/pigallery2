@@ -99,7 +99,7 @@ export const expectLightboxPhoto = async (page: Page, name: string, timeout?: nu
 };
 
 /**
- * The width of the loaded background image (the cover of a folder, album or face card), 0 if it does not load.
+ * The width of the loaded background image (the cover of a folder or album card), 0 if it does not load.
  */
 export const backgroundImageWidth = (photo: Locator): Promise<number> => photo.evaluate(el => {
   const url = getComputedStyle(el).backgroundImage.match(/url\("(.*)"\)/)?.[1];
@@ -115,7 +115,7 @@ export const backgroundImageWidth = (photo: Locator): Promise<number> => photo.e
 });
 
 /**
- * Checks (softly) that a folder, album or face card shows its cover and not the placeholder icon.
+ * Checks (softly) that a folder or album card shows its cover and not the placeholder icon.
  */
 export const expectCardCover = async (card: Locator): Promise<void> => {
   const name = await card.locator('.info').innerText();
@@ -125,17 +125,14 @@ export const expectCardCover = async (card: Locator): Promise<void> => {
 };
 
 export interface NavbarExpectation {
-  // the tabs in the order of the navbar (e.g.: Gallery, Albums, Faces)
+  // the tabs in the order of the navbar (e.g.: Gallery, Albums)
   tabs: string[];
   search: boolean;
-  share: boolean;
   admin: boolean;
 }
 
-// the navbar moves into its menu in two steps (bootstrap breakpoints of frame.component.html):
-// below md the tabs, below xl the share button
+// below md the navbar tabs move into its menu (bootstrap breakpoint of frame.component.html)
 export const NAVBAR_TABS_IN_MENU_BELOW = 768;
-export const NAVBAR_SHARE_IN_MENU_BELOW = 1200;
 const viewportWidth = (page: Page): number => page.viewportSize()?.width ?? 1280;
 
 /**
@@ -148,17 +145,13 @@ export const desktopViewport = (viewport: ViewportSize) => ({
 
 /**
  * Checks (softly) what the navbar offers to the current user.
- * On a smaller screen the tabs and the share button are in the menu (see NAVBAR_TABS_IN_MENU_BELOW, NAVBAR_SHARE_IN_MENU_BELOW).
+ * On a smaller screen the tabs are in the menu (see NAVBAR_TABS_IN_MENU_BELOW).
  */
 export const expectNavbar = async (page: Page, expected: NavbarExpectation): Promise<void> => {
   const tabsInMenu = viewportWidth(page) < NAVBAR_TABS_IN_MENU_BELOW;
-  const shareInMenu = viewportWidth(page) < NAVBAR_SHARE_IN_MENU_BELOW;
   await expect.soft(page.locator('app-frame nav app-gallery-search'), 'search bar').toHaveCount(expected.search ? 1 : 0);
   if (!tabsInMenu) {
     await expect.soft(page.locator('app-frame nav ul.navbar-nav.mb-0 .nav-link'), 'navbar tabs').toHaveText(expected.tabs);
-  }
-  if (!shareInMenu) {
-    await expect.soft(page.locator('app-frame nav button#shareButton'), 'share button').toHaveCount(expected.share ? 1 : 0);
   }
 
   const menuButton = page.locator('button#button-frame-menu');
@@ -168,10 +161,6 @@ export const expectNavbar = async (page: Page, expected: NavbarExpectation): Pro
   if (tabsInMenu) {
     await expect.soft(menu.locator('li.d-md-none a.dropdown-item').filter({visible: true}), 'tabs in the menu')
       .toHaveText(expected.tabs);
-  }
-  if (shareInMenu) {
-    await expect.soft(menu.locator('app-gallery-share button.dropdown-item').filter({visible: true}), 'share in the menu')
-      .toHaveCount(expected.share ? 1 : 0);
   }
   // the Tools submenu is there for every user, the admin link only for admins
   await menu.locator('a.dropdown-item').filter({hasText: 'Tools'}).click();
@@ -184,7 +173,7 @@ export const expectNavbar = async (page: Page, expected: NavbarExpectation): Pro
 };
 
 /**
- * Opens a tab of the navbar (e.g.: Faces). On a small screen (phone) the tabs are in the menu.
+ * Opens a tab of the navbar (e.g.: Albums). On a small screen (phone) the tabs are in the menu.
  */
 export const clickNavbarTab = async (page: Page, tab: string): Promise<void> => {
   if (viewportWidth(page) < NAVBAR_TABS_IN_MENU_BELOW) {

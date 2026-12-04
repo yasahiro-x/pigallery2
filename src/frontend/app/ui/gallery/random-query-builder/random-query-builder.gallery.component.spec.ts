@@ -23,12 +23,12 @@ describe('RandomQueryBuilderGalleryComponent', () => {
   let originalPublicUrl: string;
   let originalUrlBase: string;
 
-  // accents in the person name: non-ASCII text must survive the link of the query
+  // accents in the keyword: non-ASCII text must survive the link of the query
   const query: ANDSearchQuery = {
     type: SearchQueryTypes.AND,
     list: [
       {type: SearchQueryTypes.directory, matchType: TextSearchQueryMatchTypes.exact_match, value: './Holiday 2024'} as TextSearch,
-      {type: SearchQueryTypes.person, value: 'Árvíztűrő Tükörfúrógép'} as TextSearch,
+      {type: SearchQueryTypes.keyword, value: 'Árvíztűrő Tükörfúrógép'} as TextSearch,
     ]
   };
 

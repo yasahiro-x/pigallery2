@@ -38,10 +38,8 @@ export const SearchQueryUtils = {
       case SearchQueryTypes.date:
       case SearchQueryTypes.rating:
       case SearchQueryTypes.resolution:
-      case SearchQueryTypes.person_count:
       case SearchQueryTypes.date_pattern:
       case SearchQueryTypes.any_text:
-      case SearchQueryTypes.person:
       case SearchQueryTypes.position:
       case SearchQueryTypes.keyword:
       case SearchQueryTypes.caption:
@@ -417,7 +415,7 @@ export const SearchQueryUtils = {
     return JSON.stringify(shorten(query));
   },
   /**
-   * The urlified exact match text search (e.g. for a keyword, a person or a place link)
+   * The urlified exact match text search (e.g. for a keyword or a place link)
    */
   urlifyExactMatch: (type: SearchQueryTypes, value: string): string => {
     return SearchQueryUtils.urlify({

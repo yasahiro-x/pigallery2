@@ -13,7 +13,7 @@ export class SearchQueryTooLargeException extends Error {
   constructor(public readonly dbError: unknown) {
     super('The search query is too large for the database. ' +
       '"Some of" queries grow very fast with their number of items and their minimum: ' +
-      'use fewer items or a lower minimum, or combine an "or" list with a person count.');
+      'use fewer items or a lower minimum.');
   }
 
   /**

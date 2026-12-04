@@ -64,7 +64,7 @@ describe('PhotoFrameBuilderGalleryComponent', () => {
       tlt: 'titleordirectory',
       tlst: 'caption',
       blt: 'date,location',
-      blst: 'persons',
+      blst: 'keywords',
     });
   });
 

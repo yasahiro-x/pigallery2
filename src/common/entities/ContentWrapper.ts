@@ -2,7 +2,7 @@ import {DirectoryBaseDTO, DirectoryPathDTO, ParentDirectoryDTO} from './Director
 import {SearchResultDTO} from './SearchResultDTO';
 import {Utils} from '../Utils';
 import {LiveVideoInfo, MediaDimension, MediaDTO, MediaDTOUtils, RatingTypes} from './MediaDTO';
-import {FaceRegionBox, GPSMetadata} from './PhotoDTO';
+import {GPSMetadata} from './PhotoDTO';
 import {FileDTO} from './FileDTO';
 
 
@@ -17,7 +17,6 @@ export interface PackedContentWrapper {
   searchResult?: SearchResultDTO | null;
   notModified?: boolean;
   map: {
-    faces: string[],
     keywords: string[],
     lens: string[],
     camera: string[],
@@ -25,7 +24,6 @@ export interface PackedContentWrapper {
   };
   // temporal field
   reverseMap?: {
-    faces: Map<string, number>,
     keywords: Map<string, number>,
     lens: Map<string, number>,
     camera: Map<string, number>,
@@ -48,12 +46,6 @@ export interface PackedContentWrapperWithError extends PackedContentWrapper {
  * so the same object can be read before and after a field is renamed.
  * Map fields (e.g. `l` of the camera) hold the index of the value in PackedContentWrapper.map.
  */
-interface PackedFace {
-  name: string;
-  box?: FaceRegionBox;
-  b?: number[]; // [top, left, height, width]
-}
-
 interface PackedCameraData {
   lens?: string;
   l?: number;
@@ -95,8 +87,6 @@ interface PackedMetadata {
   r?: RatingTypes;
   caption?: string;
   a?: string;
-  faces?: PackedFace[];
-  f?: number[][]; // [...box, name]
   keywords?: string[];
   k?: number[];
   cameraData?: PackedCameraData;
@@ -347,11 +337,11 @@ export class ContentWrapperUtils {
   static pack(cwIn: ContentWrapper): PackedContentWrapper {
     const cw: PackedContentWrapper = {
       map: {
-        faces: [], keywords: [], lens: [],
+        keywords: [], lens: [],
         camera: [], directories: []
       },
       reverseMap: {
-        faces: new Map(), keywords: new Map(),
+        keywords: new Map(),
         lens: new Map(), camera: new Map(), directories: new Map()
       },
       ...cwIn
@@ -461,11 +451,6 @@ export class ContentWrapperUtils {
         delete metadata.caption;
       }
 
-      if (metadata.faces) {
-        metadata.f = metadata.faces.map(face => [...face.b!, toIndex(cw.map.faces, reverseMap.faces, face.name)]);
-        delete metadata.faces;
-      }
-
       if (metadata.keywords) {
         metadata.k = metadata.keywords.map(k => toIndex(cw.map.keywords, reverseMap.keywords, k));
         delete metadata.keywords;
@@ -560,18 +545,10 @@ export class ContentWrapperUtils {
         delete metadata.bitRate;
         delete metadata.duration;
 
-        // compress faces
-        if (metadata.faces) {
-          for (const f of metadata.faces) {
-            f.b = [f.box!.top, f.box!.left, f.box!.height, f.box!.width];
-            delete f.box;
-          }
-        }
         ContentWrapperUtils.mapify(cw, m, isSearchResult);
       } else if (MediaDTOUtils.isVideo(media[i])) {
         delete metadata.caption;
         delete metadata.cameraData;
-        delete metadata.faces;
         delete metadata.positionData;
         ContentWrapperUtils.mapify(cw, m, isSearchResult);
       }
@@ -684,18 +661,6 @@ export class ContentWrapperUtils {
       delete metadata.s;
 
 
-      if (metadata.f) {
-        metadata.faces = metadata.f.map(boxArr => ({
-          box: {
-            top: boxArr[0],
-            left: boxArr[1],
-            height: boxArr[2],
-            width: boxArr[3],
-          },
-          name: cw.map.faces[boxArr[4]]
-        }));
-        delete metadata.f;
-      }
       if (metadata.k) {
         metadata.keywords = metadata.k.map(k => cw.map.keywords[k]);
         delete metadata.k;

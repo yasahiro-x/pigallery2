@@ -87,17 +87,11 @@
           @for (keyword of keywords; track keyword; let last = $last) {
             @if (searchEnabled) {
               <a [routerLink]="['/search', keyword.link]">
-                @switch (keyword.type) {
-                  @case (SearchQueryTypes.keyword) {#}
-                  @case (SearchQueryTypes.person) {<ng-icon name="ionPersonOutline" />}
-                }<!--
+                #<!--
              -->{{keyword.value}}</a>
             } @else {
               <span>
-                @switch (keyword.type) {
-                  @case (SearchQueryTypes.keyword) {#}
-                  @case (SearchQueryTypes.person) {<ng-icon name="ionPersonOutline" />}
-                }<!--
+                #<!--
              -->{{keyword.value}}</span>
             }<!--
          -->@if (!last) {,&#160;}

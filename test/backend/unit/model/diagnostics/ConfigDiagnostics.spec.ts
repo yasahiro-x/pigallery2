@@ -27,7 +27,7 @@ describe('ConfigDiagnostics', () => {
   describe('testNavigationLink', () => {
 
     it('should accept the built-in link types', () => {
-      for (const t of [NavigationLinkTypes.gallery, NavigationLinkTypes.albums, NavigationLinkTypes.faces]) {
+      for (const t of [NavigationLinkTypes.gallery, NavigationLinkTypes.albums]) {
         expect(() => ConfigDiagnostics.testNavigationLink(new NavigationLinkConfig(t))).to.not.throw();
       }
     });

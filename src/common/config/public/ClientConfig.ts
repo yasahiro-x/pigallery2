@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-inferrable-types */
 import {ConfigPriority, LightBoxTitleTexts, NavigationLinkTypes, ScrollLabelModes, ScrollUpModes, ThemeModes} from '../Enums';
-import {DirectoryGroupByTypes, DirectorySortByTypes, FaceSortByTypes, GroupByTypes, GroupingMethod, SortByTypes, SortingMethod} from '../../entities/SortingMethods';
+import {DirectoryGroupByTypes, DirectorySortByTypes, GroupByTypes, GroupingMethod, SortByTypes, SortingMethod} from '../../entities/SortingMethods';
 import {UserRoles} from '../../entities/UserDTO';
 import {ConfigProperty, SubConfigClass} from 'typeconfig/common';
 import {SearchQueryDTO} from '../../entities/SearchQueryDTO';
@@ -103,17 +103,6 @@ export class AutoCompleteItemsPerCategoryConfig {
     description: $localize`Maximum number autocomplete items shown per position category.`
   })
   position: number = 3;
-
-  @ConfigProperty({
-    type: 'unsignedInt',
-    tags:
-      {
-        name: $localize`Max faces items`,
-        priority: ConfigPriority.underTheHood
-      },
-    description: $localize`Maximum number autocomplete items shown per faces category.`
-  })
-  person: number = 5;
 
   @ConfigProperty({
     type: 'unsignedInt',
@@ -407,29 +396,6 @@ export class ClientSortingConfig implements SortingMethod {
 }
 
 
-@SubConfigClass<TAGS>({tags: {client: true}, softReadonly: true})
-export class ClientFaceSortingConfig implements SortingMethod {
-  @ConfigProperty({
-    type: FaceSortByTypes,
-    tags: {
-      name: $localize`Method`,
-    },
-  })
-  method: number = FaceSortByTypes.PersonCount;
-  @ConfigProperty({
-    type: 'boolean',
-    tags: {
-      name: $localize`Ascending`,
-    },
-  })
-  ascending: boolean = true;
-
-  constructor(method: number = FaceSortByTypes.PersonCount, ascending: boolean = true) {
-    this.method = method;
-    this.ascending = ascending;
-  }
-}
-
 
 @SubConfigClass<TAGS>({tags: {client: true}, softReadonly: true})
 export class ClientGroupingConfig implements GroupingMethod {
@@ -612,7 +578,6 @@ export class NavBarConfig {
   links: NavigationLinkConfig[] = [
     new NavigationLinkConfig(NavigationLinkTypes.gallery),
     new NavigationLinkConfig(NavigationLinkTypes.albums),
-    new NavigationLinkConfig(NavigationLinkTypes.faces),
   ];
   @ConfigProperty({
     tags: {
@@ -707,7 +672,7 @@ export class ClientLightboxTitleConfig {
       priority: ConfigPriority.advanced
     },
   })
-  bottomLeftSubtitle: LightBoxTitleTexts[] = [LightBoxTitleTexts.persons];
+  bottomLeftSubtitle: LightBoxTitleTexts[] = [LightBoxTitleTexts.keywords];
 }
 
 @SubConfigClass<TAGS>({tags: {client: true}, softReadonly: true})
@@ -760,15 +725,6 @@ export class ClientLightboxConfig {
     description: $localize`If enabled, lightbox will always show caption by default, not only on hover.`
   })
   captionAlwaysOn: boolean = false;
-  @ConfigProperty({
-    type: 'boolean',
-    tags: {
-      name: $localize`Always show faces`,
-      priority: ConfigPriority.underTheHood,
-    },
-    description: $localize`If enabled, lightbox will always show faces by default, not only on hover.`
-  })
-  facesAlwaysOn: boolean = false;
   @ConfigProperty({
     type: 'boolean',
     tags: {
@@ -1158,16 +1114,6 @@ export class ClientPhotoConfig {
   iconSize: number = 45;
 
   @ConfigProperty({
-    type: 'unsignedInt', tags: {
-      name: $localize`Person thumbnail size`,
-      unit: 'px',
-      priority: ConfigPriority.underTheHood
-    },
-    description: $localize`Person (face) thumbnail size.`,
-  })
-  personThumbnailSize: number = 200;
-
-  @ConfigProperty({
     type: 'array',
     arrayType: 'unsignedInt', tags: {
       name: $localize`Thumbnail and photo preview sizes`,
@@ -1305,61 +1251,6 @@ export class ClientMetaFileConfig {
     description: $localize`The app will read and process these files.`
   })
   supportedFormats: string[] = ['pg2conf', 'md'];
-}
-
-@SubConfigClass({tags: {client: true}, softReadonly: true})
-export class ClientFacesConfig {
-  @ConfigProperty({
-    type: 'boolean',
-    tags: {
-      name: $localize`Enabled`,
-      priority: ConfigPriority.advanced,
-      uiResetNeeded: {db: true}
-    }
-  })
-  enabled: boolean = true;
-
-
-  @ConfigProperty({
-    type: ClientFaceSortingConfig,
-    tags: {
-      name: $localize`Default sorting`,
-      priority: ConfigPriority.advanced,
-    },
-    description: $localize`Default sorting on the faces page`
-  })
-  sorting: ClientFaceSortingConfig = new ClientFaceSortingConfig();
-
-  @ConfigProperty({
-    type: 'boolean',
-    tags: {
-      name: $localize`Override keywords`,
-      priority: ConfigPriority.underTheHood,
-      uiResetNeeded: {db: true}
-    },
-    description: $localize`If a photo has the same face (person) name and keyword, the app removes the duplicate, keeping the face only.`
-  })
-  keywordsToPersons: boolean = true;
-  @ConfigProperty({
-    type: UserRoles, tags: {
-      name: $localize`Face starring right`,
-      priority: ConfigPriority.underTheHood,
-      // the person routes read it when they are registered
-      uiResetNeeded: {server: true}
-    },
-    description: $localize`Required minimum right to star (favourite) a face.`
-  })
-  writeAccessMinRole: UserRoles = UserRoles.Admin;
-  @ConfigProperty({
-    type: UserRoles, tags: {
-      name: $localize`Face listing right`,
-      priority: ConfigPriority.underTheHood,
-      // the person routes read it when they are registered
-      uiResetNeeded: {server: true}
-    },
-    description: $localize`Required minimum right to show the faces tab.`
-  })
-  readAccessMinRole: UserRoles = UserRoles.User;
 }
 
 @SubConfigClass({tags: {client: true}, softReadonly: true})
@@ -1672,15 +1563,6 @@ export class ClientConfig {
     },
   })
   Search: ClientSearchConfig = new ClientSearchConfig();
-
-  @ConfigProperty({
-    type: ClientFacesConfig,
-    tags: {
-      name: $localize`Faces`,
-      uiIcon: 'ionPeopleOutline'
-    },
-  })
-  Faces: ClientFacesConfig = new ClientFacesConfig();
 
   @ConfigProperty({
     type: ClientRandomPhotoConfig,

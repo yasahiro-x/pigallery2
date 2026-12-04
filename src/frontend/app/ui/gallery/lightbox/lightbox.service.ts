@@ -24,8 +24,6 @@ export class LightboxService implements OnDestroy {
   // the slideshow is running; follows the URL, so it is false without the parameter
   private readonly playbackSignal = signal(false);
   public readonly playback = this.playbackSignal.asReadonly();
-  private readonly facesAlwaysOnSignal = signal(Config.Gallery.Lightbox.facesAlwaysOn);
-  public readonly facesAlwaysOn = this.facesAlwaysOnSignal.asReadonly();
   private readonly loopVideosSignal = signal(Config.Gallery.Lightbox.loopVideos);
   public readonly loopVideos = this.loopVideosSignal.asReadonly();
   private readonly loopSlideshowSignal = signal(Config.Gallery.Lightbox.loopSlideshow);
@@ -52,10 +50,6 @@ export class LightboxService implements OnDestroy {
         const sValue = params[QueryParams.gallery.lightbox.slideshowSpeed];
         if (sValue !== undefined) {
           this.slideshowSpeedSignal.set(parseInt(sValue, 10));
-        }
-        const faoValue = params[QueryParams.gallery.lightbox.facesAlwaysOn];
-        if (faoValue !== undefined) {
-          this.facesAlwaysOnSignal.set(parseBool(faoValue));
         }
         const lvValue = params[QueryParams.gallery.lightbox.loopVideos];
         if (lvValue !== undefined) {
@@ -107,11 +101,6 @@ export class LightboxService implements OnDestroy {
   setPlayback(value: boolean): void {
     this.playbackSignal.set(value);
     this.updateQuery(QueryParams.gallery.lightbox.playback, false, value);
-  }
-
-  setFacesAlwaysOn(value: boolean): void {
-    this.facesAlwaysOnSignal.set(value);
-    this.updateQuery(QueryParams.gallery.lightbox.facesAlwaysOn, Config.Gallery.Lightbox.facesAlwaysOn, value);
   }
 
   setLoopVideos(value: boolean): void {

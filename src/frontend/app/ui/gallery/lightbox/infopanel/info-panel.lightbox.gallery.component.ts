@@ -1,6 +1,5 @@
 import { Component, computed, inject, output, input } from '@angular/core';
 import {CameraMetadata, PhotoDTO, PhotoMetadata, PositionMetaData,} from '../../../../../../common/entities/PhotoDTO';
-import {Config} from '../../../../../../common/config/public/Config';
 import {MediaDTO, MediaDTOUtils,} from '../../../../../../common/entities/MediaDTO';
 import {VideoDTO, VideoMetadata,} from '../../../../../../common/entities/VideoDTO';
 import {Utils} from '../../../../../../common/Utils';
@@ -93,35 +92,13 @@ export class InfoPanelLightboxComponent {
     return '1/' + Math.round(1 / f);
   });
 
-  // the faces and keywords of the media with their search links, null if it has none
-  public readonly keywords = computed((): { value: string; type: SearchQueryTypes; link: string }[] | null => {
-    const metadata = this.media().metadata as PhotoMetadata;
-    if (
-      !(metadata.keywords && metadata.keywords.length > 0) &&
-      !(metadata.faces && metadata.faces.length > 0)
-    ) {
+  // the keywords of the media with their search links, null if it has none
+  public readonly keywords = computed((): { value: string; link: string }[] | null => {
+    const keywords = (this.media().metadata as PhotoMetadata).keywords;
+    if (!keywords?.length) {
       return null;
     }
-    let keywords: { value: string; type: SearchQueryTypes }[] = [];
-    if (Config.Faces.enabled) {
-      const names: string[] = (metadata.faces || []).map(
-        (f): string => f.name
-      );
-      keywords = names
-        .filter((name, index): boolean => names.indexOf(name) === index)
-        .map((n): { type: SearchQueryTypes; value: string } => ({
-          value: n,
-          type: SearchQueryTypes.person,
-        }));
-    }
-    return keywords.concat(
-      (metadata.keywords || []).map(
-        (k): { type: SearchQueryTypes; value: string } => ({
-          value: k,
-          type: SearchQueryTypes.keyword,
-        })
-      )
-    ).map(k => ({...k, link: SearchQueryUtils.urlifyExactMatch(k.type, k.value)}));
+    return keywords.map(k => ({value: k, link: SearchQueryUtils.urlifyExactMatch(SearchQueryTypes.keyword, k)}));
   });
 
   public readonly isPhoto = computed((): boolean => {

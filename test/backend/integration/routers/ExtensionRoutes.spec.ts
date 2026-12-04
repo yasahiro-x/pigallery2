@@ -17,7 +17,6 @@ import {ExtensionError} from '../../../../src/common/entities/extension/Extensio
 import {ErrorCodes} from '../../../../src/common/entities/Error';
 import {SQLConnection} from '../../../../src/backend/model/database/SQLConnection';
 import {MediaEntity} from '../../../../src/backend/model/database/enitites/MediaEntity';
-import {PersonJunctionTable} from '../../../../src/backend/model/database/enitites/person/PersonJunctionTable';
 import {UIActionDTO, UIExtensionDTO} from '../../../../src/common/entities/extension/IClientUIConfig';
 import {UIAction} from '../../../../src/backend/model/extension/IExtension';
 import {ExtensionListItem} from '../../../../src/common/entities/extension/ExtensionListItem';
@@ -52,8 +51,7 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
   const SHARED_DIR = 'shared folder';
   const HIDDEN_KEYWORD = 'USA Road trip';
   const ACCENTED = 'Árvíztűrő tükörfúrógép.jpg';
-  // secret.jpg is the only photo of Bambi, private folder/Portrait.jpg of Joe
-  const HIDDEN_ALBUM = 'album of Bambi';
+  const HIDDEN_ALBUM = 'album of secrets';
 
   type TestUser = Omit<UserDTO, 'id'>;
   const admin: TestUser = {name: 'test-admin', password: 'test-admin', role: UserRoles.Admin};
@@ -144,9 +142,9 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
       throw new Error('boom internals');
     });
     ext.RESTApi.post.mediaJsonResponse(['/tag'], UserRoles.User, false, async ({media, body, repository}) => {
-      const fields = body.data.customFields as { caption: string, person: string };
+      const fields = body.data.customFields as { caption: string, keyword: string };
       media.metadata.caption = fields.caption;
-      media.metadata.faces = [{name: fields.person, box: {left: 1, top: 1, width: 1, height: 1}}];
+      media.metadata.keywords = [fields.keyword];
       await repository.save(media);
     });
     ext.RESTApi.get.jsonResponse(['/session'], UserRoles.LimitedGuest, ({session, user, query}) =>
@@ -159,8 +157,6 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
       const dir = await ext.gallery.getDirectory(session, (body as { path: string }).path);
       return {media: dir.media.map(m => m.name), directories: (dir.directories ?? []).map(d => d.name)};
     });
-    ext.RESTApi.get.jsonResponse(['/persons'], UserRoles.LimitedGuest, async ({session}) =>
-      (await ext.gallery.getPersons(session)).map(p => ({name: p.name, count: p.cache?.count})));
     ext.RESTApi.get.jsonResponse(['/albums'], UserRoles.LimitedGuest, async ({session}) =>
       (await ext.gallery.getAlbums(session)).map(a => ({name: a.name, count: a.cache?.itemCount ?? 0, cover: a.cache?.cover?.name ?? null})));
     ext.RESTApi.post.jsonResponse(['/delete'], UserRoles.User, async ({session, body}) => {
@@ -194,7 +190,7 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
     await om.IndexingManager.indexDirectory('.', true);
     await om.IndexingManager.indexDirectory(HIDDEN_DIR, true);
     await om.IndexingManager.indexDirectory(SHARED_DIR, true);
-    await om.AlbumManager.addSavedSearch(HIDDEN_ALBUM, {type: SearchQueryTypes.person, value: 'Bambi'} as TextSearch);
+    await om.AlbumManager.addSavedSearch(HIDDEN_ALBUM, {type: SearchQueryTypes.file_name, value: 'secret'} as TextSearch);
     ext =(om.ExtensionManager as unknown as {
       createUniqueExtensionObject: (name: string, folder: string) => IExtensionObject<void>
     }).createUniqueExtensionObject('route-test', 'route-test');
@@ -507,16 +503,7 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
     });
   });
 
-  describe('gallery.getPersons and getAlbums', () => {
-
-    it('should list the persons with their faces that the user may see', async () => {
-      const persons = async (user: TestUser): Promise<{ name: string, count: number }[]> =>
-        (await agents[user.name].get(url('/persons'))).body.result;
-      expect(await persons(admin)).to.deep.include.members([{name: 'Bambi', count: 1}, {name: 'Joe', count: 1}]);
-      expect((await persons(restricted)).map(p => p.name)).to.not.include.members(['Bambi']).and.to.not.include('Joe');
-      // below Faces.readAccessMinRole
-      expect((await agents[limitedGuest.name].get(url('/persons'))).status).to.equal(403);
-    });
+  describe('gallery.getAlbums', () => {
 
     it('should list the albums with the count and cover that the user may see', async () => {
       const albums = async (user: TestUser): Promise<{ name: string, count: number, cover: string | null }[]> =>
@@ -539,27 +526,22 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
       expect(await find(limitedGuest)).to.deep.equal(['shared.jpg']);
     });
 
-    it('should save the metadata and the persons of a media', async () => {
+    it('should save the metadata of a media', async () => {
       const conn = await SQLConnection.getConnection();
-      const personsOf = async (name: string): Promise<string[]> => (await conn.getRepository(PersonJunctionTable)
-        .createQueryBuilder('face').innerJoin('face.media', 'media').innerJoinAndSelect('face.person', 'person')
-        .where('media.name = :name', {name}).getMany()).map(f => f.person.name);
-      const tag = (caption: string, person: string) =>
-        post(restricted, '/tag', {media: ACCENTED, data: {customFields: {caption, person}}});
+      const tag = (caption: string, keyword: string) =>
+        post(restricted, '/tag', {media: ACCENTED, data: {customFields: {caption, keyword}}});
 
       expect((await tag('First caption', 'Alice Smith')).status).to.equal(200);
       let media = await conn.getRepository(MediaEntity).findOneByOrFail({name: ACCENTED});
       expect(media.metadata.caption).to.equal('First caption');
-      expect(media.metadata.faces.map(f => f.name)).to.deep.equal(['Alice Smith']);
-      expect(await personsOf(ACCENTED)).to.deep.equal(['Alice Smith']);
+      expect(media.metadata.keywords).to.deep.equal(['Alice Smith']);
 
       expect((await tag('Second caption', 'Bob Jones')).status).to.equal(200);
       media = await conn.getRepository(MediaEntity).findOneByOrFail({name: ACCENTED});
       expect(media.metadata.caption).to.equal('Second caption');
-      expect(await personsOf(ACCENTED)).to.deep.equal(['Bob Jones']);
-      // search follows the persons
-      const search = async (person: string): Promise<unknown[]> => (await agents[admin.name].get(Config.Server.apiPath + '/search/' +
-        encodeURIComponent(JSON.stringify({type: SearchQueryTypes.person, value: person, matchType: TextSearchQueryMatchTypes.exact_match}))))
+      // search follows the saved metadata
+      const search = async (keyword: string): Promise<unknown[]> => (await agents[admin.name].get(Config.Server.apiPath + '/search/' +
+        encodeURIComponent(JSON.stringify({type: SearchQueryTypes.keyword, value: keyword, matchType: TextSearchQueryMatchTypes.exact_match}))))
         .body.result.searchResult.media ?? [];
       expect(await search('Bob Jones')).to.have.lengthOf(1);
       expect(await search('Alice Smith')).to.have.lengthOf(0);

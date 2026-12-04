@@ -90,11 +90,6 @@ export class FrameComponent {
     down: 0
   };
 
-  public readonly isFacesAvailable = computed((): boolean =>
-    Config.Faces.enabled &&
-    this.authService.isAuthorized(Config.Faces.readAccessMinRole)
-  );
-
   public readonly isGalleryAvailable = computed((): boolean =>
     this.authService.isAuthorized(UserRoles.User)
   );
@@ -115,8 +110,6 @@ export class FrameComponent {
       switch (link.type) {
         case NavigationLinkTypes.albums:
           return {link, active: url.startsWith('/albums')};
-        case NavigationLinkTypes.faces:
-          return {link, active: url.startsWith('/faces')};
         case NavigationLinkTypes.gallery:
           return {link, active: url.startsWith('/gallery')};
         case NavigationLinkTypes.url:

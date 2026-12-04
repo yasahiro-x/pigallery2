@@ -8,17 +8,14 @@ import {filter, skip} from 'rxjs/operators';
 import {PhotoDTO} from '../../../../../../common/entities/PhotoDTO';
 import {GalleryLightboxMediaComponent} from '../media/media.lightbox.gallery.component';
 import {Config} from '../../../../../../common/config/public/Config';
-import {SearchQueryTypes, TextSearch, TextSearchQueryMatchTypes,} from '../../../../../../common/entities/SearchQueryDTO';
 import {AuthenticationService} from '../../../../model/network/authentication.service';
 import {LightboxService} from '../lightbox.service';
 import {Utils} from '../../../../../../common/Utils';
 import {formatFileSize} from '../../../../pipes/FileSizePipe';
-import {formatDate, LocationStrategy} from '@angular/common';
+import {formatDate} from '@angular/common';
 import {NgIconComponent} from '@ng-icons/core';
 import {BsDropdownDirective, BsDropdownMenuDirective, BsDropdownToggleDirective} from 'ngx-bootstrap/dropdown';
 import {FormsModule} from '@angular/forms';
-import {Router} from '@angular/router';
-import {SearchQueryUtils} from '../../../../../../common/SearchQueryUtils';
 import {GestureDirective, PanEvent, PinchEvent, TapEvent} from '../../../utils/gesture/gesture.directive';
 import {NotificationService} from '../../../../model/notification.service';
 
@@ -45,8 +42,6 @@ export class ControlsLightboxComponent implements OnDestroy {
   fullScreenService = inject(FullScreenService);
   private authService = inject(AuthenticationService);
   private locale = inject(LOCALE_ID);
-  private router = inject(Router);
-  private locationStrategy = inject(LocationStrategy);
   private notification = inject(NotificationService);
 
   readonly MAX_ZOOM = 10;
@@ -70,7 +65,6 @@ export class ControlsLightboxComponent implements OnDestroy {
   readonly slideShowRunning = input<boolean>(false);
   readonly zoom = model(1);
   readonly drag = model({x: 0, y: 0});
-  public readonly facesEnabled = Config.Faces.enabled;
   public playBackDurations = [1, 2, 5, 10, 15, 20, 30, 60];
   public readonly controllersDimmed = signal(this.lightboxService.controllersDimmed());
   public searchEnabled: boolean;
@@ -82,47 +76,6 @@ export class ControlsLightboxComponent implements OnDestroy {
   readonly isPhoto = computed((): boolean => !!this.activePhoto()?.isPhoto());
   readonly isVideo = computed((): boolean => !!this.activePhoto()?.isVideo());
   readonly originalMediaPath = computed((): string | null => this.activePhoto()?.getOriginalMediaPath() ?? null);
-  // the faces with their position in % of the photo and their search link
-  readonly faces = computed(() => {
-    const photo = this.activePhoto()?.Photo;
-    if (!photo?.metadata?.faces) {
-      return [];
-    }
-    const size = photo.metadata.size;
-    // a face without a box can't be placed on the photo
-    return photo.metadata.faces.filter(face => !!face.box).map(face => {
-      const url = this.router.serializeUrl(this.router.createUrlTree(['/search', SearchQueryUtils.urlify({
-        type: SearchQueryTypes.person,
-        matchType: TextSearchQueryMatchTypes.exact_match,
-        value: face.name,
-      } as TextSearch)]));
-      return {
-        name: face.name,
-        url,
-        // with the base href of the app, like a routerLink
-        href: this.locationStrategy.prepareExternalUrl(url),
-        top: face.box!.top / size.height * 100,
-        left: face.box!.left / size.width * 100,
-        height: face.box!.height / size.height * 100,
-        width: face.box!.width / size.width * 100,
-      };
-    });
-  });
-  // A phone has no hover: a tap shows the faces until the controls dim (or a zoom moves them), a tap on a shown face opens its search.
-  readonly facesShown = signal(false);
-  // the size of the photo on the screen, without zoom
-  readonly faceContainerDim = computed((): { width: number, height: number } => {
-    const activePhoto = this.activePhoto();
-    const frame = this.photoFrameDim();
-    if (!activePhoto) {
-      return {width: 0, height: 0};
-    }
-    const photoAspect = MediaDTOUtils.calcAspectRatio(activePhoto.media);
-    if (photoAspect < frame.aspect) {
-      return {width: frame.height * photoAspect, height: frame.height};
-    }
-    return {width: frame.width, height: frame.width / photoAspect};
-  });
 
   private ctx: CanvasRenderingContext2D | null = null;
   private visibilityTimer: number | null = null;
@@ -164,7 +117,6 @@ export class ControlsLightboxComponent implements OnDestroy {
     if (prevZoom === zoom) {
       return;
     }
-    this.facesShown.set(false);
     this.pauseClicked();
     const scale = (d: { x: number, y: number }) => ({x: (d.x / prevZoom) * zoom, y: (d.y / prevZoom) * zoom});
     this.zoom.set(zoom);
@@ -245,29 +197,9 @@ export class ControlsLightboxComponent implements OnDestroy {
   // a single tap (not the first tap of a double tap) on the photo
   onTap($event: TapEvent): void {
     if ($event.pointerType !== 'touch') {
-      return; // a mouse hovers the faces; its click opens them (onFaceClick)
-    }
-    const faceIndex = ($event.target as Element | null)?.closest?.('a.face')?.getAttribute('data-face');
-    const url = faceIndex == null ? null : this.faces()[Number(faceIndex)]?.url;
-    if (url && (this.facesShown() || this.lightboxService.facesAlwaysOn())) {
-      this.router.navigateByUrl(url).catch(console.error);
       return;
     }
     this.showControls();
-    this.facesShown.set(true);
-  }
-
-  // A tap on a face is handled by onTap: the first tap only shows the faces and a double tap zooms.
-  // A mouse or the keyboard opens the search of the face; with a modifier key the browser opens the link itself (e.g. new tab).
-  onFaceClick($event: MouseEvent, url: string): void {
-    if ($event.button !== 0 || $event.ctrlKey || $event.metaKey || $event.shiftKey || $event.altKey) {
-      return;
-    }
-    $event.preventDefault();
-    if (($event as PointerEvent).pointerType === 'touch') {
-      return;
-    }
-    this.router.navigateByUrl(url).catch(console.error);
   }
 
   zoomIn(): void {
@@ -310,10 +242,6 @@ export class ControlsLightboxComponent implements OnDestroy {
       case 'c':
       case 'C':
         this.lightboxService.setCaptionAlwaysOn(!this.lightboxService.captionAlwaysOn());
-        break;
-      case 'a':
-      case 'A':
-        this.lightboxService.setFacesAlwaysOn(!this.lightboxService.facesAlwaysOn());
         break;
       case 'l':
       case 'L':
@@ -454,9 +382,6 @@ export class ControlsLightboxComponent implements OnDestroy {
           break;
         case LightBoxTitleTexts.keywords:
           retTexts.push(m.metadata.keywords?.join(', '));
-          break;
-        case LightBoxTitleTexts.persons:
-          retTexts.push(m.metadata?.faces?.map(f => f.name)?.join(', '));
           break;
         case LightBoxTitleTexts.date: {
           const isThisYear = MediaDTOUtils.createdThisYear(m);
@@ -603,7 +528,6 @@ export class ControlsLightboxComponent implements OnDestroy {
 
   private hideControls = () => {
     this.controllersDimmed.set(true);
-    this.facesShown.set(false);
   };
 
 }

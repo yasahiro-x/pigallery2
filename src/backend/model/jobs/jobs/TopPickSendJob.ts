@@ -40,8 +40,7 @@ export class TopPickSendJob extends Job<{
             daysLength: 7,
             frequency: DatePatternFrequency.every_year
           } as DatePatternSearch,
-          sortBy: [{method: SortByTypes.Rating, ascending: false},
-            {method: SortByTypes.PersonCount, ascending: false}],
+          sortBy: [{method: SortByTypes.Rating, ascending: false}],
           pick: 5
         }] as MediaPickDTO[],
       }, {

@@ -65,12 +65,6 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
-    path: 'faces',
-    loadComponent: () => import('./ui/faces/faces.component').then(m => m.FacesComponent),
-    data: {preload: true},
-    canActivate: [authGuard],
-  },
-  {
     path: 'error',
     component: ErrorComponent,
   },

@@ -9,19 +9,9 @@
     "model": "Canon EOS 600D"
   },
   "creationDate": 1434116432000,
-  "faces": [
-    {
-      "box": {
-        "height": 626,
-        "left": 375,
-        "top": 353,
-        "width": 669
-      },
-      "name": "Alvin the Squirrel"
-    }
-  ],
   "fileSize": 909930,
   "keywords": [
+    "Alvin the Squirrel",
     "USA",
     "Yosemite"
   ],

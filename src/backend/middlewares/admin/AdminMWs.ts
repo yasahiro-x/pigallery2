@@ -17,15 +17,12 @@ export class AdminMWs {
 
     const galleryManager = ObjectManagers.getInstance()
       .GalleryManager;
-    const personManager = ObjectManagers.getInstance()
-      .PersonManager;
     try {
       req.resultPipe = {
         directories: await galleryManager.countDirectories(),
         photos: await galleryManager.countPhotos(),
         videos: await galleryManager.countVideos(),
         diskUsage: await galleryManager.countMediaSize(),
-        persons: await personManager.countFaces(),
       };
       return next();
     } catch (err) {

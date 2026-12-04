@@ -49,7 +49,7 @@ import {Config} from '../../../../../common/config/public/Config';
     topLeftTitle: string[] = [LightBoxTitleTexts[LightBoxTitleTexts.titleOrDirectory]];
     topLeftSubtitle: string[] = [LightBoxTitleTexts[LightBoxTitleTexts.caption]];
     bottomLeftTitle: string[] = [LightBoxTitleTexts[LightBoxTitleTexts.date], LightBoxTitleTexts[LightBoxTitleTexts.location]];
-    bottomLeftSubtitle: string[] = [LightBoxTitleTexts[LightBoxTitleTexts.persons]];
+    bottomLeftSubtitle: string[] = [LightBoxTitleTexts[LightBoxTitleTexts.keywords]];
 
     // Enum option names for selects
     readonly LightBoxTitleTextsArr = Utils.enumToArray(LightBoxTitleTexts).map(v=>v.value);

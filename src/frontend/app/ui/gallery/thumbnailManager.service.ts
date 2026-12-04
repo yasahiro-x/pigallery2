@@ -2,8 +2,6 @@ import { Injectable, inject, signal } from '@angular/core';
 import {ThumbnailLoaderService, ThumbnailLoadingListener, ThumbnailLoadingPriority, ThumbnailTaskEntity,} from './thumbnailLoader.service';
 import {Media} from './Media';
 import {MediaIcon} from './MediaIcon';
-import {PersonDTO} from '../../../../common/entities/PersonDTO';
-import {Person} from '../faces/Person';
 
 @Injectable({providedIn: 'root'})
 export class ThumbnailManagerService {
@@ -20,10 +18,6 @@ export class ThumbnailManagerService {
 
   public getIcon(photo: MediaIcon): IconThumbnail {
     return new IconThumbnail(photo, this.thumbnailLoader);
-  }
-
-  public getPersonThumbnail(person: PersonDTO): PersonThumbnail {
-    return new PersonThumbnail(person, this.thumbnailLoader);
   }
 }
 
@@ -64,66 +58,6 @@ export abstract class ThumbnailBase {
     if (this.thumbnailTask != null) {
       this.thumbnailService.removeTask(this.thumbnailTask);
       this.thumbnailTask = null;
-    }
-  }
-}
-
-export class PersonThumbnail extends ThumbnailBase {
-  constructor(
-      private person: PersonDTO,
-      thumbnailService: ThumbnailLoaderService
-  ) {
-    super(thumbnailService);
-    this.src.set('');
-    this.error.set(false);
-    if (!this.person.missingThumbnail) {
-      this.src.set(Person.getThumbnailUrl(person));
-      this.available.set(true);
-      if (this.onLoad) {
-        this.onLoad();
-      }
-      return;
-    }
-
-    setTimeout((): void => {
-      const listener: ThumbnailLoadingListener = {
-        onStartedLoading: (): void => {
-          // onLoadStarted
-          this.loading.set(true);
-        },
-        onLoad: (): void => {
-          // onLoaded
-          this.src.set(Person.getThumbnailUrl(person));
-          if (this.onLoad) {
-            this.onLoad();
-          }
-          this.available.set(true);
-          this.loading.set(false);
-          this.thumbnailTask = null;
-        },
-        onError: (): void => {
-          // onError
-          this.thumbnailTask = null;
-          this.loading.set(false);
-          this.error.set(true);
-        },
-      };
-      this.thumbnailTask = this.thumbnailService.loadPersonThumbnail(
-          person,
-          ThumbnailLoadingPriority.high,
-          listener
-      );
-    }, 0);
-  }
-
-  set Visible(visible: boolean) {
-    if (!this.thumbnailTask) {
-      return;
-    }
-    if (visible === true) {
-      this.thumbnailTask.priority = ThumbnailLoadingPriority.high;
-    } else {
-      this.thumbnailTask.priority = ThumbnailLoadingPriority.medium;
     }
   }
 }

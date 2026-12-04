@@ -16,10 +16,6 @@
 
   </div>
   <div class="col-md-2 col-6">
-    <ng-icon name="ionPersonOutline" title="Persons" i18n-title />
-    {{settingsService.statistic()?.persons ?? '...'}}
-  </div>
-  <div class="col-md-2 col-6">
     <ng-icon name="ionPieChartOutline" title="Size" i18n-title />
     @let statistic = settingsService.statistic();
     {{statistic ? (statistic.diskUsage | fileSize) : '...'}}

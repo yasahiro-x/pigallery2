@@ -9,7 +9,7 @@ import {
   expectVisiblePhotosLoaded
 } from './helpers';
 
-const SEARCH_PERSON = 105; // SearchQueryTypes.person
+const SEARCH_KEYWORD = 104; // SearchQueryTypes.keyword
 const EXACT_MATCH = 1; // TextSearchQueryMatchTypes.exact_match
 
 /**
@@ -32,7 +32,7 @@ test.describe('Albums', () => {
   test.beforeEach(async ({page}) => {
     albumName = uniqueAlbumName();
     const res = await page.request.put('/pgapi/albums/saved-searches', {
-      data: {name: albumName, searchQuery: {type: SEARCH_PERSON, value: 'Alvin the Squirrel', matchType: EXACT_MATCH}},
+      data: {name: albumName, searchQuery: {type: SEARCH_KEYWORD, value: 'Alvin the Squirrel', matchType: EXACT_MATCH}},
     });
     await expectApiOk(res, 'adding the album');
   });
@@ -160,7 +160,7 @@ test.describe('Album edge cases', () => {
     test.beforeEach(async ({page}) => {
       albumName = 'Empty ' + uniqueAlbumName();
       const res = await page.request.put('/pgapi/albums/saved-searches', {
-        data: {name: albumName, searchQuery: {type: SEARCH_PERSON, value: 'Not Existing Person', matchType: EXACT_MATCH}},
+        data: {name: albumName, searchQuery: {type: SEARCH_KEYWORD, value: 'Not Existing Keyword', matchType: EXACT_MATCH}},
       });
       await expectApiOk(res, 'adding the album');
     });

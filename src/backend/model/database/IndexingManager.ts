@@ -1,9 +1,8 @@
 import {DirectoryBaseDTO, DirectoryDTOUtils, DirectoryPathDTO, ParentDirectoryDTO} from '../../../common/entities/DirectoryDTO';
 import {DirectoryEntity} from './enitites/DirectoryEntity';
 import {SQLConnection} from './SQLConnection';
-import {PhotoEntity, PhotoMetadataEntity} from './enitites/PhotoEntity';
+import {PhotoEntity} from './enitites/PhotoEntity';
 import {Utils} from '../../../common/Utils';
-import {PhotoMetadata,} from '../../../common/entities/PhotoDTO';
 import {DataSource, ObjectLiteral, Repository} from 'typeorm';
 import {MediaEntity} from './enitites/MediaEntity';
 import {MediaDTO, MediaDTOUtils} from '../../../common/entities/MediaDTO';
@@ -398,7 +397,7 @@ export class IndexingManager {
     const photoRepository = connection.getRepository(PhotoEntity);
     const videoRepository = connection.getRepository(VideoEntity);
     // save media
-    let indexedMedia = await mediaRepository
+    const indexedMedia = await mediaRepository
       .createQueryBuilder('media')
       .where('media.directory = :dir', {
         dir: parentDirId,
@@ -411,7 +410,6 @@ export class IndexingManager {
       insertP: [] as MediaDTO[], // insert photo
       insertV: [] as MediaDTO[], // insert video
     };
-    const personsPerPhoto: { faces: { name: string, mediaId?: number }[]; mediaName: string }[] = [];
     for (let i = 0; i < media.length; i++) {
       let mediaItem: MediaDTO | null = null;
       for (let j = 0; j < indexedMedia.length; j++) {
@@ -421,18 +419,6 @@ export class IndexingManager {
           break;
         }
       }
-
-      const faces = (media[i].metadata as PhotoMetadata).faces;
-      const scannedFaces: { name: string }[] = faces || [];
-      if (faces) {
-        // if it has faces, cache them
-        // make the list distinct (some photos may contain the same person multiple times)
-        (media[i].metadata as PhotoMetadataEntity).persons = [
-          ...new Set(faces.map((f) => f.name)),
-        ];
-      }
-      (media[i].metadata as PhotoMetadataEntity).personsLength = (media[i].metadata as PhotoMetadataEntity)?.persons?.length || 0;
-
 
       if (mediaItem == null) {
         // Media not in DB yet; the parent reference is circular, so it is left out of the clone
@@ -444,7 +430,6 @@ export class IndexingManager {
         ).push(mediaItem);
       } else {
         // Media already in the DB, only needs to be updated
-        delete (mediaItem.metadata as PhotoMetadata).faces;
         if (!Utils.equalsFilter(mediaItem.metadata, media[i].metadata)) {
           mediaItem.metadata = media[i].metadata;
           (MediaDTOUtils.isPhoto(mediaItem)
@@ -453,11 +438,6 @@ export class IndexingManager {
           ).push(mediaItem);
         }
       }
-
-      personsPerPhoto.push({
-        faces: scannedFaces,
-        mediaName: mediaItem.name
-      });
     }
 
     await this.saveChunk(photoRepository, mediaChange.saveP, 100);
@@ -465,28 +445,7 @@ export class IndexingManager {
     await this.saveChunk(photoRepository, mediaChange.insertP, 100);
     await this.saveChunk(videoRepository, mediaChange.insertV, 100);
 
-    indexedMedia = await mediaRepository
-      .createQueryBuilder('media')
-      .where('media.directory = :dir', {
-        dir: parentDirId,
-      })
-      .select(['media.name', 'media.id'])
-      .getMany();
-
-    const persons: { name: string; mediaId: number }[] = [];
-    personsPerPhoto.forEach((group): void => {
-      const mIndex = indexedMedia.findIndex(
-        (m): boolean => m.name === group.mediaName
-      );
-      group.faces.forEach((sf) =>
-        (sf.mediaId = indexedMedia[mIndex].id)
-      );
-
-      persons.push(...group.faces as { name: string; mediaId: number }[]);
-      indexedMedia.splice(mIndex, 1);
-    });
-
-    await ObjectManagers.getInstance().PersonManager.saveFaces({directoryId: parentDirId}, persons);
+    // what is left was not found on the disk anymore
     await mediaRepository.remove(indexedMedia);
   }
 

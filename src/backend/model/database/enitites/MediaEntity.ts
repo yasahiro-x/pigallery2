@@ -1,9 +1,8 @@
-import {Column, Entity, Index, ManyToOne, OneToMany, PrimaryGeneratedColumn, TableInheritance, Unique,} from 'typeorm';
+import {Column, Entity, Index, ManyToOne, PrimaryGeneratedColumn, TableInheritance, Unique,} from 'typeorm';
 import {DirectoryEntity} from './DirectoryEntity';
 import {LiveVideoInfo, MediaDimension, MediaDTO, MediaMetadata,} from '../../../../common/entities/MediaDTO';
-import {PersonJunctionTable} from './person/PersonJunctionTable';
 import {columnCharsetCS, columnCharsetCSWith} from './EntityUtils';
-import {CameraMetadata, FaceRegion, GPSMetadata, PositionMetaData,} from '../../../../common/entities/PhotoDTO';
+import {CameraMetadata, GPSMetadata, PositionMetaData,} from '../../../../common/entities/PhotoDTO';
 import {Utils} from '../../../../common/Utils';
 
 export class MediaDimensionEntity implements MediaDimension {
@@ -123,36 +122,6 @@ export class MediaMetadataEntity implements MediaMetadata {
   @Column('tinyint', {unsigned: true})
   @Index()
   rating!: 0 | 1 | 2 | 3 | 4 | 5;
-
-  @OneToMany(() => PersonJunctionTable, (junctionTable) => junctionTable.media)
-  personJunction!: PersonJunctionTable[];
-
-  @Column(columnCharsetCSWith({
-    type: 'simple-json',
-    nullable: true,
-  }))
-  faces!: FaceRegion[];
-
-  /**
-   * Caches the list of persons. Only used for searching
-   */
-  @Column(columnCharsetCSWith({
-    type: 'simple-array',
-    select: false,
-    nullable: true,
-  }))
-  persons!: string[];
-
-  /**
-   * Caches the list of persons' length. Only used for searching
-   */
-  @Column({
-    type: 'tinyint',
-    select: false,
-    nullable: false,
-    default: 0
-  })
-  personsLength!: number;
 
 
   @Column('int', {unsigned: true})

@@ -4,14 +4,14 @@ The following users are supported in the app with these rights:
 
 | id | Role          | rights                                  | who has it |
 |----|---------------|-----------------------------------------|------------|
-| 1  | Limited Guest | listing the shared directories, search in the shared photos | using shared link |
+| 1  | Limited Guest | listing the directories                 | rarely used: a user you set to Limited Guest |
 | 2  | Guest         | + search                                | rarely used: a user you set to Guest |
-| 3  | User          | + share, list faces and albums, create random link | default role |
-| 4  | Admin         | + settings, users, create and delete albums, star faces, upload, see duplicate photos | default (pregenerated) user (also the default right if authentication is off) |
+| 3  | User          | + list albums, create random link      | default role |
+| 4  | Admin         | + settings, users, create and delete albums, upload, see duplicate photos | default (pregenerated) user (also the default right if authentication is off) |
 | 5  | Developer     | + see errors in more detail             | no one (you can set it manually in the db, if necessary) |
 
 Some of these rights can be changed in the settings (*Under the hood* mode), e.g.:
-`Album.readAccessMinRole` (list albums), `Album.writeAccessMinRole` (create and delete albums), `Faces.writeAccessMinRole` (star faces), `Upload.minimumRole`.
+`Album.readAccessMinRole` (list albums), `Album.writeAccessMinRole` (create and delete albums), `Upload.minimumRole`.
 Changing one of these needs a server restart.
 
 Nobody can give a role above their own: an Admin can't make a user Developer
@@ -62,7 +62,7 @@ Every directory is in one of these states for a user:
 
 | State         | When | What the user sees |
 |---------------|------|--------------------|
-| available     | The directory is not blocked and matches the allow list (or there is no allow list). | Its photos, videos, metafiles (`.md`, `.gpx`, `.pg2conf`) and its available subdirectories. Opening it can trigger indexing. |
+| available     | The directory is not blocked and matches the allow list (or there is no allow list). | Its photos, videos, metafiles (`.md`, `.pg2conf`) and its available subdirectories. Opening it can trigger indexing. |
 | parent        | The directory is not blocked and an available directory is below it. | Only the subdirectories that lead to available directories. No photos, videos or metafiles. Opening it can trigger indexing. |
 | not available | Everything else. | The directory can't be opened. |
 
@@ -80,29 +80,3 @@ To hide the metafiles of a directory, block the directory.
 
 Search and autocomplete only list available directories (not parents).
 
-## Sharing
-
-A sharing link works like a user with its own allow lists, on top of the lists of the user who created the sharing:
-
-| Sharing property | Works as | Example |
-|------------------|----------|---------|
-| search query     | media allow list | `keyword:holiday` |
-| directory query  | directory allow list (a single directory search) | `/photos/2024` (exact) or `/photos/2024/*` (with subdirectories) |
-
-* At least one of them has to be set, otherwise the sharing is invalid.
-* A sharing never shows more than the user who created it can see (their media and directory lists also apply).
-* Sharing users can't open parent directories: the shared directory is the top of their tree.
-* The default directory or search view of a sharing is only where the sharing opens. It does not limit what the sharing user can see.
-
-### Directory sharing
-
-When sharing a directory, the sharing gets a directory query: the exact directory, or the directory with all of its subdirectories (*Include subfolders* in the sharing dialog).
-The sharing user can open these directories, see all their photos, videos and metafiles (also in empty directories),
-and opening them can trigger indexing (e.g.: for a newly added subdirectory).
-
-### Search sharing
-
-When sharing a search result, the sharing has only a search query.
-The sharing user can only open directories that contain at least one shared photo or video,
-and the parents of these directories (without their content).
-Opening these directories does not trigger indexing.

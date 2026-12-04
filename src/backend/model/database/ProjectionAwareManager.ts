@@ -5,7 +5,7 @@ import {DirectoryPathDTO} from '../../../common/entities/DirectoryDTO';
 /**
  * Base class for managers that handle projection-aware caching.
  * Provides common functionality for managers that need to cache data
- * per user projection (like AlbumManager and PersonManager).
+ * per user projection (like AlbumManager).
  */
 export abstract class ProjectionAwareManager<T> implements IObjectManager {
   protected cache: Record<string, T[]> = {};

@@ -2,7 +2,6 @@ import {Express} from 'express';
 import {PublicRouter} from './PublicRouter';
 import {UserRouter} from './UserRouter';
 import {GalleryRouter} from './GalleryRouter';
-import {PersonRouter} from './PersonRouter';
 import {AdminRouter} from './admin/AdminRouter';
 import {SettingsRouter} from './admin/SettingsRouter';
 import {NotificationRouter} from './NotificationRouter';
@@ -24,7 +23,6 @@ export class Router {
     AlbumRouter.route(app);
     GalleryRouter.route(app);
     NotificationRouter.route(app);
-    PersonRouter.route(app);
     SettingsRouter.route(app);
     UserRouter.route(app);
     UploadRouter.route(app);

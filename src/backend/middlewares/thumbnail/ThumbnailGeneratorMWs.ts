@@ -10,7 +10,6 @@ import {ThumbnailSourceType} from '../../model/fileaccess/PhotoWorker';
 import {MediaDTO} from '../../../common/entities/MediaDTO';
 import {PhotoProcessing} from '../../model/fileaccess/fileprocessing/PhotoProcessing';
 import {ServerTime} from '../ServerTimingMWs';
-import {PersonEntry} from '../../model/database/enitites/person/PersonEntry';
 import {RequestParams} from '../RequestParams';
 
 export class ThumbnailGeneratorMWs {
@@ -54,81 +53,6 @@ export class ThumbnailGeneratorMWs {
     }
 
     return next();
-  }
-
-  public static addThumbnailInfoForPersons(
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): void {
-    if (!req.resultPipe) {
-      return next();
-    }
-
-    let erroredItem: PersonEntry | null = null;
-    try {
-      const size: number = Config.Media.Photo.personThumbnailSize;
-
-      const persons: PersonEntry[] = req.resultPipe as PersonEntry[];
-
-      for (const item of persons) {
-        erroredItem = item;
-        if (!item.cache.sampleRegion) {
-          item.missingThumbnail = true;
-          continue;
-        }
-        // load parameters
-        const mediaPath = path.join(
-          ProjectPath.ImageFolder,
-          item.cache.sampleRegion.media.directory.path,
-          item.cache.sampleRegion.media.directory.name,
-          item.cache.sampleRegion.media.name
-        );
-
-        // generate thumbnail path
-        const thPath = PhotoProcessing.generatePersonThumbnailPath(
-          mediaPath,
-          item.cache.sampleRegion.media.metadata.faces.find(f => f.name === item.name),
-          size
-        );
-
-        item.missingThumbnail = !fs.existsSync(thPath);
-      }
-    } catch (error) {
-      return next(
-        new ErrorDTO(
-          ErrorCodes.INTERNAL,
-          `Error during postprocessing result: adding thumbnail info for persons. Failed on: person ${erroredItem?.name}, at ${erroredItem?.cache?.sampleRegion?.media?.name} `,
-          String(error)
-        )
-      );
-    }
-
-    return next();
-  }
-
-  public static async generatePersonThumbnail(
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> {
-    if (!req.resultPipe) {
-      return next();
-    }
-    const person: PersonEntry = req.resultPipe as PersonEntry;
-    try {
-      req.resultPipe = await PhotoProcessing.generatePersonThumbnail(person);
-      return next();
-    } catch (error) {
-      console.error(error);
-      return next(
-        new ErrorDTO(
-          ErrorCodes.THUMBNAIL_GENERATION_ERROR,
-          'Error during generating face thumbnail: ' + person.name,
-          String(error)
-        )
-      );
-    }
   }
 
   public static generateThumbnailFactory(

@@ -10,7 +10,7 @@ const login = async (context: APIRequestContext, username: string, password: str
 };
 
 /**
- * Indexes every folder, so albums, faces and search find all photos, not only those of the folders other tests opened.
+ * Indexes every folder, so albums and search find all photos, not only those of the folders other tests opened.
  * A job changes the server for every test, so it runs here, before the tests.
  */
 const indexAllFolders = async (admin: APIRequestContext): Promise<void> => {

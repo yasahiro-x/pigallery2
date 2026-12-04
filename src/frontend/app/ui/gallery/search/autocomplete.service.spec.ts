@@ -52,8 +52,8 @@ describe('AutoCompleteService', () => {
   });
 
   it('should suggest the keywords that start with the typed text', () => {
-    const items = service.autoComplete({current: 'pe', prev: ''}).items;
-    expect(values(items)).toEqual(expect.arrayContaining(['person:', 'person-count<=9']));
+    const items = service.autoComplete({current: 'po', prev: ''}).items;
+    expect(values(items)).toEqual(expect.arrayContaining(['position:']));
     expect(items.every(i => i.notSearchable)).toBe(true);
     expect(values(items)).not.toContain('keyword:');
   });
@@ -65,10 +65,10 @@ describe('AutoCompleteService', () => {
     expect(getJson).not.toHaveBeenCalled();
   });
 
-  it('should ask the server for a text with accents and sort the persons first', async () => {
+  it('should ask the server for a text with accents and sort the ones that start with it first', async () => {
     serverItems = [
       {value: 'Éclair', type: SearchQueryTypes.keyword},
-      {value: 'Étienne', type: SearchQueryTypes.person},
+      {value: 'Étienne', type: SearchQueryTypes.caption},
       {value: 'Rue Étienne Marcel', type: SearchQueryTypes.position},
     ];
     const result = service.autoComplete({current: 'É', prev: ''});
@@ -76,9 +76,9 @@ describe('AutoCompleteService', () => {
     expect(getJson).toHaveBeenCalledWith('/autocomplete/' + encodeURIComponent('É'), {});
 
     const items = await result.more!;
-    // those that start with the text first, persons first among them; a later word that starts with it after them
-    expect(values(items)).toEqual(['Étienne', 'Éclair', 'Rue Étienne Marcel']);
-    expect(hints(items)).toEqual(['person:"Étienne"', 'keyword:"Éclair"', 'position:"Rue Étienne Marcel"']);
+    // those that start with the text first; a later word that starts with it after them
+    expect(values(items)).toEqual(['Éclair', 'Étienne', 'Rue Étienne Marcel']);
+    expect(hints(items)).toEqual(['keyword:"Éclair"', 'caption:"Étienne"', 'position:"Rue Étienne Marcel"']);
   });
 
   it('should ask the server for the type of the typed keyword', async () => {
@@ -89,13 +89,13 @@ describe('AutoCompleteService', () => {
   });
 
   it('should answer from the cache without asking the server again', async () => {
-    serverItems = [{value: 'Étienne', type: SearchQueryTypes.person}];
+    serverItems = [{value: 'Étienne', type: SearchQueryTypes.keyword}];
     await service.autoComplete({current: 'Ét', prev: ''}).more;
     expect(cache.getAutoComplete('Ét', null)).toEqual(serverItems);
 
     const result = service.autoComplete({current: 'Ét', prev: ''});
     expect(result.more).toBeNull();
-    expect(hints(result.items)).toEqual(['person:"Étienne"']);
+    expect(hints(result.items)).toEqual(['keyword:"Étienne"']);
     expect(getJson).toHaveBeenCalledTimes(1);
   });
 

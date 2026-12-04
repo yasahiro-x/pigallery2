@@ -9,11 +9,9 @@ import {SessionContext} from '../SessionContext';
 import {SQLConnection} from '../database/SQLConnection';
 import {Utils} from '../../../common/Utils';
 import {DirectoryPathDTO, ParentDirectoryDTO} from '../../../common/entities/DirectoryDTO';
-import {FaceRegion} from '../../../common/entities/PhotoDTO';
 import {DirectoryAccessTypes} from '../DirectoryAccess';
 import {Config} from '../../../common/config/private/Config';
 import {MediaDTOUtils} from '../../../common/entities/MediaDTO';
-import {PersonDTO} from '../../../common/entities/PersonDTO';
 import {AlbumBaseDTO} from '../../../common/entities/album/AlbumBaseDTO';
 import {UserRoles} from '../../../common/entities/UserDTO';
 
@@ -82,13 +80,6 @@ export class ExtensionGallery implements IExtensionGallery {
     return dir;
   }
 
-  public async getPersons(session: ExtensionSession): Promise<PersonDTO[]> {
-    const context = ExtensionSessions.unwrap(session);
-    ExtensionGallery.requireRole(context, Config.Faces.readAccessMinRole, 'persons');
-    // a copy: the manager caches the list
-    return Utils.clone(await ObjectManagers.getInstance().PersonManager.getAll(context));
-  }
-
   public async getAlbums(session: ExtensionSession): Promise<AlbumBaseDTO[]> {
     const context = ExtensionSessions.unwrap(session);
     ExtensionGallery.requireRole(context, Config.Album.readAccessMinRole, 'albums');
@@ -145,22 +136,11 @@ export class ExtensionMediaRepository implements IExtensionMediaRepository {
   public async save(media: MediaEntity | MediaEntity[]): Promise<void> {
     const list = Array.isArray(media) ? media : [media];
     const current = await this.loadVisible(list);
-    const changedFaces: { name: string, mediaId: number }[] = [];
-    const changedFacesOf: number[] = [];
     // the last one wins if a media is listed more than once
     for (const m of new Map(list.map(l => [l.id, l])).values()) {
       const entity = current.get(m.id)!;
-      const oldNames = ExtensionMediaRepository.faceNames(entity.metadata.faces);
       // only the metadata: the name and the directory come from the disk
       entity.metadata = m.metadata;
-      const names = ExtensionMediaRepository.faceNames(m.metadata.faces);
-      // cached for search, like indexing does
-      entity.metadata.persons = [...new Set(names)];
-      entity.metadata.personsLength = entity.metadata.persons.length;
-      if (!Utils.equalsFilter([...oldNames].sort(), [...names].sort())) {
-        changedFacesOf.push(m.id);
-        changedFaces.push(...names.map(name => ({name, mediaId: m.id})));
-      }
     }
     const connection = await SQLConnection.getConnection();
     await connection.transaction(async (em) => {
@@ -168,9 +148,6 @@ export class ExtensionMediaRepository implements IExtensionMediaRepository {
         await em.save(chunk);
       }
     });
-    if (changedFacesOf.length > 0) {
-      await ObjectManagers.getInstance().PersonManager.saveFaces({mediaIds: changedFacesOf}, changedFaces);
-    }
     await this.changed([...current.values()]);
   }
 
@@ -197,10 +174,6 @@ export class ExtensionMediaRepository implements IExtensionMediaRepository {
     for (const dir of dirs) {
       await ObjectManagers.getInstance().onDataChange(dir);
     }
-  }
-
-  private static faceNames(faces: FaceRegion[] | undefined): string[] {
-    return (faces || []).map(f => f.name);
   }
 
   /**

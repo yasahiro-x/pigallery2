@@ -9,7 +9,7 @@ export class AlbumCoverFillingJob extends Job {
   public readonly Name = DefaultsJobs[DefaultsJobs['Album Cover Filling']];
   public readonly ConfigTemplate: DynamicConfig[] = [];
   directoryToSetCover: { id: number; name: string; path: string }[] | null = null;
-  status: 'Persons' | 'Albums' | 'Directory' = 'Persons';
+  status: 'Albums' | 'Directory' = 'Albums';
   private availableSessions: SessionContext[] = [];
 
 
@@ -22,7 +22,7 @@ export class AlbumCoverFillingJob extends Job {
   }
 
   protected async init(): Promise<void> {
-    this.status = 'Persons';
+    this.status = 'Albums';
     this.directoryToSetCover = null;
     this.availableSessions = [];
   }
@@ -34,15 +34,11 @@ export class AlbumCoverFillingJob extends Job {
       this.directoryToSetCover =
         await ObjectManagers.getInstance().CoverManager.getPartialDirsWithoutCovers(this.availableSessions.map(s => s.user.projectionKey));
       this.Progress.log(`Loaded ${this.directoryToSetCover.length} directories to create cover for.`);
-      this.Progress.Left = this.directoryToSetCover.length + 2;
+      this.Progress.Left = this.directoryToSetCover.length + 1;
       return true;
     }
 
     switch (this.status) {
-      case 'Persons':
-        await this.stepPersonsPreview();
-        this.status = 'Albums';
-        return true;
       case 'Albums':
         await this.stepAlbumCover();
         this.status = 'Directory';
@@ -58,15 +54,6 @@ export class AlbumCoverFillingJob extends Job {
       await ObjectManagers.getInstance().AlbumManager.getAll(session);
     }
     this.Progress.log('Updating Albums cover');
-    this.Progress.Processed++;
-    return false;
-  }
-
-  private async stepPersonsPreview(): Promise<boolean> {
-    for (const session of this.availableSessions) {
-      await ObjectManagers.getInstance().PersonManager.getAll(session);
-    }
-    this.Progress.log('Updating Persons preview');
     this.Progress.Processed++;
     return false;
   }

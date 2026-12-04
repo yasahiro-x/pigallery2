@@ -51,7 +51,6 @@ EnumTranslations[SortByTypes[SortByTypes.Name]] = $localize`name`;
 EnumTranslations[SortByTypes[SortByTypes.Directory]] = $localize`directory`;
 EnumTranslations[SortByTypes[SortByTypes.Rating]] = $localize`rating`;
 EnumTranslations[SortByTypes[SortByTypes.Random]] = $localize`random`;
-EnumTranslations[SortByTypes[SortByTypes.PersonCount]] = $localize`faces`;
 EnumTranslations[SortByTypes[SortByTypes.FileSize]] = $localize`file size`;
 
 EnumTranslations[GroupByTypes[GroupByTypes.NoGrouping]] = $localize`don't group`;
@@ -67,7 +66,6 @@ EnumTranslations[NavigationLinkTypes[NavigationLinkTypes.url]] = $localize`Url`;
 EnumTranslations[NavigationLinkTypes[NavigationLinkTypes.search]] = $localize`Search`;
 EnumTranslations[NavigationLinkTypes[NavigationLinkTypes.gallery]] = $localize`Gallery`;
 EnumTranslations[NavigationLinkTypes[NavigationLinkTypes.albums]] = $localize`Albums`;
-EnumTranslations[NavigationLinkTypes[NavigationLinkTypes.faces]] = $localize`Faces`;
 
 
 // Lightbox title text options
@@ -78,7 +76,6 @@ EnumTranslations[LightBoxTitleTexts[LightBoxTitleTexts.size]] = $localize`Size`;
 EnumTranslations[LightBoxTitleTexts[LightBoxTitleTexts.caption]] = $localize`Caption`;
 EnumTranslations[LightBoxTitleTexts[LightBoxTitleTexts.title]] = $localize`Title`;
 EnumTranslations[LightBoxTitleTexts[LightBoxTitleTexts.keywords]] = $localize`Keywords`;
-EnumTranslations[LightBoxTitleTexts[LightBoxTitleTexts.persons]] = $localize`Persons`;
 EnumTranslations[LightBoxTitleTexts[LightBoxTitleTexts.location]] = $localize`Location`;
 EnumTranslations[LightBoxTitleTexts[LightBoxTitleTexts.date]] = $localize`Date`;
 EnumTranslations[LightBoxTitleTexts[LightBoxTitleTexts.camera]] = $localize`Camera`;
@@ -98,7 +95,6 @@ EnumTranslations[SearchQueryTypes[SearchQueryTypes.SOME_OF]] = $localize`Some of
 EnumTranslations[SearchQueryTypes[SearchQueryTypes.any_text]] = $localize`Any text`;
 EnumTranslations[SearchQueryTypes[SearchQueryTypes.date]] = $localize`Date`;
 EnumTranslations[SearchQueryTypes[SearchQueryTypes.rating]] = $localize`Rating`;
-EnumTranslations[SearchQueryTypes[SearchQueryTypes.person_count]] = $localize`Person count`;
 EnumTranslations[SearchQueryTypes[SearchQueryTypes.resolution]] = $localize`Resolution`;
 EnumTranslations[SearchQueryTypes[SearchQueryTypes.directory]] = $localize`Directory`;
 EnumTranslations[SearchQueryTypes[SearchQueryTypes.file_name]] = $localize`File name`;
@@ -106,6 +102,5 @@ EnumTranslations[SearchQueryTypes[SearchQueryTypes.caption]] = $localize`Caption
 EnumTranslations[SearchQueryTypes[SearchQueryTypes.orientation]] = $localize`Orientation`;
 EnumTranslations[SearchQueryTypes[SearchQueryTypes.date_pattern]] = $localize`Date pattern`;
 EnumTranslations[SearchQueryTypes[SearchQueryTypes.position]] = $localize`Position`;
-EnumTranslations[SearchQueryTypes[SearchQueryTypes.person]] = $localize`Person`;
 EnumTranslations[SearchQueryTypes[SearchQueryTypes.keyword]] = $localize`Keyword`;
 

@@ -43,15 +43,11 @@
                         [attr.aria-label]="row.label"
                         [ngModel]="item.value"
                         (ngModelChange)="setListItem(row.id, $index, $event)">
-                      @if (row.editableList) {
-                        <button type="button" class="btn btn-outline-secondary" (click)="removeKeyword($index)"
-                          title="Remove" i18n-title aria-label="Remove" i18n-aria-label>&times;</button>
-                      }
+                      <button type="button" class="btn btn-outline-secondary" (click)="removeKeyword($index)"
+                        title="Remove" i18n-title aria-label="Remove" i18n-aria-label>&times;</button>
                     </div>
                   }
-                  @if (row.editableList) {
-                    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="addKeyword()" i18n>+ Add keyword</button>
-                  }
+                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="addKeyword()" i18n>+ Add keyword</button>
                 </fieldset>
               }
               @case ('scalar') {

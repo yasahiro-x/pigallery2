@@ -20,13 +20,6 @@
                     </h6>
                   </div>
                 }
-                @case (GroupByTypes.PersonCount) {
-                  <div class="group-header">
-                    <h6 class="ms-2">{{ segment.group.name }}
-                      <ng-icon class="ms-1" name="ionPeopleOutline" />
-                    </h6>
-                  </div>
-                }
                 @case (GroupByTypes.Directory) {
                   <!-- the path does not widen the group, its start is cut instead: hover shows the whole, a tap on a phone too -->
                   <div class="group-header directory-header">

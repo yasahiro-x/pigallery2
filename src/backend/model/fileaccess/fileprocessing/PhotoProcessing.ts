@@ -6,9 +6,7 @@ import {ProjectPath} from '../../../ProjectPath';
 import {Config} from '../../../../common/config/private/Config';
 import {MediaRendererInput, PhotoWorker, SvgRendererInput, ThumbnailSourceType,} from '../PhotoWorker';
 import {ITaskExecuter, TaskExecuter} from '../TaskExecuter';
-import {FaceRegion, PhotoDTO} from '../../../../common/entities/PhotoDTO';
 import {SupportedFormats} from '../../../../common/SupportedFormats';
-import {PersonEntry} from '../../database/enitites/person/PersonEntry';
 import {SVGIconConfig} from '../../../../common/config/public/ClientConfig';
 
 export class PhotoProcessing {
@@ -45,89 +43,6 @@ export class PhotoProcessing {
     this.initDone = true;
   }
 
-  public static async generatePersonThumbnail(
-    person: PersonEntry
-  ): Promise<string> {
-    // load parameters
-    const sampleRegion = person.cache.sampleRegion;
-    if (!sampleRegion) {
-      throw new Error('No sample region for person: ' + person.name);
-    }
-    const photo: PhotoDTO = sampleRegion.media;
-    const mediaPath = path.join(
-      ProjectPath.ImageFolder,
-      photo.directory.path,
-      photo.directory.name,
-      photo.name
-    );
-    const size: number = Config.Media.Photo.personThumbnailSize;
-    const faceRegion = sampleRegion.media.metadata.faces.find(f => f.name === person.name);
-    if (!faceRegion?.box) {
-      throw new Error('No face region for person: ' + person.name);
-    }
-    const box = faceRegion.box;
-    // generate thumbnail path
-    const thPath = PhotoProcessing.generatePersonThumbnailPath(
-      mediaPath,
-      faceRegion,
-      size
-    );
-
-    // check if thumbnail already exist
-    try {
-      await fsp.access(thPath, fsConstants.R_OK);
-      return thPath;
-    } catch {
-      // ignoring errors
-    }
-
-    const margin = {
-      x: Math.round(
-        box.width *
-        Config.Media.Photo.personFaceMargin
-      ),
-      y: Math.round(
-        box.height *
-        Config.Media.Photo.personFaceMargin
-      ),
-    };
-    const cut = {
-      left: Math.round(
-        Math.max(0, box.left - margin.x / 2)
-      ),
-      top: Math.round(
-        Math.max(0, box.top - margin.y / 2)
-      ),
-      width: box.width + margin.x,
-      height: box.height + margin.y,
-    };
-    cut.width = Math.min(
-      cut.width,
-      photo.metadata.size.width - cut.left
-    );
-    cut.height = Math.min(
-      cut.height,
-      photo.metadata.size.height - cut.top
-    );
-
-    // run on other thread
-    const input = {
-      type: ThumbnailSourceType.Photo,
-      mediaPath,
-      size,
-      outPath: thPath,
-      makeSquare: false,
-      cut,
-      useLanczos3: Config.Media.Photo.useLanczos3,
-      quality: Config.Media.Photo.quality,
-      smartSubsample: Config.Media.Photo.smartSubsample,
-    } as MediaRendererInput;
-
-    await fsp.mkdir(ProjectPath.FacesFolder, {recursive: true});
-    await PhotoProcessing.taskQue.execute(input);
-    return thPath;
-  }
-
   public static generateConvertedPath(mediaPath: string, size: number): string {
     const file = path.basename(mediaPath);
     const animated = Config.Media.Photo.animateGif && path.extname(mediaPath).toLowerCase() == '.gif';
@@ -137,35 +52,6 @@ export class PhotoProcessing {
       file + '_' + size + 'q' + Config.Media.Photo.quality +
       (animated ? 'anim' : '') +
       (Config.Media.Photo.smartSubsample ? 'cs' : '') +
-      PhotoProcessing.CONVERTED_EXTENSION
-    );
-  }
-
-  public static generatePersonThumbnailPath(
-    mediaPath: string,
-    faceRegion: FaceRegion | undefined,
-    size: number
-  ): string {
-    if (!faceRegion?.box) {
-      throw new Error('No face region to generate a person thumbnail for: ' + mediaPath);
-    }
-    return path.join(
-      ProjectPath.FacesFolder,
-      crypto
-        .createHash('md5')
-        .update(
-          mediaPath +
-          '_' +
-          faceRegion.name +
-          '_' +
-          faceRegion.box.left +
-          '_' +
-          faceRegion.box.top
-        )
-        .digest('hex') +
-      '_' +
-      size +
-      '_' + Config.Media.Photo.personFaceMargin +
       PhotoProcessing.CONVERTED_EXTENSION
     );
   }

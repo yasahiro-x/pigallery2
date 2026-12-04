@@ -24,7 +24,7 @@ Point it at your photo folder and browse it as it is: PiGallery2 never modifies 
 
     ---
 
-    The photo viewer, map, search, sharing, albums, faces and everything else PiGallery2 can do.
+    The photo viewer, search, albums and everything else PiGallery2 can do.
 
     [:octicons-arrow-right-24: Features](features.md)
 
@@ -40,7 +40,7 @@ Point it at your photo folder and browse it as it is: PiGallery2 never modifies 
 
     ---
 
-    Every setting of the app, and what each user role and sharing link can see.
+    Every setting of the app, and what each user role can see.
 
     [:octicons-arrow-right-24: Configuration](user-guide/configuration.md)
 

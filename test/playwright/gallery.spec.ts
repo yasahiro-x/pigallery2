@@ -17,7 +17,6 @@ import {
 const photo = (page: Page, name: string) => page.locator(`.photo-link > img[alt="${name}"]`);
 const lightboxTitle = (page: Page, text: string) =>
   page.locator('app-lightbox-controls > #controllers-container > .controls-title').filter({hasText: text});
-const lightboxFaceNames = (page: Page) => page.locator('app-lightbox-controls .faces-container > .face > .face-name');
 // the real title of test/playwright/media/IMG_1252.jpg in its metadata: it tests a long title with accents
 const LONG_TITLE = 'This is a super long title with special characters -.,űáéúőpóüö';
 
@@ -43,13 +42,11 @@ const expectGalleryLooksRight = async (page: Page, navbar: NavbarExpectation): P
   await expect.soft(page.locator('app-gallery-blog .blog .text-preview').first(), 'blog preview').toContainText('You can use this feature');
   await expectNoHorizontalScroll(page, 'gallery');
 
-  // the lightbox shows the photo with its title and faces
+  // the lightbox shows the photo with its title
   const squirrel = photo(page, 'IMG_5910.jpg');
   await scrollUntilAttached(page, squirrel);
   await squirrel.click();
   await expect.soft(lightboxTitle(page, 'Squirrel at berkely')).toBeVisible();
-  await expect.soft(page.locator('app-lightbox-controls .faces-container a.face .face-name')
-    .filter({hasText: 'Alvin the Squirrel'}), 'faces link to their search').toBeAttached();
   await expectLightboxPhoto(page, 'IMG_5910.jpg');
   await expectNoHorizontalScroll(page, 'lightbox');
   // the info panel links its keywords to a search
@@ -76,14 +73,14 @@ test.describe('Gallery sanity', () => {
   test.use(desktopViewport({width: 1400, height: 800}));
 
   test('Gallery should look right for an admin', {tag: '@sanity'}, async ({page}) => {
-    await expectGalleryLooksRight(page, {tabs: ['Gallery', 'Albums', 'Faces'], search: true, share: true, admin: true});
+    await expectGalleryLooksRight(page, {tabs: ['Gallery', 'Albums'], search: true, admin: true});
   });
 
   test.describe('normal user', () => {
     test.use(asNormalUser);
 
     test('Gallery should look right for a normal user', {tag: '@sanity'}, async ({page}) => {
-      await expectGalleryLooksRight(page, {tabs: ['Gallery', 'Albums', 'Faces'], search: true, share: true, admin: false});
+      await expectGalleryLooksRight(page, {tabs: ['Gallery', 'Albums'], search: true, admin: false});
     });
   });
 });
@@ -231,7 +228,6 @@ test.describe('Gallery', () => {
     await scrollUntilAttached(page, thumbnail);
     await thumbnail.click();
     await expect(lightboxTitle(page, 'Squirrel at berkely')).toBeVisible();
-    await expect(lightboxFaceNames(page).filter({hasText: 'Alvin the Squirrel'})).toBeVisible();
 
     await expectLightboxPhoto(page, 'IMG_5910.jpg');
   });
@@ -254,7 +250,6 @@ test.describe('Gallery', () => {
     await expect(photo(page, 'IMG_5910.jpg')).toBeAttached(); // the main photo should be visible
 
     await expect(lightboxTitle(page, 'Squirrel at berkely')).toBeVisible();
-    await expect(lightboxFaceNames(page).filter({hasText: 'Alvin the Squirrel'})).toBeVisible();
   });
 
   test('Gallery should auto open lightbox for IMG_1252.jpg', async ({page}) => {
@@ -264,7 +259,6 @@ test.describe('Gallery', () => {
     await expect(photo(page, 'IMG_1252.jpg')).toBeAttached(); // the main photo should be visible
 
     await expect(lightboxTitle(page, LONG_TITLE)).toBeVisible();
-    await expect(lightboxFaceNames(page)).toHaveCount(0);
   });
 });
 
@@ -279,7 +273,6 @@ test.describe('Gallery - dont wait for content load', () => {
     await expect(photo(page, 'IMG_5910.jpg')).toBeAttached(); // the main photo should be visible
 
     await expect(lightboxTitle(page, 'Squirrel at berkely')).toBeVisible();
-    await expect(lightboxFaceNames(page).filter({hasText: 'Alvin the Squirrel'})).toBeVisible();
   });
 
   test('Gallery should auto open lightbox for IMG_1252.jpg', async ({page}) => {
@@ -290,6 +283,5 @@ test.describe('Gallery - dont wait for content load', () => {
     await expect(photo(page, 'IMG_1252.jpg')).toBeAttached(); // the main photo should be visible
 
     await expect(lightboxTitle(page, LONG_TITLE)).toBeVisible();
-    await expect(page.locator('app-lightbox-controls .faces-container > .face')).toHaveCount(0);
   });
 });

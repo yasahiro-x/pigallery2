@@ -14,18 +14,6 @@ export interface PhotoDTO extends CoverPhotoDTO, MediaDTO {
   missingThumbnails?: number;
 }
 
-export interface FaceRegionBox {
-  width: number; // in pixels
-  height: number; // in pixels
-  left: number; // in pixels
-  top: number; // in pixels
-}
-
-export interface FaceRegion {
-  name: string;
-  box?: FaceRegionBox; // some faces don t have region ass they are coming from keywords
-}
-
 export interface PhotoMetadata extends MediaMetadata {
   title?: string;
   caption?: string;
@@ -35,7 +23,6 @@ export interface PhotoMetadata extends MediaMetadata {
   creationDate: number;
   creationDateOffset?: string;
   fileSize: number;
-  faces?: FaceRegion[];
 }
 
 export interface PositionMetaData {

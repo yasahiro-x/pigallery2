@@ -8,7 +8,7 @@ Write for users, keep it short, link issues and PRs in full: [#1234](https://git
 ## Breaking changes
 - Sharing links are removed (rewrite fork): the share button, the sharing settings and all existing sharing links are gone. The database is rebuilt on the first start
 - Maps are removed (rewrite fork): the map of the gallery and of the info panel, *.gpx tracks, GPX compression and the distance (`km-from:`) search are gone, and so are the Map settings. GPS coordinates and the place names (city, state, country) are still shown and the places are still searchable
-- MySQL needs version 8.0 or newer and MariaDB 10.6 or newer: the persons page now counts the faces with window functions (one query instead of one per person). MySQL 5.7 is no longer supported (it reached its end of life in 2023). SQLite is not affected
+- Faces are removed (rewrite fork): the Faces page, the face boxes of the lightbox, the person search (`person:`, `person-count`), the face filters and the Faces settings are gone. The names of the faces stay searchable as keywords, where the photo has them as keywords too. The database is rebuilt on the first start
 - The failed login log lines quote the user name (`for user:"admin"`), so a user name can't fake a log line. Fail2Ban filters that match up to the IP keep working [#519](https://github.com/bpatrik/pigallery2/issues/519)
 
 ## Main new features
@@ -37,17 +37,14 @@ Write for users, keep it short, link issues and PRs in full: [#1234](https://git
 - The search suggestions follow the dark mode, and the grey inline hint no longer shows mixed-up text while you pick a suggestion
 - Enter in an empty search bar no longer lists every photo, and the search bar clears when you go back to a folder
 - A search that starts with a group in brackets and ends with another one (e.g. `(keyword:a or keyword:b) and 2-of:(caption:c position:d)`) is understood as written; the brackets got mixed up before, which changed the grouping and cut off the last letter
-- The face counts of the persons are updated after an extension button deletes or edits a photo (a person who lost their last face there stayed listed with the old count)
 - A search or album that is too large for the database (mostly a "some of" query with many items and a high minimum) now says so and how to make it smaller, instead of "Unknown server error"
-- The login page and the password page of a sharing use the standard autofill field names (`username`, `current-password`), so password managers fill both the user name and the password instead of the user name only [#1429](https://github.com/bpatrik/pigallery2/issues/1429)
+- The login page uses the standard autofill field names (`username`, `current-password`), so password managers fill both the user name and the password instead of the user name only [#1429](https://github.com/bpatrik/pigallery2/issues/1429)
 - The info bar of a grid photo no longer leaves a line of the photo visible below it at some zoom levels
 - Opening a photo that is cut by the bottom or top of the screen no longer makes the page jump: the lightbox opens from where the photo is
 - Indexing no longer crashes and restarts the app on an empty or 1-byte photo file (Node 26, e.g. the Docker images) [#1408](https://github.com/bpatrik/pigallery2/issues/1408)
 - Indexing logs a warning for a photo or video it can't read (e.g. a recording cut off by a dead battery, "moov atom not found"), instead of indexing it silently. The file still shows in the gallery [#1426](https://github.com/bpatrik/pigallery2/issues/1426)
 - Indexing no longer fails a whole folder when a file is deleted during the scan or is a broken symlink: only that file is skipped
-- The map in the info panel of a photo shows a pin again, not a big blue dot, also when the small map of the folder was not on the screen
-- The map in the info panel follows the photo when you step to the next or previous photo, so its pin stays in the middle
-- Users, sharings and albums that filter by a relative date (e.g. this day in earlier years) now show the current day's folders, counts, covers and faces, not the ones from the day they were first opened [#1405](https://github.com/bpatrik/pigallery2/issues/1405)
+- Users and albums that filter by a relative date (e.g. this day in earlier years) now show the current day's folders, counts and covers, not the ones from the day they were first opened [#1405](https://github.com/bpatrik/pigallery2/issues/1405)
 - When the OIDC provider denies the access or the OIDC login fails, the login page says so instead of showing a raw error [#1422](https://github.com/bpatrik/pigallery2/issues/1422)
 - Error messages no longer tell normal users where the photos are on the server or what the database error was (only the server log and developers see that)
 - A new install with an empty photo folder shows an empty gallery instead of "Error during listing the directory" (the folder still has to stay non-empty once photos are indexed, so an unmounted drive can't wipe the gallery)

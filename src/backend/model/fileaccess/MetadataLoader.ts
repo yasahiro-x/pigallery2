@@ -1,7 +1,6 @@
 import * as fs from 'node:fs';
 
-import {Config} from '../../../common/config/private/Config';
-import {FaceRegion, PhotoMetadata} from '../../../common/entities/PhotoDTO';
+import {PhotoMetadata} from '../../../common/entities/PhotoDTO';
 import {VideoMetadata} from '../../../common/entities/VideoDTO';
 import {RatingTypes} from '../../../common/entities/MediaDTO';
 import {Logger} from '../../Logger';
@@ -363,9 +362,6 @@ export class MetadataLoader {
     MetadataLoader.mapGPS(metadata, exif);
     MetadataLoader.mapToponyms(metadata, exif);
     MetadataLoader.mapRating(metadata, exif);
-    if (Config.Faces.enabled) {
-      MetadataLoader.mapFaces(metadata, exif, orientation);
-    }
   }
 
   private static getOrientation(exif: ExifData): number {
@@ -595,117 +591,6 @@ export class MetadataLoader {
         metadata.rating = 5;
       } else {
         metadata.rating = (rting as RatingTypes);
-      }
-    }
-  }
-
-  private static mapFaces(metadata: PhotoMetadata, exif: ExifData, orientation: number) {
-    //xmp."mwg-rs" section
-    if (exif['mwg-rs'] &&
-      exif['mwg-rs'].Regions) {
-      const faces: FaceRegion[] = [];
-      const regionListVal = Array.isArray(exif['mwg-rs'].Regions.RegionList) ? exif['mwg-rs'].Regions.RegionList : [exif['mwg-rs'].Regions.RegionList];
-      if (regionListVal) {
-        for (const regionRoot of regionListVal) {
-          let type;
-          let name;
-          let box;
-          const createFaceBox = (
-            w: string,
-            h: string,
-            x: string,
-            y: string
-          ) => {
-            if (4 < orientation) { //roation is sidewards (90 or 270 degrees)
-              [x, y] = [y, x];
-              [w, h] = [h, w];
-            }
-            let swapX = 0;
-            let swapY = 0;
-            switch (orientation) {
-              case 2: //TOP RIGHT (Mirror horizontal):
-              case 6: //RIGHT TOP (Rotate 90 CW)
-                swapX = 1;
-                break;
-              case 3: // BOTTOM RIGHT (Rotate 180)
-              case 7: // RIGHT BOTTOM (Mirror horizontal and rotate 90 CW)
-                swapX = 1;
-                swapY = 1;
-                break;
-              case 4: //BOTTOM_LEFT (Mirror vertical)
-              case 8: //LEFT_BOTTOM (Rotate 270 CW)
-                swapY = 1;
-                break;
-            }
-            // converting ratio to px
-            return {
-              width: Math.round(parseFloat(w) * metadata.size.width),
-              height: Math.round(parseFloat(h) * metadata.size.height),
-              left: Math.round(Math.abs(parseFloat(x) - swapX) * metadata.size.width),
-              top: Math.round(Math.abs(parseFloat(y) - swapY) * metadata.size.height),
-            };
-          };
-          /* Adobe Lightroom based face region structure */
-          if (
-            regionRoot &&
-            regionRoot['rdf:Description'] &&
-            regionRoot['rdf:Description'] &&
-            regionRoot['rdf:Description']['mwg-rs:Area']
-          ) {
-            const region = regionRoot['rdf:Description'];
-            const regionBox = region['mwg-rs:Area'].attributes;
-
-            name = region['mwg-rs:Name'];
-            type = region['mwg-rs:Type'];
-            box = createFaceBox(
-              regionBox['stArea:w'],
-              regionBox['stArea:h'],
-              regionBox['stArea:x'],
-              regionBox['stArea:y']
-            );
-            /* Load exiftool edited face region structure, see github issue #191 */
-          } else if (
-            regionRoot &&
-            regionRoot.Name &&
-            regionRoot.Type &&
-            regionRoot.Area
-          ) {
-            const regionBox = regionRoot.Area;
-            name = regionRoot.Name;
-            type = regionRoot.Type;
-            box = createFaceBox(
-              regionBox.w,
-              regionBox.h,
-              regionBox.x,
-              regionBox.y
-            );
-          }
-
-          if (type !== 'Face' || !name || !box) {
-            continue;
-          }
-
-          // convert center base box to corner based box
-          box.left = Math.round(Math.max(0, box.left - box.width / 2));
-          box.top = Math.round(Math.max(0, box.top - box.height / 2));
-
-          name = Utils.decodeHTMLChars(name);
-
-          faces.push({name, box});
-        }
-      }
-      if (faces.length > 0) {
-        metadata.faces = faces; // save faces
-        const keywords = metadata.keywords;
-        if (Config.Faces.keywordsToPersons && keywords) {
-          // remove faces from keywords
-          metadata.faces.forEach((f) => {
-            const index = keywords.indexOf(f.name);
-            if (index !== -1) {
-              keywords.splice(index, 1);
-            }
-          });
-        }
       }
     }
   }

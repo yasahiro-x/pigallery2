@@ -55,7 +55,7 @@ describe('AlbumCoverFillingJob', (sqlHelper: DBTestHelper) => {
   after(sqlHelper.clearDB);
 
 
-  it('runs full flow: Persons -> Albums -> Directory for all sessions and directories', async () => {
+  it('runs full flow: Albums -> Directory for all sessions and directories', async () => {
     // Arrange: fake sessions
     const s1 = new SessionContext();
     const s2 = new SessionContext();
@@ -79,15 +79,9 @@ describe('AlbumCoverFillingJob', (sqlHelper: DBTestHelper) => {
       return coverCall === 1 ? dirs.slice() : [];
     }) as any;
 
-    // Spy PersonManager.getAll and AlbumManager.getAll counts
-    let personCalls = 0;
+    // Spy AlbumManager.getAll counts
     let albumCalls = 0;
-    const origGetAllPersons = ObjectManagers.getInstance().PersonManager.getAll;
     const origGetAllAlbums = ObjectManagers.getInstance().AlbumManager.getAll;
-    (ObjectManagers.getInstance().PersonManager as any).getAll = ((..._args: any[]) => {
-      personCalls++;
-      return Promise.resolve([]);
-    }) as any;
     (ObjectManagers.getInstance().AlbumManager as any).getAll = ((..._args: any[]) => {
       albumCalls++;
       return Promise.resolve([]);
@@ -111,7 +105,6 @@ describe('AlbumCoverFillingJob', (sqlHelper: DBTestHelper) => {
 
       // Assert
       expect(coverCall).to.equal(2, 'CoverManager.getPartialDirsWithoutCovers should be called twice (initial + refresh)');
-      expect(personCalls).to.equal(sessions.length, 'PersonManager.getAll should be called once per session');
       expect(albumCalls).to.equal(sessions.length, 'AlbumManager.getAll should be called once per session');
       expect(cacheCalls).to.equal(sessions.length * dirs.length, 'Cache should be built for each session-directory pair');
 
@@ -126,7 +119,6 @@ describe('AlbumCoverFillingJob', (sqlHelper: DBTestHelper) => {
       // Restore stubs
       (ObjectManagers.getInstance().SessionManager as any).getAvailableUserSessions = origGetSessions;
       (ObjectManagers.getInstance().CoverManager as any).getPartialDirsWithoutCovers = origGetDirs;
-      (ObjectManagers.getInstance().PersonManager as any).getAll = origGetAllPersons;
       (ObjectManagers.getInstance().AlbumManager as any).getAll = origGetAllAlbums;
       (ObjectManagers.getInstance().ProjectedCacheManager as any).setAndGetCacheForDirectory = origSetAndGetCache;
     }
@@ -148,15 +140,9 @@ describe('AlbumCoverFillingJob', (sqlHelper: DBTestHelper) => {
       return [];
     }) as any;
 
-    // Count person/album loads
-    let personCalls = 0;
+    // Count album loads
     let albumCalls = 0;
-    const origGetAllPersons = ObjectManagers.getInstance().PersonManager.getAll;
     const origGetAllAlbums = ObjectManagers.getInstance().AlbumManager.getAll;
-    (ObjectManagers.getInstance().PersonManager as any).getAll = ((..._args: any[]) => {
-      personCalls++;
-      return Promise.resolve([]);
-    }) as any;
     (ObjectManagers.getInstance().AlbumManager as any).getAll = ((..._args: any[]) => {
       albumCalls++;
       return Promise.resolve([]);
@@ -176,13 +162,11 @@ describe('AlbumCoverFillingJob', (sqlHelper: DBTestHelper) => {
       await waitForJobToFinish(jobName);
 
       expect(coverCall).to.equal(2, 'CoverManager.getPartialDirsWithoutCovers should be called twice (initial + refresh)');
-      expect(personCalls).to.equal(sessions.length);
       expect(albumCalls).to.equal(sessions.length);
       expect(cacheCalls).to.equal(0, 'No cache calls when there are no directories');
     } finally {
       (ObjectManagers.getInstance().SessionManager as any).getAvailableUserSessions = origGetSessions;
       (ObjectManagers.getInstance().CoverManager as any).getPartialDirsWithoutCovers = origGetDirs;
-      (ObjectManagers.getInstance().PersonManager as any).getAll = origGetAllPersons;
       (ObjectManagers.getInstance().AlbumManager as any).getAll = origGetAllAlbums;
       (ObjectManagers.getInstance().ProjectedCacheManager as any).setAndGetCacheForDirectory = origSetAndGetCache;
     }

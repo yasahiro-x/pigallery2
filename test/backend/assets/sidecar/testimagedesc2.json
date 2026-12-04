@@ -10,33 +10,13 @@
   },
   "caption": "Test caption",
   "creationDate": 1434018566000,
-  "faces": [
-    {
-      "box": {
-        "height": 2,
-        "width": 2,
-        "left": 7,
-        "top": 3
-      },
-      "name": "squirrel"
-    },
-    {
-      "box": {
-        "height": 3,
-        "width": 2,
-        "left": 4,
-        "top": 4
-      },
-      "name": "special_chars űáéúőóüío?._:"
-    }
-  ],
   "fileSize": 39424,
   "keywords": [
     "Berkley",
     "USA",
-    "űáéúőóüö ŰÁÉÚŐÓÜÖ",
     "special_chars űáéúőóüío?._:",
-    "squirrel"
+    "squirrel",
+    "űáéúőóüö ŰÁÉÚŐÓÜÖ"
   ],
   "positionData": {
     "GPSData": {

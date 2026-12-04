@@ -5,7 +5,6 @@ import {SQLConnection} from '../../../../../src/backend/model/database/SQLConnec
 import {ProjectedCacheManager} from '../../../../../src/backend/model/database/ProjectedCacheManager';
 import {DirectoryEntity} from '../../../../../src/backend/model/database/enitites/DirectoryEntity';
 import {ProjectedDirectoryCacheEntity} from '../../../../../src/backend/model/database/enitites/ProjectedDirectoryCacheEntity';
-import {ProjectedPersonCacheEntity} from '../../../../../src/backend/model/database/enitites/person/ProjectedPersonCacheEntity';
 import {ProjectedAlbumCacheEntity} from '../../../../../src/backend/model/database/enitites/album/ProjectedAlbumCacheEntity';
 import {UserEntity} from '../../../../../src/backend/model/database/enitites/UserEntity';
 import {UserRoles} from '../../../../../src/common/entities/UserDTO';
@@ -13,7 +12,7 @@ import {SessionManager} from '../../../../../src/backend/model/database/SessionM
 import {DiskManager} from '../../../../../src/backend/model/fileaccess/DiskManager';
 import {TestHelper} from '../../../../TestHelper';
 import {DirectoryBaseDTO, ParentDirectoryDTO, SubDirectoryDTO} from '../../../../../src/common/entities/DirectoryDTO';
-import {FaceRegion, PhotoDTO} from '../../../../../src/common/entities/PhotoDTO';
+import {PhotoDTO} from '../../../../../src/common/entities/PhotoDTO';
 import {VideoDTO} from '../../../../../src/common/entities/VideoDTO';
 import {Config} from '../../../../../src/common/config/private/Config';
 import {ClientSortingConfig} from '../../../../../src/common/config/public/ClientConfig';
@@ -142,7 +141,6 @@ describe('ProjectedCacheManager', (sqlHelper: DBTestHelper) => {
       const pFaceLessTmp = TestHelper.getPhotoEntry3(subDir);
       pFaceLessTmp.metadata.rating = 0;
       pFaceLessTmp.metadata.creationDate = 400000;
-      delete (pFaceLessTmp as any).metadata.faces;
       p4 = TestHelper.getPhotoEntry4(subDir2);
       p4.metadata.rating = 5;
       p4.metadata.creationDate = 100;
@@ -326,20 +324,12 @@ describe('ProjectedCacheManager', (sqlHelper: DBTestHelper) => {
       p1.metadata.creationDate = day1.getTime();
       p1.metadata.creationDateOffset = '+00:00';
       p1.metadata.keywords = ['day-test'];
-      p1.metadata.faces = [{
-        name: 'Alice',
-        box: {top: 0, left: 0, width: 10, height: 10}
-      } as FaceRegion];
 
       const p2 = TestHelper.getPhotoEntry(sub);
       p2.name = 'day2.jpg';
       p2.metadata.creationDate = day2.getTime();
       p2.metadata.creationDateOffset = '+00:00';
       p2.metadata.keywords = ['day-test'];
-      p2.metadata.faces = [{
-        name: 'Bob',
-        box: {top: 0, left: 0, width: 10, height: 10}
-      } as FaceRegion];
 
       await DBTestHelper.persistTestDir(root);
     };
@@ -350,7 +340,7 @@ describe('ProjectedCacheManager', (sqlHelper: DBTestHelper) => {
 
     after(sqlHelper.clearDB);
 
-    it('refreshes folder, person, and album caches across days for relative-date projections and cleans up old keys', async () => {
+    it('refreshes folder and album caches across days for relative-date projections and cleans up old keys', async () => {
       const day1 = new Date(2026, 5, 10, 12, 0, 0);
       const day2 = new Date(2026, 5, 11, 12, 0, 0);
       mock.timers.enable({apis: ['Date'], now: day1});
@@ -378,7 +368,7 @@ describe('ProjectedCacheManager', (sqlHelper: DBTestHelper) => {
       } as DatePatternSearch;
       const savedUser = await conn.getRepository(UserEntity).save(user);
 
-      // Day 1: caches are populated with day1.jpg and Alice
+      // Day 1: caches are populated with day1.jpg
       const session1 = await om.SessionManager.buildContext(Utils.clone(savedUser));
       const day1Key = session1.user.projectionKey;
       const root1 = await om.GalleryManager.listDirectory(session1, '.', undefined, undefined, {allowIndexing: false});
@@ -386,35 +376,24 @@ describe('ProjectedCacheManager', (sqlHelper: DBTestHelper) => {
       expect(root1!.directories![0].cache!.mediaCount).to.equal(1);
       expect(root1!.directories![0].cache!.cover!.name).to.equal('day1.jpg');
 
-      const persons1 = await om.PersonManager.getAll(session1);
-      expect(persons1.map(p => p.name)).to.deep.equal(['Alice']);
-      expect(persons1[0].cache.count).to.equal(1);
-      expect(persons1[0].cache.sampleRegion!.media.name).to.equal('day1.jpg');
-
       const albums1 = await om.AlbumManager.getAll(session1);
       expect(albums1).to.have.lengthOf(1);
       expect(albums1[0].cache.itemCount).to.equal(1);
       expect(albums1[0].cache.cover.name).to.equal('day1.jpg');
 
-      // Day 2: key rotates, Day 1 cache rows are cleaned up, and caches reflect day2.jpg and Bob
+      // Day 2: key rotates, Day 1 cache rows are cleaned up, and caches reflect day2.jpg
       mock.timers.setTime(day2.getTime());
 
       const session2 = await om.SessionManager.buildContext(Utils.clone(savedUser));
       expect(session2.user.projectionKey).to.not.equal(day1Key);
 
       expect(await conn.getRepository(ProjectedDirectoryCacheEntity).count({where: {projectionKey: day1Key}})).to.equal(0);
-      expect(await conn.getRepository(ProjectedPersonCacheEntity).count({where: {projectionKey: day1Key}})).to.equal(0);
       expect(await conn.getRepository(ProjectedAlbumCacheEntity).count({where: {projectionKey: day1Key}})).to.equal(0);
 
       const root2 = await om.GalleryManager.listDirectory(session2, '.', undefined, undefined, {allowIndexing: false});
       expect(root2!.cache!.recursiveMediaCount).to.equal(1);
       expect(root2!.directories![0].cache!.mediaCount).to.equal(1);
       expect(root2!.directories![0].cache!.cover!.name).to.equal('day2.jpg');
-
-      const persons2 = await om.PersonManager.getAll(session2);
-      expect(persons2.map(p => p.name)).to.deep.equal(['Bob']);
-      expect(persons2[0].cache.count).to.equal(1);
-      expect(persons2[0].cache.sampleRegion!.media.name).to.equal('day2.jpg');
 
       const albums2 = await om.AlbumManager.getAll(session2);
       expect(albums2).to.have.lengthOf(1);

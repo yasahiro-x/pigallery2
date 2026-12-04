@@ -351,15 +351,13 @@ describe('GalleryPhotoComponent - search links', () => {
       .map((a: HTMLAnchorElement) => a.getAttribute('href')!);
   };
 
-  it('should link the place, the persons and the keywords to their search', () => {
+  it('should link the place and the keywords to their search', () => {
     const hrefs = showInfo({
       positionData: {city: 'Székesfehérvár', country: 'Magyarország'},
-      faces: [{name: 'Árvíztűrő Péter'}, {name: 'Árvíztűrő Péter'}],
       keywords: ['Balaton nyár', 'tükörfúrógép (2)']
     } as any);
     expect(hrefs).toEqual([
       searchHref('Székesfehérvár', SearchQueryTypes.position),
-      searchHref('Árvíztűrő Péter', SearchQueryTypes.person),
       searchHref('Balaton nyár', SearchQueryTypes.keyword),
       searchHref('tükörfúrógép (2)', SearchQueryTypes.keyword),
     ]);

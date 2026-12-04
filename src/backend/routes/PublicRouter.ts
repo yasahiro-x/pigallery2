@@ -328,7 +328,6 @@ export class PublicRouter {
         '/admin',
         '/about',
         '/duplicates',
-        '/faces',
         '/albums',
         '/search{*rest}',
       ],

@@ -9,7 +9,6 @@ import {SearchManager} from './database/SearchManager';
 import {VersionManager} from './database/VersionManager';
 import {CoverManager} from './database/CoverManager';
 import {AlbumManager} from './database/AlbumManager';
-import {PersonManager} from './database/PersonManager';
 import {IObjectManager} from './database/IObjectManager';
 import {ExtensionManager} from './extension/ExtensionManager';
 import {ProjectedCacheManager} from './database/ProjectedCacheManager';
@@ -28,7 +27,6 @@ export class ObjectManagers {
   private userManager!: UserManager;
   private searchManager!: SearchManager;
   private indexingManager!: IndexingManager;
-  private personManager!: PersonManager;
   private coverManager!: CoverManager;
   private versionManager!: VersionManager;
   private jobManager!: JobManager;
@@ -125,7 +123,6 @@ export class ObjectManagers {
     this.AlbumManager = new AlbumManager();
     this.GalleryManager = new GalleryManager();
     this.IndexingManager = new IndexingManager();
-    this.PersonManager = new PersonManager();
     this.CoverManager = new CoverManager();
     this.SearchManager = new SearchManager();
     this.UserManager = new UserManager();
@@ -186,17 +183,6 @@ export class ObjectManagers {
     this.managers.push(this.albumManager);
   }
 
-  get PersonManager(): PersonManager {
-    return this.personManager;
-  }
-
-  set PersonManager(value: PersonManager) {
-    if (this.personManager) {
-      this.managers.splice(this.managers.indexOf(this.personManager), 1);
-    }
-    this.personManager = value;
-    this.managers.push(this.personManager);
-  }
 
   get CoverManager(): CoverManager {
     return this.coverManager;

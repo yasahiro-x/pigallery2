@@ -7,7 +7,7 @@ import * as fs from 'node:fs';
 import {errorMessage} from '../../../common/entities/Error';
 import * as path from 'node:path';
 import {FFmpeg} from '../FFmpeg';
-import {ClientAlbumConfig, ClientFacesConfig, ClientPhotoConfig, ClientRandomPhotoConfig, ClientSearchConfig, NavBarConfig, NavigationLinkConfig} from '../../../common/config/public/ClientConfig';
+import {ClientAlbumConfig, ClientPhotoConfig, ClientRandomPhotoConfig, ClientSearchConfig, NavBarConfig, NavigationLinkConfig} from '../../../common/config/public/ClientConfig';
 import {ServerAlbumCoverConfig, ServerDataBaseConfig, ServerJobConfig, ServerPhotoConfig, ServerVideoConfig} from '../../../common/config/private/PrivateConfig';
 import {SearchQueryTypes, TextSearch,} from '../../../common/entities/SearchQueryDTO';
 import {SearchQueryUtils} from '../../../common/SearchQueryUtils';
@@ -173,11 +173,6 @@ export class ConfigDiagnostics {
   ): void {
     Logger.debug(LOG_TAG, 'Testing thumbnail config');
 
-
-    if (photoConfig.personFaceMargin < 0 || photoConfig.personFaceMargin > 1) {
-      throw new Error('personFaceMargin should be between 0 and 1');
-    }
-
     if (isNaN(photoConfig.iconSize) || photoConfig.iconSize <= 0) {
       throw new Error(
         'IconSize has to be >= 0 integer, got: ' + photoConfig.iconSize
@@ -202,18 +197,6 @@ export class ConfigDiagnostics {
   ): void {
     Logger.debug(LOG_TAG, 'Testing tasks config');
     return;
-  }
-
-  static testFacesConfig(
-    faces: ClientFacesConfig,
-    config: PrivateConfigClass
-  ): void {
-    Logger.debug(LOG_TAG, 'Testing faces config');
-    if (faces.enabled === true) {
-      if (config.Search.enabled === false) {
-        throw new Error('Faces support needs enabled search');
-      }
-    }
   }
 
   static testSearchConfig(
@@ -352,7 +335,6 @@ export class ConfigDiagnostics {
     ConfigDiagnostics.testSearchConfig(config.Search, config);
     ConfigDiagnostics.testAlbumCoverConfig(config.AlbumCover);
     ConfigDiagnostics.testNavBarConfig(config.Gallery.NavBar);
-    ConfigDiagnostics.testFacesConfig(config.Faces, config);
     ConfigDiagnostics.testTasksConfig(config.Jobs, config);
     ConfigDiagnostics.testUsersConfig(config);
     ConfigDiagnostics.testRandomPhotoConfig(config.RandomPhoto, config);
@@ -499,21 +481,6 @@ export class ConfigDiagnostics {
     }
 
     try {
-      ConfigDiagnostics.testFacesConfig(Config.Faces, Config);
-    } catch (ex) {
-      const err = String(ex);
-      const errorText = 'Faces are not supported with these settings. Disabling temporally. ' + ConfigDiagnostics.adjustConfigWarn;
-      NotificationManager.warning(errorText,
-        err
-      );
-      Logger.warn(
-        LOG_TAG, errorText,
-        err
-      );
-      Config.Faces.enabled = false;
-    }
-
-    try {
       ConfigDiagnostics.testTasksConfig(Config.Jobs, Config);
     } catch (ex) {
       const err = String(ex);
@@ -525,7 +492,6 @@ export class ConfigDiagnostics {
         LOG_TAG, errorText,
         err
       );
-      Config.Faces.enabled = false;
     }
 
     try {

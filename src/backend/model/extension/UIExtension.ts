@@ -17,7 +17,7 @@ import {ExpressRouterWrapper} from './ExpressRouterWrapper';
 const PLACEMENTS: UIActionPlacement[] = ['mediaTile'];
 const AFTER: UIActionAfter[] = ['none', 'reloadContent', 'reloadSite'];
 const COMPARATORS: MetadataFilterComparator[] = ['>=', '<=', '==', 'contains', '!contains'];
-const FORM_FIELDS: IClientMediaFields[] = ['title', 'caption', 'cameraData', 'positionData', 'faces', 'keywords', 'size',
+const FORM_FIELDS: IClientMediaFields[] = ['title', 'caption', 'cameraData', 'positionData', 'keywords', 'size',
   'creationDate', 'creationDateOffset', 'bitRate', 'duration', 'fileSize', 'fps'];
 const FIELD_TYPES: UIFormField['type'][] = ['string', 'number', 'boolean'];
 const ID = /^[A-Za-z0-9_-]+$/;

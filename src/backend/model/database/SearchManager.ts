@@ -6,7 +6,6 @@ import {SQLConnection} from './SQLConnection';
 import {PhotoEntity} from './enitites/PhotoEntity';
 import {DirectoryEntity} from './enitites/DirectoryEntity';
 import {MediaEntity} from './enitites/MediaEntity';
-import {PersonEntry} from './enitites/person/PersonEntry';
 import {Brackets, ObjectLiteral, SelectQueryBuilder, WhereExpressionBuilder} from 'typeorm';
 import {Config} from '../../../common/config/private/Config';
 import {
@@ -61,7 +60,7 @@ export class SearchManager {
       if (!sqlFoldsText()) {
         return `${wrap(field)} ${op} :${param}${esc}`;
       }
-      // most captions, keywords and persons are empty: those rows need no call of the JS function (idea from #1218).
+      // most captions and keywords are empty: those rows need no call of the JS function (idea from #1218).
       // FALSE instead of NULL makes no difference, as the conditions are never negated with NOT (...)
       // The raw column is checked and folded, so the wrap runs once and only for rows that have a text.
       return `(${field} IS NOT NULL AND ${wrap(`fold(${field})`)} ${op} :${param}${esc})`;
@@ -109,9 +108,6 @@ export class SearchManager {
           query.addOrderBy('directory.name', sort.ascending ? 'ASC' : 'DESC');
           query.addOrderBy('media.name', sort.ascending ? 'ASC' : 'DESC');
           break;
-        case SortByTypes.PersonCount:
-          query.addOrderBy('media.metadata.personsLength', sort.ascending ? 'ASC' : 'DESC');
-          break;
         case SortByTypes.FileSize:
           query.addOrderBy('media.metadata.fileSize', sort.ascending ? 'ASC' : 'DESC');
           break;
@@ -152,7 +148,6 @@ export class SearchManager {
 
     const photoRepository = connection.getRepository(PhotoEntity);
     const mediaRepository = connection.getRepository(MediaEntity);
-    const personRepository = connection.getRepository(PersonEntry);
     const directoryRepository = connection.getRepository(DirectoryEntity);
 
     const partialResult: AutoCompleteItem[][] = [];
@@ -191,34 +186,6 @@ export class SearchManager {
           );
         });
       partialResult.push(acList);
-    }
-
-    if (
-      type === SearchQueryTypes.any_text ||
-      type === SearchQueryTypes.person
-    ) {
-      // make sure all persons have up-to-date cache
-      await ObjectManagers.getInstance().PersonManager.getAll(session);
-      partialResult.push(
-        this.encapsulateAutoComplete(
-          (
-            await personRepository
-              .createQueryBuilder('person')
-              .select('DISTINCT(person.name), cache.count')
-              .leftJoin('person.cache', 'cache', 'cache.projectionKey = :pk', {pk: session.user.projectionKey})
-              .where(SearchManager.like('person.name', 'value'), {
-                value: SearchManager.likeValue('%' + value + '%'),
-              })
-              .andWhere('cache.count > 0 AND cache.valid = 1')
-              .limit(
-                Config.Search.AutoComplete.ItemsPerCategory.person
-              )
-              .orderBy('cache.count', 'DESC')
-              .getRawMany<{ name: string }>()
-          ).map((r) => r.name),
-          SearchQueryTypes.person
-        )
-      );
     }
 
     if (
@@ -577,7 +544,6 @@ export class SearchManager {
 
       case SearchQueryTypes.rating:
       case SearchQueryTypes.date:
-      case SearchQueryTypes.person_count:
       case SearchQueryTypes.resolution:
         if (directoryOnly) {
           throw new Error('not supported in directoryOnly mode');
@@ -601,10 +567,6 @@ export class SearchManager {
 
           case SearchQueryTypes.rating:
             field = 'media.metadata.rating';
-            break;
-
-          case SearchQueryTypes.person_count:
-            field = 'media.metadata.personsLength';
             break;
 
           case SearchQueryTypes.resolution:
@@ -1064,13 +1026,6 @@ export class SearchManager {
           })
         );
       };
-
-      if (
-        (query.type === SearchQueryTypes.any_text && !directoryOnly) ||
-        query.type === SearchQueryTypes.person
-      ) {
-        matchArrayField('media.metadata.persons');
-      }
 
       if (
         (query.type === SearchQueryTypes.any_text && !directoryOnly) ||

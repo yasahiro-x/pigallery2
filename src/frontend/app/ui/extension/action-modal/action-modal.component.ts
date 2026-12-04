@@ -1,7 +1,6 @@
 import {Component, computed, inject, linkedSignal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {IClientMediaFields, UIFormData, UIFormField} from '../../../../../common/entities/extension/IClientUIConfig';
-import {FaceRegion} from '../../../../../common/entities/PhotoDTO';
 import {ExtensionActionModalData, ExtensionActionService} from '../../../model/extension-action.service';
 
 type FieldValue = string | number | boolean;
@@ -10,7 +9,7 @@ type FormFields = NonNullable<UIFormData['fields']>;
 /** The metadata fields that are objects: one input per property. */
 type ObjectField = 'cameraData' | 'positionData' | 'size';
 /** The metadata fields that are lists: one input per item. */
-type ListField = 'keywords' | 'faces';
+type ListField = 'keywords';
 type ScalarField = Exclude<IClientMediaFields, ObjectField | ListField>;
 
 /** A property of an object field. `path` is dotted for nested ones (e.g. GPSData.latitude). */
@@ -26,10 +25,10 @@ export type MetadataFieldRow =
     kind: 'object', id: ObjectField, label: string,
     parts: { path: string, inputId: string, label: string, type: InputType, value: string | number }[]
   } |
-  { kind: 'list', id: ListField, label: string, editableList: boolean, items: { inputId: string, value: string }[] };
+  { kind: 'list', id: ListField, label: string, items: { inputId: string, value: string }[] };
 
 const OBJECT_FIELDS: ObjectField[] = ['cameraData', 'positionData', 'size'];
-const LIST_FIELDS: ListField[] = ['keywords', 'faces'];
+const LIST_FIELDS: ListField[] = ['keywords'];
 const NUMBER_FIELDS: ScalarField[] = ['creationDate', 'bitRate', 'duration', 'fileSize', 'fps'];
 
 /** The input's text as the field's type; null for an empty number. */
@@ -71,7 +70,6 @@ export class ActionModalComponent {
     caption: $localize`Caption`,
     cameraData: $localize`Camera Data`,
     positionData: $localize`Position Data`,
-    faces: $localize`Faces`,
     size: $localize`Size`,
     creationDate: $localize`Creation Date`,
     creationDateOffset: $localize`Creation Date Offset`,
@@ -140,11 +138,9 @@ export class ActionModalComponent {
         };
       }
       if (ActionModalComponent.isListField(id)) {
-        const values = id === 'faces' ? (fields.faces ?? []).map(f => f.name) : (fields.keywords ?? []);
         return {
-          // faces belong to a region of the photo: they can only be renamed, not added or removed
-          kind: 'list', id, label, editableList: id === 'keywords',
-          items: values.map((value, i) => ({inputId: 'action-field-' + id + '-' + i, value}))
+          kind: 'list', id, label,
+          items: (fields.keywords ?? []).map((value, i) => ({inputId: 'action-field-' + id + '-' + i, value}))
         };
       }
       return {
@@ -163,8 +159,6 @@ export class ActionModalComponent {
     })));
 
   readonly isFormValid = computed((): boolean =>
-    // a face can't lose its name: that would remove it
-    !(this.formData().fields?.faces ?? []).some(f => f.name.trim() === '') &&
     this.customFields().every(({field, value}) => {
       if (!field.required) {
         return true;
@@ -231,9 +225,7 @@ export class ActionModalComponent {
   }
 
   setListItem(id: ListField, index: number, value: string): void {
-    this.updateFields(f => id === 'faces' ?
-      {...f, faces: (f.faces ?? []).map((face, i) => i === index ? {...face, name: value} : face)} :
-      {...f, keywords: (f.keywords ?? []).map((k, i) => i === index ? value : k)});
+    this.updateFields(f => ({...f, [id]: (f.keywords ?? []).map((k, i) => i === index ? value : k)}));
   }
 
   addKeyword(): void {
@@ -257,7 +249,7 @@ export class ActionModalComponent {
     const data: UIFormData = {};
     if (form?.fields) {
       // a copy: editing must not change the media of the grid
-      const metadata = structuredClone(modal.media.metadata) as unknown as FormFields & { faces?: FaceRegion[] };
+      const metadata = structuredClone(modal.media.metadata) as unknown as FormFields;
       data.fields = Object.fromEntries(form.fields.map(f => [f,
         metadata[f] ?? (ActionModalComponent.isListField(f) ? [] : ActionModalComponent.isObjectField(f) ? {} : undefined)
       ]));

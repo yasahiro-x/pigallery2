@@ -1,10 +1,10 @@
 [
 {
-  "name": "Alvin",
+  "name": "Exiftool",
   "searchQuery": {
-    "type": 105,
-    "value": "Alvin",
-    "matchType": 2
+    "type": 103,
+    "value": "exiftool.jpg",
+    "matchType": 1
   }
 }
 ]

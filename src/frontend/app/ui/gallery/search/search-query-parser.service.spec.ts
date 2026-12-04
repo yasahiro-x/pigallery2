@@ -25,8 +25,8 @@ describe('SearchQueryParserService', () => {
       'any-text:(Árvíztűrő tükörfúrógép)',
       'keyword:café',
       'keyword:(crème brûlée)',
-      'person:"Zoë Smith"',
-      'person!:"Zoë Smith"',
+      'keyword:"Zoë Smith"',
+      'keyword!:"Zoë Smith"',
       'caption:(fête dinner)',
       'file-name:"IMG_ÅÄÖ.jpg"',
       'position:Orléans',
@@ -34,7 +34,7 @@ describe('SearchQueryParserService', () => {
       'directory~:"Vacation/Árvíztűrő tükörfúrógép/*"',
       'directory:(with special caracters(_.-.,-.,) 1234 56789 űáéú őóüö)',
       'Zoë and keyword:café',
-      'person:"Zoë Smith" or person:"José García"',
+      'keyword:"Zoë Smith" or keyword:"José García"',
       'Zoë and (Chloé or José)',
       '2-of:(Zoë Chloé José)',
       '日本 and Москва',
@@ -66,7 +66,7 @@ describe('SearchQueryParserService', () => {
   describe('query -> text -> query', () => {
     it.each<[string, SearchQueryDTO]>([
       ['any text', {type: SearchQueryTypes.any_text, value: 'Árvíztűrő tükörfúrógép'} as TextSearch],
-      ['exact person', {type: SearchQueryTypes.person, value: 'Zoë Smith', matchType: TextSearchQueryMatchTypes.exact_match} as TextSearch],
+      ['exact keyword', {type: SearchQueryTypes.keyword, value: 'Zoë Smith', matchType: TextSearchQueryMatchTypes.exact_match} as TextSearch],
       ['negated keyword', {type: SearchQueryTypes.keyword, value: 'crème brûlée', negate: true} as TextSearch],
       ['directory glob', {
         type: SearchQueryTypes.directory,
@@ -104,11 +104,11 @@ describe('SearchQueryParserService', () => {
   // the URL of a search (/search/<query>) carries the query in a shortened JSON
   describe('URL', () => {
     it('should keep a query with accents through the URL', () => {
-      const query = service.parse('person:"Zoë Smith" and directory~:"Vacation/Árvíztűrő tükörfúrógép/*"');
+      const query = service.parse('keyword:"Zoë Smith" and directory~:"Vacation/Árvíztűrő tükörfúrógép/*"');
       const url = '/search/' + encodeURIComponent(SearchQueryUtils.urlify(query));
       const back = SearchQueryUtils.parseURLifiedQuery(decodeURIComponent(url.substring('/search/'.length)));
       expect(back).toEqual(query);
-      expect(service.stringify(back)).toBe('person:"Zoë Smith" and directory~:"Vacation/Árvíztűrő tükörfúrógép/*"');
+      expect(service.stringify(back)).toBe('keyword:"Zoë Smith" and directory~:"Vacation/Árvíztűrő tükörfúrógép/*"');
     });
 
     it('should search a hand typed URL with accents as text', () => {
