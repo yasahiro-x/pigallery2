@@ -94,9 +94,16 @@ test.describe('Album journey', () => {
 
     await page.locator('app-gallery-search ng-icon[name="ionChevronDownOutline"]').click();
     await page.locator('modal-container').getByRole('button', {name: 'Save'}).click();
-    await page.locator('modal-container input#saveSearchName').fill(albumName);
+    // NgModel writes its first (empty) value asynchronously: a name typed right after the dialog opened can be overwritten,
+    // so type it again until the Save button takes it
+    const nameInput = page.locator('modal-container input#saveSearchName');
+    const saveButton = page.locator('modal-container').getByRole('button', {name: 'Save as album'});
+    await expect(async () => {
+      await nameInput.fill(albumName);
+      await expect(saveButton).toBeEnabled({timeout: 1000});
+    }).toPass();
     const saved = page.waitForResponse(res => new URL(res.url()).pathname === '/pgapi/albums/saved-searches');
-    await page.locator('modal-container').getByRole('button', {name: 'Save as album'}).click();
+    await saveButton.click();
     await expectApiOk(await saved, 'saving the album');
 
     const albums = page.waitForResponse(res => new URL(res.url()).pathname === '/pgapi/albums');

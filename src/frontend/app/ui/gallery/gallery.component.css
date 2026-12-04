@@ -22,8 +22,8 @@ app-frame {
 
 
 app-gallery-blog {
-  float: left;
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0; /* lets the one-line preview shrink to the row instead of widening the page */
   margin-right: 0.25em;
   margin-left: 2px;
 }
