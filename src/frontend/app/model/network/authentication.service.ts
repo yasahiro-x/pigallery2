@@ -29,7 +29,8 @@ export class AuthenticationService {
       if (typeof injectedUser !== 'undefined') {
         this.currentUser.set(injectedUser);
       }
-      this.getSessionUser().catch(console.error);
+      // the request goes through the error interceptor, which injects this service: send it once this constructor is done
+      queueMicrotask(() => this.getSessionUser().catch(console.error));
     } else {
       if (Config.Users.authenticationRequired === false) {
         this.currentUser.set({
