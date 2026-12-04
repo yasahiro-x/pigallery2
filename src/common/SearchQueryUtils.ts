@@ -39,7 +39,6 @@ export const SearchQueryUtils = {
       case SearchQueryTypes.rating:
       case SearchQueryTypes.resolution:
       case SearchQueryTypes.person_count:
-      case SearchQueryTypes.distance:
       case SearchQueryTypes.date_pattern:
       case SearchQueryTypes.any_text:
       case SearchQueryTypes.person:
@@ -380,8 +379,6 @@ export const SearchQueryUtils = {
     list: 'l',
     negate: 'n',
     matchType: 'mt',
-    distance: 'd',
-    from: 'f',
     value: 'v',
     min: 'm',
     max: 'x',
@@ -389,9 +386,6 @@ export const SearchQueryUtils = {
     daysLength: 'dl',
     frequency: 'fq',
     agoNumber: 'an',
-    GPSData: 'g',
-    latitude: 'lat',
-    longitude: 'lng',
   } as Record<string, string>,
   /**
    * Make the SearchQuery URL friendly and shorter

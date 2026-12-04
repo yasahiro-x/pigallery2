@@ -13,7 +13,6 @@ import {
   ANDSearchQuery,
   DatePatternFrequency,
   DatePatternSearch,
-  DistanceSearch,
   NegatableSearchQuery,
   OrientationSearch,
   ORSearchQuery,
@@ -224,8 +223,7 @@ export class SearchManager {
 
     if (
       type === SearchQueryTypes.any_text ||
-      type === SearchQueryTypes.position ||
-      type === SearchQueryTypes.distance
+      type === SearchQueryTypes.position
     ) {
       const acList: AutoCompleteItem[] = [];
       const q = photoRepository
@@ -272,9 +270,7 @@ export class SearchManager {
           acList.push(
             ...this.encapsulateAutoComplete(
               positions.filter((p): boolean => SearchManager.containsText(p, value)),
-              type === SearchQueryTypes.distance
-                ? type
-                : SearchQueryTypes.position
+              SearchQueryTypes.position
             )
           );
         });
@@ -544,7 +540,6 @@ export class SearchManager {
     let query: SearchQueryDTO = this.expandDirectoryGlobs(Utils.clone(queryIN));
     query = this.assignQueryIDs(query); // assign local ids before flattening SOME_OF queries
     query = this.flattenSameOfQueries(query);
-    query = await this.getGPSData(query);
     query = this.convertMatchTypeToGlob(query);
     return query;
   }
@@ -577,98 +572,6 @@ export class SearchManager {
               q.orWhere(this.buildWhereQuery(sq, directoryOnly, aliases));
             }
           );
-          return q;
-        });
-
-      case SearchQueryTypes.distance:
-        if (directoryOnly) {
-          throw new Error('not supported in directoryOnly mode');
-        }
-        /**
-         * This is a best effort calculation, not fully accurate in order to have higher performance.
-         * see: https://stackoverflow.com/a/50506609
-         */
-        const earth = 6378.137; // radius of the earth in kilometer
-        const latDelta = 1 / (((2 * Math.PI) / 360) * earth); // 1 km in degree
-        const lonDelta = 1 / (((2 * Math.PI) / 360) * earth); // 1 km in degree
-        const gps = (query as DistanceSearch).from.GPSData;
-        if (gps?.latitude == null || gps.longitude == null) {
-          throw new Error('Distance search query has no GPS coordinates');
-        }
-
-        // TODO: properly handle latitude / longitude boundaries
-        const trimRange = (value: number, min: number, max: number): number => {
-          return Math.min(Math.max(value, min), max);
-        };
-
-        const minLat = trimRange(
-          gps.latitude -
-          (query as DistanceSearch).distance * latDelta,
-          -90,
-          90
-        );
-        const maxLat = trimRange(
-          gps.latitude +
-          (query as DistanceSearch).distance * latDelta,
-          -90,
-          90
-        );
-        const minLon = trimRange(
-          gps.longitude -
-          ((query as DistanceSearch).distance * lonDelta) /
-          Math.cos(minLat * (Math.PI / 180)),
-          -180,
-          180
-        );
-        const maxLon = trimRange(
-          gps.longitude +
-          ((query as DistanceSearch).distance * lonDelta) /
-          Math.cos(maxLat * (Math.PI / 180)),
-          -180,
-          180
-        );
-
-        return new Brackets((q): unknown => {
-          const textParam: Record<string, number | string> = {};
-          textParam['maxLat' + queryId] = maxLat;
-          textParam['minLat' + queryId] = minLat;
-          textParam['maxLon' + queryId] = maxLon;
-          textParam['minLon' + queryId] = minLon;
-          if (!(query as DistanceSearch).negate) {
-            q.where(
-              `media.metadata.positionData.GPSData.latitude < :maxLat${queryId}`,
-              textParam
-            );
-            q.andWhere(
-              `media.metadata.positionData.GPSData.latitude > :minLat${queryId}`,
-              textParam
-            );
-            q.andWhere(
-              `media.metadata.positionData.GPSData.longitude < :maxLon${queryId}`,
-              textParam
-            );
-            q.andWhere(
-              `media.metadata.positionData.GPSData.longitude > :minLon${queryId}`,
-              textParam
-            );
-          } else {
-            q.where(
-              `media.metadata.positionData.GPSData.latitude > :maxLat${queryId}`,
-              textParam
-            );
-            q.orWhere(
-              `media.metadata.positionData.GPSData.latitude < :minLat${queryId}`,
-              textParam
-            );
-            q.orWhere(
-              `media.metadata.positionData.GPSData.longitude > :maxLon${queryId}`,
-              textParam
-            );
-            q.orWhere(
-              `media.metadata.positionData.GPSData.longitude < :minLon${queryId}`,
-              textParam
-            );
-          }
           return q;
         });
 
@@ -1414,22 +1317,6 @@ export class SearchManager {
     }
     // of none of the above, its not a directory search
     return null;
-  }
-
-  private async getGPSData(query: SearchQueryDTO): Promise<SearchQueryDTO> {
-    const list: unknown = (query as ANDSearchQuery | ORSearchQuery).list;
-    if (Array.isArray(list)) {
-      for (let i = 0; i < list.length; ++i) {
-        list[i] = await this.getGPSData(list[i] as SearchQueryDTO);
-      }
-    }
-    if (query.type === SearchQueryTypes.distance) {
-      const from = (query as DistanceSearch).from;
-      if (from.value) {
-        from.GPSData = await ObjectManagers.getInstance().LocationManager.getGPSData(from.value);
-      }
-    }
-    return query;
   }
 
   private encapsulateAutoComplete(

@@ -83,10 +83,6 @@
   flex: 0 0 auto;
 }
 
-.query-value > .distance {
-  flex: 0 1 9rem;
-}
-
 .query-range {
   display: flex;
   align-items: center;

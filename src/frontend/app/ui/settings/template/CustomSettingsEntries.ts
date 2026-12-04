@@ -4,9 +4,6 @@ import {
   ClientDirectorySortingConfig,
   ClientGroupingConfig,
   ClientSortingConfig,
-  MapLayers,
-  MapPathGroupConfig,
-  MapPathGroupThemeConfig,
   NavigationLinkConfig,
   SVGIconConfig,
   ThemeConfig
@@ -22,13 +19,10 @@ export class CustomSettingsEntries {
     {c: ClientGroupingConfig, name: 'ClientGroupingConfig'},
     {c: ClientDirectorySortingConfig, name: 'ClientDirectorySortingConfig'},
     {c: ClientDirectoryGroupingConfig, name: 'ClientDirectoryGroupingConfig'},
-    {c: MapLayers, name: 'MapLayers'},
     {c: JobScheduleConfig, name: 'JobScheduleConfig'},
     {c: UserConfig, name: 'UserConfig'},
     {c: DirectorySearchConfig, name: 'DirectorySearchConfig'},
     {c: NavigationLinkConfig, name: 'NavigationLinkConfig'},
-    {c: MapPathGroupThemeConfig, name: 'MapPathGroupThemeConfig'},
-    {c: MapPathGroupConfig, name: 'MapPathGroupConfig'},
     {c: ThemeConfig, name: 'ThemeConfig'},
     {c: SVGIconConfig, name: 'SVGIconConfig'},
   ];

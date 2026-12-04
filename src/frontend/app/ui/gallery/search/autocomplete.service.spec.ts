@@ -88,13 +88,6 @@ describe('AutoCompleteService', () => {
     expect(hints(await result.more!)).toEqual(['keyword:"Éclair"']);
   });
 
-  it('should keep the distance in the hint of a place', async () => {
-    serverItems = [{value: 'Orléans', type: SearchQueryTypes.position}];
-    const result = service.autoComplete({current: '5-km-from:Orlé', prev: ''});
-    expect(getJson).toHaveBeenCalledWith('/autocomplete/' + encodeURIComponent('Orlé'), {type: SearchQueryTypes.distance});
-    expect(hints(await result.more!)).toContain('5-km-from:"Orléans"');
-  });
-
   it('should answer from the cache without asking the server again', async () => {
     serverItems = [{value: 'Étienne', type: SearchQueryTypes.person}];
     await service.autoComplete({current: 'Ét', prev: ''}).more;

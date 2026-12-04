@@ -35,7 +35,7 @@ declare const it: any;
  *
  * The gallery has one visible photo and three kinds of hidden content:
  *  - secret.jpg: hidden by the user's media block list (its keyword); the only photo of the person 'Bambi'
- *  - 'private folder/': hidden by the user's directory block list, with a photo of 'Joe', a video and a gpx track
+ *  - 'private folder/': hidden by the user's directory block list, with a photo of 'Joe', a video and a markdown file
  * Every check first asks as an admin (no lists) and expects to see the hidden content, so a check can't pass by not
  * finding anything at all. Then it asks as the restricted user and expects to see none of it.
  * The same checks run for a limited guest whose allow list only has 'shared folder/': for the guest,
@@ -54,7 +54,7 @@ describe('Projection leak', (sqlHelper: DBTestHelper) => {
   const HIDDEN_KEYWORD = 'USA Road trip';
   const HIDDEN_ALBUM = 'album of Bambi';
   // what should never reach the restricted user
-  const HIDDEN_FILES = ['secret.jpg', 'Portrait.jpg', 'video.mp4', 'track.gpx'];
+  const HIDDEN_FILES = ['secret.jpg', 'Portrait.jpg', 'video.mp4', 'notes.md'];
   const HIDDEN = [...HIDDEN_FILES, HIDDEN_DIR, HIDDEN_KEYWORD, 'Bambi', 'Joe'];
 
   type TestUser = Omit<UserDTO, 'id'>;
@@ -97,9 +97,7 @@ describe('Projection leak', (sqlHelper: DBTestHelper) => {
     fs.copyFileSync(path.join(assets, 'edge_case_exif_data/before_epoch.jpg'), path.join(folder, 'secret.jpg'));
     fs.copyFileSync(path.join(assets, 'orientation/Portrait_1.jpg'), path.join(folder, HIDDEN_DIR, 'Portrait.jpg'));
     fs.copyFileSync(path.join(assets, 'video.mp4'), path.join(folder, HIDDEN_DIR, 'video.mp4'));
-    fs.writeFileSync(path.join(folder, HIDDEN_DIR, 'track.gpx'),
-      '<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="test"><trk><trkseg>' +
-      '<trkpt lat="37.7" lon="-122.4"></trkpt><trkpt lat="34.0" lon="-118.2"></trkpt></trkseg></trk></gpx>');
+    fs.writeFileSync(path.join(folder, HIDDEN_DIR, 'notes.md'), '# Private notes');
   };
 
   let server: Server;
@@ -184,7 +182,7 @@ describe('Projection leak', (sqlHelper: DBTestHelper) => {
     },
     {
       name: 'folder listing (blocked folder)',
-      leaks: async (u) => hiddenInResult(await get(u, '/gallery/content/' + hiddenDir), ['Portrait.jpg', 'video.mp4', 'track.gpx', 'Joe'])
+      leaks: async (u) => hiddenInResult(await get(u, '/gallery/content/' + hiddenDir), ['Portrait.jpg', 'video.mp4', 'notes.md', 'Joe'])
     },
     {
       name: 'search',
@@ -236,7 +234,7 @@ describe('Projection leak', (sqlHelper: DBTestHelper) => {
       'secret.jpg', 'secret.jpg/320', 'secret.jpg/icon',
       `${hiddenDir}/Portrait.jpg`, `${hiddenDir}/Portrait.jpg/320`, `${hiddenDir}/Portrait.jpg/icon`,
       `${hiddenDir}/video.mp4`, `${hiddenDir}/video.mp4/bestFit`, `${hiddenDir}/video.mp4/320`, `${hiddenDir}/video.mp4/icon`,
-      `${hiddenDir}/track.gpx`, `${hiddenDir}/track.gpx/bestFit`,
+      `${hiddenDir}/notes.md`,
     ].map(file => ({
       name: 'file ' + decodeURIComponent(file),
       leaks: async (u: TestUser) => servedFile(await get(u, '/gallery/content/' + file))

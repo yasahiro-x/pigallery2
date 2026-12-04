@@ -125,7 +125,6 @@ describe('RenderingMWs', () => {
           return 403;
         case ErrorCodes.DIRECTORY_NOT_FOUND:
         case ErrorCodes.PATH_ERROR: // e.g. a file that is not on the disk anymore
-        case ErrorCodes.LocationLookUp_ERROR: // also when the geocoding service fails
           return 404;
         // the errors of what the user sent
         case ErrorCodes.ALREADY_AUTHENTICATED:

@@ -65,25 +65,9 @@
         }
         <app-gallery-directories class="directories"
         [directories]="directoryContent()?.directories || []" />
-        @if (ShowMarkDown || ShowMap) {
-          <div class="blog-map-row">
-            @if (ShowMarkDown) {
-              <app-gallery-blog [style.width]="blogOpen ?  '100%' : 'calc(100% - 100px)'"
-              [(open)]="blogOpen" />
-            }
-            @if (ShowMap) {
-              <!-- Leaflet is not in the initial bundle: it loads when the browser is idle or the map is visible -->
-              @defer (on viewport; prefetch on idle) {
-                <app-gallery-map class="rounded"
-                  [class.rounded-start-0]="ShowMarkDown"
-                  [photos]="directoryContent()?.mediaGroups | photosOnly"
-                [gpxFiles]="directoryContent()?.metaFile | gpxFiles" />
-              } @placeholder {
-                <div class="gallery-map-placeholder"></div>
-              } @error {
-                <app-reload-after-upgrade />
-              }
-            }
+        @if (ShowMarkDown) {
+          <div class="blog-row">
+            <app-gallery-blog [(open)]="blogOpen" />
           </div>
         }
         <app-gallery-grid [mediaGroups]="directoryContent()?.mediaGroups ?? []" />

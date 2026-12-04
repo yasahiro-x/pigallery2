@@ -15,7 +15,6 @@ import {QueryParams} from '../../common/QueryParams';
 import {VideoProcessing} from '../model/fileaccess/fileprocessing/VideoProcessing';
 import {SearchQueryDTO, SearchQueryTypes, TextSearch, TextSearchQueryMatchTypes,} from '../../common/entities/SearchQueryDTO';
 import {SearchQueryUtils} from '../../common/SearchQueryUtils';
-import {LocationLookupException} from '../exceptions/LocationLookupException';
 import {SearchQueryTooLargeException} from '../exceptions/SearchQueryTooLargeException';
 import {ServerTime} from './ServerTimingMWs';
 import {SortByTypes} from '../../common/entities/SortingMethods';
@@ -408,15 +407,6 @@ export class GalleryMWs {
       req.resultPipe = ContentWrapperUtils.build(null, result);
       return next();
     } catch (err) {
-      if (err instanceof LocationLookupException) {
-        return next(
-          new ErrorDTO(
-            ErrorCodes.LocationLookUp_ERROR,
-            'Cannot find location: ' + err.location,
-            err
-          )
-        );
-      }
       if (err instanceof SearchQueryTooLargeException) {
         return next(new ErrorDTO(ErrorCodes.SEARCH_QUERY_TOO_LARGE, err.message, err.dbError));
       }

@@ -268,38 +268,14 @@
                   }
                 </div>
                 @if (gpsText(); as coordinates) {
-                  <div class="details-sub text-secondary row clickable">
-                    <div class="col-12" title="Click GPS coordinates to search for nearby media" i18n-title>
-                      @if (searchEnabled) {
-                        <a
-                          [routerLink]="['/search', distanceSearchQuery()]">
-                          {{ coordinates.latitude }},
-                          {{ coordinates.longitude }}
-                        </a>
-                      }
-                      @if (!searchEnabled) {
-                        <span>
-                          {{ coordinates.latitude }},
-                          {{ coordinates.longitude }}
-                        </span>
-                      }
+                  <div class="details-sub text-secondary row gps-coordinates">
+                    <div class="col-12">
+                      {{ coordinates.latitude }}, {{ coordinates.longitude }}
                     </div>
                   </div>
                 }
               </div>
             </div>
           }
-          <div class="mt-auto" style="height: 400px">
-            @if (mapEnabled && mapCenter(); as center) {
-              <div
-                id="map"
-                leaflet
-                [leafletOptions]="mapOptions"
-                [leafletCenter]="center"
-                [leafletZoom]="10"
-                [leafletLayers]="markerLayer()">
-              </div>
-            }
-          </div>
 
         </div>

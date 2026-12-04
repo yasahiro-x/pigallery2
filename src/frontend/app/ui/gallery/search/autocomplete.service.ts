@@ -24,7 +24,6 @@ export class AutoCompleteService {
           k !== defaultQueryKeywords.or &&
           k !== defaultQueryKeywords.and &&
           k !== defaultQueryKeywords.portrait &&
-          k !== defaultQueryKeywords.kmFrom &&
           k !== defaultQueryKeywords.NSomeOf &&
           k !== defaultQueryKeywords.rating &&
           k !== defaultQueryKeywords.resolution &&
@@ -158,7 +157,7 @@ export class AutoCompleteService {
       this.sortResults(
         fullText,
         ret
-          .map((i) => this.ACItemToRenderable(i, fullText))
+          .map((i) => this.ACItemToRenderable(i))
           .concat(items)
       );
 
@@ -194,13 +193,6 @@ export class AutoCompleteService {
     if (tokens.length !== 2) {
       return {type: null};
     }
-    if (
-      new RegExp('^\\d*-' + defaultQueryKeywords.kmFrom).test(
-        tokens[0]
-      )
-    ) {
-      return {type: SearchQueryTypes.distance};
-    }
     if (this.noACKeywordsMap[tokens[0]]) {
       return {type: this.noACKeywordsMap[tokens[0]], noAc: true};
     }
@@ -208,35 +200,22 @@ export class AutoCompleteService {
   }
 
   private ACItemToRenderable(
-    item: IAutoCompleteItem,
-    searchToken: string
+    item: IAutoCompleteItem
   ): RenderableAutoCompleteItem {
     if (!item.type) {
       return {value: item.value, queryHint: item.value};
     }
     if (
-      (TextSearchQueryTypes.includes(item.type) ||
-        item.type === SearchQueryTypes.distance) &&
+      TextSearchQueryTypes.includes(item.type) &&
       item.type !== SearchQueryTypes.any_text
     ) {
-      let queryHint =
+      const queryHint =
         defaultQueryKeywords[
           SearchQueryTypes[item.type] as keyof typeof defaultQueryKeywords
           ] +
         ':"' +
         item.value +
         '"';
-
-      // if its a distance search, change hint text
-      const tokens = searchToken.split(':');
-      if (
-        tokens.length === 2 &&
-        new RegExp(
-          '^\\d*-' + defaultQueryKeywords.kmFrom
-        ).test(tokens[0])
-      ) {
-        queryHint = tokens[0] + ':"' + item.value + '"';
-      }
 
       return {
         value: item.value,
@@ -330,15 +309,6 @@ export class AutoCompleteService {
     this.keywords
       .filter((key) => key.startsWith(text.current.toLowerCase()))
       .map(v => generateMatch(v)).forEach(addItem);
-
-    // make KmFrom sensitive to all positive distances
-    const starterNum = parseInt(text.current);
-    if (starterNum > 0) {
-      const key = starterNum + '-' + defaultQueryKeywords.kmFrom + ':';
-      if (key.startsWith(text.current.toLowerCase())) {
-        addItem(generateMatch(key));
-      }
-    }
 
 
     const addRangeAutoComp = (kw: string, minRange: number, maxRange: number) => {

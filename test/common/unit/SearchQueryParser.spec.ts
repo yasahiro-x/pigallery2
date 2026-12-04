@@ -4,7 +4,6 @@ import {
   DatePatternFrequency,
   DatePatternSearch,
   DateSearch,
-  DistanceSearch,
   OrientationSearch,
   ORSearchQuery,
   PersonCountSearch,
@@ -326,111 +325,6 @@ describe('SearchQueryParser', () => {
       // the query builder takes Mpx with decimals
       check({type: SearchQueryTypes.resolution, min: 0.5} as ResolutionSearch);
       check({type: SearchQueryTypes.resolution, min: 1.5, max: 2.25} as ResolutionSearch);
-    });
-    it('Distance search', () => {
-      // Test location-based distance search
-      check({type: SearchQueryTypes.distance, distance: 10, from: {value: 'New York'}} as DistanceSearch);
-      check({type: SearchQueryTypes.distance, distance: 10, from: {value: 'New York'}, negate: true} as DistanceSearch);
-      // the query builder takes the distance in 0.1 km steps
-      check({type: SearchQueryTypes.distance, distance: 0.5, from: {value: 'New York'}} as DistanceSearch);
-      check({type: SearchQueryTypes.distance, distance: 1.5, from: {value: 'Budapest'}, negate: true} as DistanceSearch);
-
-      // Test coordinate-based distance search
-      check({
-        type: SearchQueryTypes.distance,
-        distance: 5,
-        from: {
-          GPSData: {
-            latitude: 40.712776,
-            longitude: -74.005974
-          }
-        }
-      } as DistanceSearch);
-
-      // Test coordinate-based distance search with negation
-      check({
-        type: SearchQueryTypes.distance,
-        distance: 5,
-        from: {
-          GPSData: {
-            latitude: 40.712776,
-            longitude: -74.005974
-          }
-        },
-        negate: true
-      } as DistanceSearch);
-
-      // Test parsing specific coordinate formats
-      const parser = new SearchQueryParser(defaultQueryKeywords);
-
-      // Test basic coordinate format
-      expect(parser.parse('5-km-from:(40.712776, -74.005974)')).to.deep.equals({
-        type: SearchQueryTypes.distance,
-        distance: 5,
-        from: {
-          GPSData: {
-            latitude: 40.712776,
-            longitude: -74.005974
-          }
-        }
-      } as DistanceSearch);
-
-      // Test coordinate format with extra spaces
-      expect(parser.parse('5-km-from:(  40.712776  ,  -74.005974  )')).to.deep.equals({
-        type: SearchQueryTypes.distance,
-        distance: 5,
-        from: {
-          GPSData: {
-            latitude: 40.712776,
-            longitude: -74.005974
-          }
-        }
-      } as DistanceSearch);
-
-      // Test coordinates with different decimal places
-      expect(parser.parse('5-km-from:(40.7, -74.1)')).to.deep.equals({
-        type: SearchQueryTypes.distance,
-        distance: 5,
-        from: {
-          GPSData: {
-            latitude: 40.7,
-            longitude: -74.1
-          }
-        }
-      } as DistanceSearch);
-
-      // Test negated coordinate search
-      expect(parser.parse('5-km-from!:(40.712776, -74.005974)')).to.deep.equals({
-        type: SearchQueryTypes.distance,
-        distance: 5,
-        from: {
-          GPSData: {
-            latitude: 40.712776,
-            longitude: -74.005974
-          }
-        },
-        negate: true
-      } as DistanceSearch);
-
-      // Test stringification of coordinates
-      const query: DistanceSearch = {
-        type: SearchQueryTypes.distance,
-        distance: 5,
-        from: {
-          GPSData: {
-            latitude: 40.712776,
-            longitude: -74.005974
-          }
-        }
-      };
-      expect(parser.stringify(query)).to.equals('5-km-from:(40.712776, -74.005974)');
-
-      // Test stringification of negated coordinates
-      const negatedQuery: DistanceSearch = {
-        ...query,
-        negate: true
-      };
-      expect(parser.stringify(negatedQuery)).to.equals('5-km-from!:(40.712776, -74.005974)');
     });
     it('OrientationSearch search', () => {
       check({type: SearchQueryTypes.orientation, landscape: true} as OrientationSearch);

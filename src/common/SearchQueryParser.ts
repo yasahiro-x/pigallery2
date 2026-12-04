@@ -2,7 +2,6 @@ import {
   ANDSearchQuery,
   DatePatternFrequency,
   DatePatternSearch,
-  DistanceSearch,
   NegatableSearchQuery,
   OrientationSearch,
   ORSearchQuery,
@@ -30,7 +29,6 @@ export interface QueryKeywords {
   portrait: string;
   landscape: string;
   orientation: string;
-  kmFrom: string;
   resolution: string;
   rating: string;
   personCount: string;
@@ -59,7 +57,6 @@ export const defaultQueryKeywords: QueryKeywords = {
   personCount: 'person-count',
   resolution: 'resolution',
 
-  kmFrom: 'km-from',
   orientation: 'orientation',
   landscape: 'landscape',
   portrait: 'portrait',
@@ -414,52 +411,6 @@ export class SearchQueryParser {
     }
 
 
-    const kmFromMatch = new RegExp('^(\\d*(?:\\.\\d+)?)-' + this.keywords.kmFrom + '!?:').exec(str);
-    if (kmFromMatch) {
-      // the distance can have decimals (e.g. 0.5-km-from:...)
-      const distance = parseFloat(kmFromMatch[1]) || 0;
-      let from = str.slice(kmFromMatch[0].length);
-      if (
-        (from.charAt(0) === '(' && from.charAt(from.length - 1) === ')') ||
-        (from.charAt(0) === '"' && from.charAt(from.length - 1) === '"')
-      ) {
-        from = from.slice(1, from.length - 1);
-      }
-
-      // Check if the from part matches coordinate pattern (number, number)
-      const coordMatch = from.match(/^\s*(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)\s*$/);
-      if (coordMatch) {
-        // It's a coordinate pair
-        const latitude = parseFloat(coordMatch[1]);
-        const longitude = parseFloat(coordMatch[2]);
-        return {
-          type: SearchQueryTypes.distance,
-          distance,
-          from: {
-            GPSData: {
-              latitude,
-              longitude
-            }
-          },
-          // only add negate if the value is true
-          ...(kmFromMatch[0].endsWith('!:') && {
-            negate: true,
-          }),
-        } as DistanceSearch;
-      }
-
-      // If not coordinates, treat as location text
-      return {
-        type: SearchQueryTypes.distance,
-        distance,
-        from: {value: from},
-        // only add negate if the value is true
-        ...(kmFromMatch[0].endsWith('!:') && {
-          negate: true,
-        }),
-      } as DistanceSearch;
-    }
-
     if (str.startsWith(this.keywords.orientation + ':')) {
       return {
         type: SearchQueryTypes.orientation,
@@ -574,7 +525,6 @@ export class SearchQueryParser {
       return '';
     }
     const negateSign = (query as NegatableSearchQuery).negate === true ? '!' : '';
-    const colon = negateSign + ':';
     const isGlob = TextSearchQueryTypes.includes(query.type) && (query as TextSearch).matchType === TextSearchQueryMatchTypes.globMatch;
     const op = negateSign + (isGlob ? '~:' : ':');
     switch (query.type) {
@@ -675,28 +625,6 @@ export class SearchQueryParser {
           negateSign +
           '<=' +
           maxStr);
-      }
-
-      case SearchQueryTypes.distance: {
-        const distanceQuery = query as DistanceSearch;
-        const value = distanceQuery.from.value;
-        const coords = distanceQuery.from.GPSData;
-
-        let locationStr = '';
-        if (value) {
-          // If we have location text, use that
-          locationStr = value;
-        } else if (coords && coords.latitude != null && coords.longitude != null) {
-          // If we only have coordinates, use them
-          locationStr = `${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)}`;
-        }
-
-        // Add brackets if the location string contains spaces
-        if (locationStr.indexOf(' ') !== -1) {
-          locationStr = `(${locationStr})`;
-        }
-
-        return `${distanceQuery.distance}-${this.keywords.kmFrom}${colon}${locationStr}`;
       }
 
       case SearchQueryTypes.orientation:

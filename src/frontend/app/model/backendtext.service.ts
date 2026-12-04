@@ -72,10 +72,6 @@ export class BackendtextService {
         return $localize`Cover filling`;
       case DefaultsJobs['Album Cover Reset']:
         return $localize`Cover reset`;
-      case DefaultsJobs['GPX Compression']:
-        return $localize`GPX compression`;
-      case DefaultsJobs['Delete Compressed GPX']:
-        return $localize`Delete Compressed GPX`;
       case DefaultsJobs['Top Pick Sending']:
         return $localize`Top Pick Sending`;
       default:
@@ -105,10 +101,6 @@ export class BackendtextService {
         return $localize`Updates the cover photo of all albums (both directories and saved searches) and faces.` + notNeeded;
       case DefaultsJobs['Album Cover Reset']:
         return $localize`Deletes the cover photo of all albums and faces`;
-      case DefaultsJobs['GPX Compression']:
-        return $localize`Compresses all gpx files` + notNeeded;
-      case DefaultsJobs['Delete Compressed GPX']:
-        return $localize`Deletes all compressed GPX files`;
       case DefaultsJobs['Top Pick Sending']:
         return $localize`Gets the top photos of the selected search queries and sends them over email. You need to set up the SMTP server connection to send e-mails.`;
       default:

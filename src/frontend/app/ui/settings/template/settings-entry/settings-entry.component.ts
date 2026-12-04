@@ -4,7 +4,7 @@ import { ControlValueAccessor, NG_VALIDATORS, NG_VALUE_ACCESSOR, type Validation
 import {Utils} from '../../../../../../common/Utils';
 import {propertyTypes} from 'typeconfig/common';
 import {SearchQueryParserService} from '../../../gallery/search/search-query-parser.service';
-import {MapLayers, MapPathGroupConfig, MapPathGroupThemeConfig, NavigationLinkConfig, PathThemeConfig, SVGIconConfig, ThemeConfig, ThemesConfig} from '../../../../../../common/config/public/ClientConfig';
+import {NavigationLinkConfig, SVGIconConfig, ThemeConfig, ThemesConfig} from '../../../../../../common/config/public/ClientConfig';
 import {ConfigStyle, SettingsService} from '../../settings.service';
 import {DirectorySearchConfig, JobScheduleConfig, UserConfig} from '../../../../../../common/config/private/PrivateConfig';
 import {enumToTranslatedArray} from '../../../EnumTranslations';
@@ -112,18 +112,6 @@ export class SettingsEntryComponent
 
   get IconValue(): Stateful<SVGIconConfig> {
     return this.st.value as Stateful<SVGIconConfig>;
-  }
-
-  get MapLayersValue(): MapLayers[] {
-    return this.st.value as MapLayers[];
-  }
-
-  get PathThemeGroupsValue(): (Stateful<MapPathGroupThemeConfig> & { theme: Stateful<PathThemeConfig> })[] {
-    return this.st.value as (Stateful<MapPathGroupThemeConfig> & { theme: Stateful<PathThemeConfig> })[];
-  }
-
-  get PathGroupsValue(): Stateful<MapPathGroupConfig>[] {
-    return this.st.value as Stateful<MapPathGroupConfig>[];
   }
 
   get NavigationLinksValue(): NavigationLinkConfig[] {
@@ -295,14 +283,8 @@ export class SettingsEntryComponent
     // cache type overrides
     this.type = this.st.tags?.uiType || this.st.type;
     this.arrayType = null;
-    if (this.st.arrayType === MapLayers) {
-      this.arrayType = 'MapLayers';
-    } else if (this.st.arrayType === NavigationLinkConfig) {
+    if (this.st.arrayType === NavigationLinkConfig) {
       this.arrayType = 'NavigationLinkConfig';
-    } else if (this.st.arrayType === MapPathGroupConfig) {
-      this.arrayType = 'MapPathGroupConfig';
-    } else if (this.st.arrayType === MapPathGroupThemeConfig) {
-      this.arrayType = 'MapPathGroupThemeConfig';
     } else if (this.st.arrayType === UserConfig) {
       this.arrayType = 'UserConfig';
     } else if (this.st.arrayType === ServerExtensionsEntryConfig) {
@@ -325,11 +307,8 @@ export class SettingsEntryComponent
         this.type !== 'boolean' &&
         this.type !== 'SearchQuery' &&
         !CustomSettingsEntries.iS(this.st) &&
-        this.arrayType !== 'MapLayers' &&
         this.arrayType !== 'NavigationLinkConfig' &&
-        this.arrayType !== 'MapPathGroupConfig' &&
         this.arrayType !== 'ServerExtensionsEntryConfig' &&
-        this.arrayType !== 'MapPathGroupThemeConfig' &&
         this.arrayType !== 'JobScheduleConfig-Array' &&
         this.arrayType !== 'UserConfig') {
       this.uiType = 'StringInput';
@@ -510,25 +489,6 @@ export class SettingsEntryComponent
   remove(i: number): void {
     (this.st.value as unknown[]).splice(i, 1);
     this.onChange(null);
-  }
-
-  /**
-   * MapLayer function
-   */
-  addNewLayer(): void {
-    const layers = this.st.value as MapLayers[];
-    layers.push({
-      name: 'Layer-' + layers.length,
-      url: '',
-    } as MapLayers);
-  }
-
-  removeLayer(layer: MapLayers): void {
-    const layers = this.st.value as MapLayers[];
-    layers.splice(
-        layers.indexOf(layer),
-        1
-    );
   }
 
 

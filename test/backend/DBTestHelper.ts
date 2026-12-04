@@ -211,7 +211,7 @@ export class DBTestHelper {
   /**
    * Gallery with nested directories, each photo name starts with the given prefix:
    * ./ (rootPhoto)
-   *  public/ (publicPhoto, publicTrack.gpx)
+   *  public/ (publicPhoto, publicTrack.md)
    *    sub/ (subPhoto)
    *  private/ (privatePhoto)
    *    deep/ (deepPhoto)
@@ -226,7 +226,7 @@ export class DBTestHelper {
     const other = TestHelper.getDirectoryEntry(root, 'other');
     TestHelper.getRandomizedPhotoEntry(root, 'rootPhoto');
     TestHelper.getRandomizedPhotoEntry(pub, 'publicPhoto');
-    TestHelper.getRandomizedGPXEntry(pub, 'publicTrack');
+    TestHelper.getRandomizedMetaFileEntry(pub, 'publicTrack');
     TestHelper.getRandomizedPhotoEntry(sub, 'subPhoto');
     TestHelper.getRandomizedPhotoEntry(priv, 'privatePhoto');
     TestHelper.getRandomizedPhotoEntry(deep, 'deepPhoto');

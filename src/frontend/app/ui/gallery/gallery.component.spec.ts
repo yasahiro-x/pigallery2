@@ -14,7 +14,6 @@ import {FilterService} from './filter/filter.service';
 import {GallerySortingService, GroupedDirectoryContent} from './navigator/sorting.service';
 import {PiTitleService} from '../../model/pi-title.service';
 import {Config} from '../../../../common/config/public/Config';
-import {LeafletMarkerClusterModule} from '@bluehalo/ngx-leaflet-markercluster';
 import {GalleryCacheService} from './cache.gallery.service';
 import {ContentWrapperWithError} from '../../../../common/entities/ContentWrapper';
 import {FullScreenService} from './fullscreen.service';
@@ -109,7 +108,7 @@ class MockUploaderService{
   uploadFiles = vi.fn();
 }
 
-// the map reads the dark mode; the real service needs window.matchMedia, which jsdom lacks
+// the real theme service needs window.matchMedia, which jsdom lacks
 class MockThemeService {
   readonly darkMode = signal(false);
 }
@@ -173,7 +172,6 @@ describe('GalleryComponent', () => {
             queryParams: of({})
           }
         },
-        LeafletMarkerClusterModule,
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
         provideRouter([])
@@ -198,7 +196,6 @@ describe('GalleryComponent', () => {
     expect(component.showSearchBar()).toBe(false);
     expect(component.showRandomPhotoBuilder()).toBe(false);
     expect(component.blogOpen).toBe(Config.Gallery.TopBlogStartsOpen);
-    expect(component.mapEnabled).toBe(Config.Map.enabled);
   });
 
   describe('ContentWrapper getter', () => {
@@ -548,31 +545,6 @@ describe('GalleryComponent', () => {
       });
 
       expect(component.ShowMarkDown).toBe(false);
-    });
-  });
-
-  describe('ShowMap getter', () => {
-    it('should return true when photos have GPS data and map is enabled', () => {
-      setSortedContent({
-        directories: [],
-        metaFile: [],
-        mediaGroups: [{name: '', media: [{metadata: {positionData: {GPSData: {latitude: 47.5, longitude: 19.04}}}} as PhotoDTO]}]
-      });
-      expect(component.ShowMap).toBe(true);
-    });
-
-    it('should return false when map is disabled', () => {
-      const originalMapEnabled = component.mapEnabled;
-      (component as any).mapEnabled = false;
-      setSortedContent({
-        directories: [],
-        metaFile: [],
-        mediaGroups: [{name: '', media: [{metadata: {positionData: {GPSData: {latitude: 47.5, longitude: 19.04}}}} as PhotoDTO]}]
-      });
-
-      expect(component.ShowMap).toBe(false);
-
-      (component as any).mapEnabled = originalMapEnabled;
     });
   });
 });

@@ -10,7 +10,7 @@ import {Logger} from '../../Logger';
 import {VideoProcessing} from './fileprocessing/VideoProcessing';
 import {PhotoProcessing} from './fileprocessing/PhotoProcessing';
 import {Utils} from '../../../common/Utils';
-import {GPXProcessing} from './fileprocessing/GPXProcessing';
+import {SupportedFormats} from '../../../common/SupportedFormats';
 import {MDFileDTO} from '../../../common/entities/MDFileDTO';
 import {MetadataLoader} from './MetadataLoader';
 import {NotificationManager} from '../NotifocationManager';
@@ -312,7 +312,7 @@ export class DiskManager {
             String(e)
           );
         }
-      } else if (GPXProcessing.isMetaFile(fullFilePath)) {
+      } else if (DiskManager.isMetaFile(fullFilePath)) {
 
         try {
           if (
@@ -366,12 +366,14 @@ export class DiskManager {
   }
 
 
+  private static isMetaFile(fullPath: string): boolean {
+    return SupportedFormats.WithDots.MetaFiles.indexOf(path.extname(fullPath).toLowerCase()) !== -1;
+  }
+
   private static isEnabledMetaFile(fullPath: string): boolean {
     const extension = path.extname(fullPath).toLowerCase();
 
     switch (extension) {
-      case '.gpx':
-        return Config.MetaFile.gpx;
       case '.md':
         return Config.MetaFile.markdown;
       case '.pg2conf':

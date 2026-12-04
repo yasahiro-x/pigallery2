@@ -167,10 +167,10 @@ export class TestHelper {
     return d;
   }
 
-  public static getGPXEntry(dir: DirectoryPathDTO): FileDTO {
+  public static getMetaFileEntry(dir: DirectoryPathDTO): FileDTO {
     const d: FileDTO = {
       id: null!,
-      name: 'saturdayRun.gpx',
+      name: 'saturdayRun.md',
       directory: dir
     };
     if ((dir as DirectoryBaseDTO).metaFile) {
@@ -344,10 +344,10 @@ export class TestHelper {
     return dir;
   }
 
-  public static getRandomizedGPXEntry(dir: DirectoryBaseDTO, forceStr: string | null = null): FileDTO {
+  public static getRandomizedMetaFileEntry(dir: DirectoryBaseDTO, forceStr: string | null = null): FileDTO {
     const d: FileDTO = {
       id: null!,
-      name: forceStr + '_' + Math.random().toString(36).substring(7) + '.gpx',
+      name: forceStr + '_' + Math.random().toString(36).substring(7) + '.md',
       directory: dir
     };
     dir.metaFile!.push(d);

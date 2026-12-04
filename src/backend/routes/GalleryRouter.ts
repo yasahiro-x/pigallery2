@@ -8,7 +8,6 @@ import {ThumbnailSourceType} from '../model/fileaccess/PhotoWorker';
 import {VersionMWs} from '../middlewares/VersionMWs';
 import {SupportedFormats} from '../../common/SupportedFormats';
 import {ServerTimingMWs} from '../middlewares/ServerTimingMWs';
-import {MetaFileMWs} from '../middlewares/MetaFileMWs';
 import {Config} from '../../common/config/private/Config';
 
 export class GalleryRouter {
@@ -21,7 +20,6 @@ export class GalleryRouter {
     this.addGetImage(app);
     this.addGetVideo(app);
     this.addGetMetaFile(app);
-    this.addGetBestFitMetaFile(app);
     this.addRandom(app);
     this.addDirectoryList(app);
     this.addDirectoryZip(app);
@@ -143,24 +141,6 @@ export class GalleryRouter {
       GalleryMWs.loadFile,
       ServerTimingMWs.addServerTiming,
       RenderingMWs.renderFile
-    );
-  }
-
-  protected static addGetBestFitMetaFile(app: Express): void {
-    app.get(
-      [
-        GalleryRouter.mediaRoute(SupportedFormats.MetaFiles, '/bestFit'),
-      ],
-      // common part
-      AuthenticationMWs.authenticate,
-      AuthenticationMWs.normalizePathParam('mediaPath'),
-      AuthenticationMWs.authoriseMetaFiles('mediaPath'),
-
-      // specific part
-      GalleryMWs.loadFile,
-      MetaFileMWs.compressGPX,
-      ServerTimingMWs.addServerTiming,
-      RenderingMWs.renderFileNoCache
     );
   }
 

@@ -1,6 +1,5 @@
 import {SQLConnection} from './database/SQLConnection';
 import {Logger} from '../Logger';
-import {LocationManager} from './database/LocationManager';
 import {JobManager} from './jobs/JobManager';
 import {DirectoryPathDTO} from '../../common/entities/DirectoryDTO';
 import {GalleryManager} from './database/GalleryManager';
@@ -33,7 +32,6 @@ export class ObjectManagers {
   private coverManager!: CoverManager;
   private versionManager!: VersionManager;
   private jobManager!: JobManager;
-  private locationManager!: LocationManager;
   private albumManager!: AlbumManager;
   private extensionManager!: ExtensionManager;
   private projectedCacheManager!: ProjectedCacheManager;
@@ -133,7 +131,6 @@ export class ObjectManagers {
     this.UserManager = new UserManager();
     this.VersionManager = new VersionManager();
     this.JobManager = new JobManager();
-    this.LocationManager = new LocationManager();
     this.ExtensionManager = new ExtensionManager();
     this.ProjectedCacheManager = new ProjectedCacheManager();
     this.SessionManager = new SessionManager();
@@ -175,18 +172,6 @@ export class ObjectManagers {
     }
     this.versionManager = value;
     this.managers.push(this.versionManager);
-  }
-
-  get LocationManager(): LocationManager {
-    return this.locationManager;
-  }
-
-  set LocationManager(value: LocationManager) {
-    if (this.locationManager) {
-      this.managers.splice(this.managers.indexOf(this.locationManager), 1);
-    }
-    this.locationManager = value;
-    this.managers.push(this.locationManager);
   }
 
   get AlbumManager(): AlbumManager {

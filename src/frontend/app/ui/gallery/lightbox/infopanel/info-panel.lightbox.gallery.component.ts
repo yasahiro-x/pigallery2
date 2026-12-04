@@ -5,21 +5,15 @@ import {MediaDTO, MediaDTOUtils,} from '../../../../../../common/entities/MediaD
 import {VideoDTO, VideoMetadata,} from '../../../../../../common/entities/VideoDTO';
 import {Utils} from '../../../../../../common/Utils';
 import {QueryService} from '../../../../model/query.service';
-import {MapService} from '../../map/map.service';
-import {MarkerFactory} from '../../map/MarkerFactory';
 import {
-  type DistanceSearch,
   type DateSearch,
   SearchQueryTypes
 } from '../../../../../../common/entities/SearchQueryDTO';
 import {AuthenticationService} from '../../../../model/network/authentication.service';
-import {LatLng, latLng, LatLngLiteral, MapOptions, marker, Marker, TileLayer, tileLayer} from 'leaflet';
-import {ThemeService} from '../../../../model/theme.service';
 import {ContentLoaderService} from '../../contentLoader.service';
 import { DatePipe } from '@angular/common';
 import {NgIconComponent} from '@ng-icons/core';
 import {RouterLink} from '@angular/router';
-import {LeafletModule} from '@bluehalo/ngx-leaflet';
 import {DurationPipe} from '../../../../pipes/DurationPipe';
 import {FileSizePipe} from '../../../../pipes/FileSizePipe';
 import {SearchQueryUtils} from '../../../../../../common/SearchQueryUtils';
@@ -31,7 +25,6 @@ import {SearchQueryUtils} from '../../../../../../common/SearchQueryUtils';
   imports: [
     NgIconComponent,
     RouterLink,
-    LeafletModule,
     DatePipe,
     DurationPipe,
     FileSizePipe
@@ -40,50 +33,16 @@ import {SearchQueryUtils} from '../../../../../../common/SearchQueryUtils';
 export class InfoPanelLightboxComponent {
   queryService = inject(QueryService);
   contentLoaderService = inject(ContentLoaderService);
-  mapService = inject(MapService);
   private authService = inject(AuthenticationService);
-  private themeService = inject(ThemeService);
 
   readonly media = input.required<MediaDTO>();
   readonly closed = output();
 
-  public readonly mapEnabled: boolean;
   public readonly searchEnabled: boolean;
   public readonly SearchQueryTypes: typeof SearchQueryTypes = SearchQueryTypes;
 
-  public baseLayer: TileLayer;
-  public readonly mapOptions: MapOptions;
-  // leafletOptions is only read when the map is created, so the view follows the media through leafletCenter (and leafletZoom for the first view)
-  public readonly mapCenter = computed((): LatLng | null => {
-    const gps = this.gps();
-    return gps ? latLng(gps.latitude, gps.longitude) : null;
-  });
-  public readonly markerLayer = computed((): Marker[] => {
-    const gps = this.gps();
-    if (!gps) {
-      return [];
-    }
-    return [
-      marker({
-        lat: gps.latitude,
-        lng: gps.longitude,
-      } as LatLngLiteral, {icon: MarkerFactory.defIcon}),
-    ];
-  });
-
   constructor() {
-    this.mapEnabled = Config.Map.enabled;
     this.searchEnabled = this.authService.canSearch();
-    if (this.themeService.darkMode()) {
-      this.baseLayer = tileLayer(this.mapService.DarkMapLayer.url, {
-        attribution: this.mapService.ShortAttributions,
-      });
-    } else {
-      this.baseLayer = tileLayer(this.mapService.MapLayer.url, {
-        attribution: this.mapService.ShortAttributions,
-      });
-    }
-    this.mapOptions = {layers: [this.baseLayer], zoomControl: false};
   }
 
   public readonly directoryPath = computed((): string => Utils.concatUrls(
@@ -220,23 +179,6 @@ export class InfoPanelLightboxComponent {
       latitude: gps.latitude.toFixed(6),
       longitude: gps.longitude.toFixed(6)
     };
-  });
-
-  public readonly distanceSearchQuery = computed((): string | null => {
-    const gps = this.gps();
-    if (!gps) {
-      return null;
-    }
-    return SearchQueryUtils.urlify({
-      type: SearchQueryTypes.distance,
-      from: {
-        GPSData: {
-          latitude: gps.latitude,
-          longitude: gps.longitude
-        }
-      },
-      distance: 1 // 1km radius
-    } as DistanceSearch);
   });
 
   public readonly dateSearchQuery = computed((): string => {

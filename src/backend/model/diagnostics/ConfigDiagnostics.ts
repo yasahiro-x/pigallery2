@@ -1,4 +1,4 @@
-import {MapProviders, NavigationLinkTypes, DatabaseType} from '../../../common/config/Enums';
+import {NavigationLinkTypes, DatabaseType} from '../../../common/config/Enums';
 import {PrivateConfigClass} from '../../../common/config/private/PrivateConfigClass';
 import {Logger} from '../../Logger';
 import {NotificationManager} from '../NotifocationManager';
@@ -7,7 +7,7 @@ import * as fs from 'node:fs';
 import {errorMessage} from '../../../common/entities/Error';
 import * as path from 'node:path';
 import {FFmpeg} from '../FFmpeg';
-import {ClientAlbumConfig, ClientFacesConfig, ClientMapConfig, ClientMetaFileConfig, ClientPhotoConfig, ClientRandomPhotoConfig, ClientSearchConfig, MapLayers, NavBarConfig, NavigationLinkConfig} from '../../../common/config/public/ClientConfig';
+import {ClientAlbumConfig, ClientFacesConfig, ClientPhotoConfig, ClientRandomPhotoConfig, ClientSearchConfig, NavBarConfig, NavigationLinkConfig} from '../../../common/config/public/ClientConfig';
 import {ServerAlbumCoverConfig, ServerDataBaseConfig, ServerJobConfig, ServerPhotoConfig, ServerVideoConfig} from '../../../common/config/private/PrivateConfig';
 import {SearchQueryTypes, TextSearch,} from '../../../common/entities/SearchQueryDTO';
 import {SearchQueryUtils} from '../../../common/SearchQueryUtils';
@@ -73,17 +73,6 @@ export class ConfigDiagnostics {
       }
     }
   }
-
-  static testMetaFileConfig(
-    metaFileConfig: ClientMetaFileConfig,
-    config: PrivateConfigClass
-  ): void {
-    Logger.debug(LOG_TAG, 'Testing meta file config');
-    if (metaFileConfig.gpx === true && config.Map.enabled === false) {
-      throw new Error('*.gpx meta files are not supported without MAP');
-    }
-  }
-
 
   static async testVideoConfig(videoConfig: ServerVideoConfig,
                                config: PrivateConfigClass): Promise<void> {
@@ -247,32 +236,6 @@ export class ConfigDiagnostics {
     //nothing to check
   }
 
-  static testMapConfig(map: ClientMapConfig): void {
-    Logger.debug(LOG_TAG, 'Testing map config');
-    if (map.enabled === false) {
-      return;
-    }
-    if (
-      map.mapProvider === MapProviders.Mapbox &&
-      (!map.mapboxAccessToken || map.mapboxAccessToken.length === 0)
-    ) {
-      throw new Error('Mapbox needs a valid api key.');
-    }
-    if (
-      map.mapProvider === MapProviders.Custom &&
-      (!map.customLayers || map.customLayers.length === 0)
-    ) {
-      throw new Error('Custom maps need at least one valid layer');
-    }
-    if (map.mapProvider === MapProviders.Custom) {
-      map.customLayers.forEach((l: MapLayers) => {
-        if (!l.url || l.url.length === 0) {
-          throw new Error('Custom maps url need to be a valid layer');
-        }
-      });
-    }
-  }
-
   static testUsersConfig(config: PrivateConfigClass): void {
     Logger.debug(LOG_TAG, 'Testing users config');
     SearchQueryUtils.validateDirectoryList(config.Users.allowDirectoryList, 'Directory allow list');
@@ -383,7 +346,6 @@ export class ConfigDiagnostics {
     ConfigDiagnostics.testSharp();
     await ConfigDiagnostics.testTempFolder(config.Media.tempFolder);
     await ConfigDiagnostics.testVideoConfig(config.Media.Video, config);
-    ConfigDiagnostics.testMetaFileConfig(config.MetaFile, config);
     ConfigDiagnostics.testAlbumsConfig(config.Album, config);
     await ConfigDiagnostics.testImageFolder(config.Media.folder);
     ConfigDiagnostics.testPhotoConfig(config.Media.Photo);
@@ -394,7 +356,6 @@ export class ConfigDiagnostics {
     ConfigDiagnostics.testTasksConfig(config.Jobs, config);
     ConfigDiagnostics.testUsersConfig(config);
     ConfigDiagnostics.testRandomPhotoConfig(config.RandomPhoto, config);
-    ConfigDiagnostics.testMapConfig(config.Map);
     ConfigDiagnostics.testJobsConfig(config.Jobs);
   }
 
@@ -455,24 +416,6 @@ export class ConfigDiagnostics {
         err
       );
       Config.Media.Video.enabled = false;
-    }
-
-    try {
-      ConfigDiagnostics.testMetaFileConfig(
-        Config.MetaFile,
-        Config
-      );
-    } catch (ex) {
-      const err = String(ex);
-      const errorText = 'Meta file support error, switching off gpx..' + ConfigDiagnostics.adjustConfigWarn;
-      NotificationManager.warning(errorText,
-        err
-      );
-      Logger.warn(
-        LOG_TAG, errorText,
-        err
-      );
-      Config.MetaFile.gpx = false;
     }
 
     try {
@@ -604,24 +547,6 @@ export class ConfigDiagnostics {
       );
       Config.RandomPhoto.enabled = false;
     }
-
-    try {
-      ConfigDiagnostics.testMapConfig(Config.Map);
-    } catch (ex) {
-      const err = String(ex);
-      const errorText = 'Maps is not supported with these settings. Using open street maps temporally. ' + ConfigDiagnostics.adjustConfigWarn;
-      NotificationManager.warning(
-        errorText,
-        err
-      );
-      Logger.warn(
-        LOG_TAG,
-        errorText,
-        err
-      );
-      Config.Map.mapProvider = MapProviders.OpenStreetMap;
-    }
-
 
     try {
       ConfigDiagnostics.testJobsConfig(

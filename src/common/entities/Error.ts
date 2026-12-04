@@ -26,7 +26,6 @@ export enum ErrorCodes {
   SETTINGS_ERROR = 60,
   TASK_ERROR = 61,
   JOB_ERROR = 62,
-  LocationLookUp_ERROR = 63,
   // the DB refused the search for its size, mostly a "some of" query with too many items
   SEARCH_QUERY_TOO_LARGE = 64,
 

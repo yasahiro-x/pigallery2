@@ -9,7 +9,7 @@ import {
   PeriodicJobTrigger,
   ScheduledJobTrigger,
 } from '../../entities/job/JobScheduleDTO';
-import {ClientConfig, ClientGPXCompressingConfig, ClientMediaConfig, ClientMetaFileConfig, ClientPhotoConfig, ClientServiceConfig, ClientSortingConfig, ClientUploadConfig, ClientUserConfig, ClientUserOIDCConfig, ClientVideoConfig, TAGS} from '../public/ClientConfig';
+import {ClientConfig, ClientMediaConfig, ClientPhotoConfig, ClientServiceConfig, ClientSortingConfig, ClientUploadConfig, ClientUserConfig, ClientUserOIDCConfig, ClientVideoConfig, TAGS} from '../public/ClientConfig';
 import {ConfigProperty, SubConfigClass} from 'typeconfig/common';
 import {DefaultsJobs} from '../../entities/job/JobDTO';
 import {DirectorySearch, SearchQueryDTO, SearchQueryTypes, TextSearch, TextSearchQueryMatchTypes,} from '../../entities/SearchQueryDTO';
@@ -622,77 +622,6 @@ export class ServerPhotoConfig extends ClientPhotoConfig {
   animateGif = true;
 }
 
-@SubConfigClass({softReadonly: true})
-export class ServerGPXCompressingConfig extends ClientGPXCompressingConfig {
-  @ConfigProperty({
-    type: 'boolean',
-    tags:
-      {
-        name: $localize`OnTheFly *.gpx compression`,
-        priority: ConfigPriority.advanced,
-        uiDisabled: (sc: ServerGPXCompressingConfig, c: ServerConfig) => !c.Map.enabled || !sc.enabled || !c.MetaFile.gpx
-      },
-    description: $localize`Enables on the fly *.gpx compression.`,
-  })
-  onTheFly: boolean = true;
-  @ConfigProperty({
-    type: 'unsignedInt',
-    tags:
-      {
-        name: $localize`Min distance`,
-        priority: ConfigPriority.underTheHood,
-        unit: 'm',
-        uiDisabled: (sc: ServerGPXCompressingConfig, c: ServerConfig) => !c.Map.enabled || !sc.enabled || !c.MetaFile.gpx
-      },
-    description: $localize`Filters out entry that are closer than this to each other in meters.`
-  })
-  minDistance: number = 5;
-  @ConfigProperty({
-    type: 'unsignedInt',
-    tags:
-      {
-        name: $localize`Max middle point deviance`,
-        priority: ConfigPriority.underTheHood,
-        unit: 'm',
-        uiDisabled: (sc: ServerGPXCompressingConfig, c: ServerConfig) => !c.Map.enabled || !sc.enabled || !c.MetaFile.gpx
-      },
-    description: $localize`Filters out entry that would fall on the line if we would just connect the previous and the next points. This setting sets the sensitivity for that (higher number, more points are filtered).`
-  })
-  maxMiddleDeviance: number = 5;
-  @ConfigProperty({
-    type: 'unsignedInt',
-    tags:
-      {
-        name: $localize`Min time delta`,
-        priority: ConfigPriority.underTheHood,
-        unit: 'ms',
-        uiDisabled: (sc: ServerGPXCompressingConfig, c: ServerConfig) => !c.Map.enabled || !sc.enabled || !c.MetaFile.gpx
-      },
-    description: $localize`Filters out entry that are closer than this in time in milliseconds.`
-  })
-  minTimeDistance: number = 5000;
-}
-
-@SubConfigClass({softReadonly: true})
-export class ServerMetaFileConfig extends ClientMetaFileConfig {
-  @ConfigProperty({
-    type: ServerGPXCompressingConfig,
-    tags:
-      {
-        name: $localize`GPX compression`,
-        priority: ConfigPriority.advanced,
-        uiJob: [{
-          job: DefaultsJobs[DefaultsJobs['GPX Compression']],
-          relevant: (c: ClientConfig) => c.MetaFile.GPXCompressing.enabled
-        }, {
-          job: DefaultsJobs[DefaultsJobs['Delete Compressed GPX']],
-          relevant: (c: ClientConfig) => c.MetaFile.GPXCompressing.enabled
-        }]
-      }
-  })
-  override GPXCompressing: ServerGPXCompressingConfig = new ServerGPXCompressingConfig();
-}
-
 
 @SubConfigClass({softReadonly: true})
 export class ServerIndexingConfig {
@@ -984,15 +913,9 @@ export class ServerJobConfig {
       {indexedOnly: true}
     ),
     new JobScheduleConfig(
-      DefaultsJobs[DefaultsJobs['GPX Compression']],
-      DefaultsJobs[DefaultsJobs['GPX Compression']],
+      DefaultsJobs[DefaultsJobs['Temp Folder Cleaning']],
+      DefaultsJobs[DefaultsJobs['Temp Folder Cleaning']],
       new AfterJobTriggerConfig(DefaultsJobs[DefaultsJobs['Video Converting']]),
-      {indexedOnly: true}
-    ),
-    new JobScheduleConfig(
-      DefaultsJobs[DefaultsJobs['Temp Folder Cleaning']],
-      DefaultsJobs[DefaultsJobs['Temp Folder Cleaning']],
-      new AfterJobTriggerConfig(DefaultsJobs[DefaultsJobs['GPX Compression']]),
       {indexedOnly: true}
     ),
   ];
@@ -1373,15 +1296,6 @@ export class ServerConfig extends ClientConfig {
     },
   })
   override Media: ServerMediaConfig = new ServerMediaConfig();
-
-  @ConfigProperty({
-    type: ServerMetaFileConfig,
-    tags: {
-      name: $localize`Meta file`,
-      uiIcon: 'ionDocumentOutline'
-    },
-  })
-  override MetaFile: ServerMetaFileConfig = new ServerMetaFileConfig();
 
   @ConfigProperty({
     type: ServerAlbumCoverConfig,

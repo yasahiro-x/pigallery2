@@ -1,5 +1,4 @@
 import {DatabaseType} from '../../../../../src/common/config/Enums';
-import {LocationManager} from '../../../../../src/backend/model/database/LocationManager';
 import {SearchManager} from '../../../../../src/backend/model/database/SearchManager';
 import {SearchResultDTO} from '../../../../../src/common/entities/SearchResultDTO';
 import {Utils} from '../../../../../src/common/Utils';
@@ -10,7 +9,6 @@ import {
   DirectorySearch,
   DatePatternSearch,
   DateSearch,
-  DistanceSearch,
   OrientationSearch,
   ORSearchQuery,
   PersonCountSearch,
@@ -26,7 +24,7 @@ import {
 import {DirectoryBaseDTO, ParentDirectoryDTO, SubDirectoryDTO} from '../../../../../src/common/entities/DirectoryDTO';
 import {TestHelper} from '../../../../TestHelper';
 import {ObjectManagers} from '../../../../../src/backend/model/ObjectManagers';
-import {GPSMetadata, PhotoDTO, PhotoMetadata} from '../../../../../src/common/entities/PhotoDTO';
+import {PhotoDTO, PhotoMetadata} from '../../../../../src/common/entities/PhotoDTO';
 import {VideoDTO} from '../../../../../src/common/entities/VideoDTO';
 import {AutoCompleteItem} from '../../../../../src/common/entities/AutoCompleteItem';
 import {Config} from '../../../../../src/common/config/private/Config';
@@ -74,7 +72,7 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
    * |- v
    * |- p
    * |- p2
-   * |- gpx
+   * |- metaFile1
    * |-> subDir
    *     |- pFaceLess
    * |-> subDir2
@@ -91,7 +89,7 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
   let p4: PhotoDTO;
 //  let p5: PhotoDTO;
   // let p6: PhotoDTO;
-  let gpx: FileDTO;
+  let metaFile1: FileDTO;
 
 
   const setUpTestGallery = async (): Promise<void> => {
@@ -109,7 +107,7 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
     v = TestHelper.getVideoEntry1(directory);
     v.metadata.creationDate = testNow - 60 * 60 * 24 * 7 * 1000;
     v.metadata.creationDateOffset = '+02:00';
-    gpx = TestHelper.getRandomizedGPXEntry(directory);
+    metaFile1 = TestHelper.getRandomizedMetaFileEntry(directory);
     p4 = TestHelper.getPhotoEntry4(subDir2);
     let d = new Date(testNow);
     //set creation date to one year and one day earlier
@@ -131,8 +129,8 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
     p.directory = dir;
     p2 = (dir.media.filter(m => m.name === p2.name)[0] as any);
     p2.directory = dir;
-    gpx = (dir.metaFile[0] as any);
-    gpx.directory = dir;
+    metaFile1 = (dir.metaFile[0] as any);
+    metaFile1.directory = dir;
     v = (dir.media.filter(m => m.name === v.name)[0] as any);
     v.directory = dir;
     p4 = (dir.directories[1].media![0] as any);
@@ -1114,94 +1112,6 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
 
     });
 
-    it('should search distance', async () => {
-      ObjectManagers.getInstance().LocationManager = new LocationManager();
-      const sm = new SearchManager();
-
-      ObjectManagers.getInstance().LocationManager.getGPSData = async (): Promise<GPSMetadata> => {
-        return {
-          longitude: 10,
-          latitude: 10
-        };
-      };
-
-      let query = {
-        from: {value: 'Tatooine'},
-        distance: 1,
-        type: SearchQueryTypes.distance
-      } as DistanceSearch;
-
-      expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query)))
-        .to.deep.equalInAnyOrder(removeDir({
-        searchQuery: query,
-        directories: [],
-        media: [p],
-        metaFile: [],
-        resultOverflow: false
-      } as SearchResultDTO));
-
-      query = ({
-        from: {GPSData: {latitude: 0, longitude: 0}},
-        distance: 112 * 10, // number of km per degree = ~111km
-        type: SearchQueryTypes.distance
-      } as DistanceSearch);
-
-      expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query)))
-        .to.deep.equalInAnyOrder(removeDir({
-        searchQuery: query,
-        directories: [],
-        media: [p, p2],
-        metaFile: [],
-        resultOverflow: false
-      } as SearchResultDTO));
-
-      query = ({
-        from: {GPSData: {latitude: 0, longitude: 0}},
-        distance: 112 * 10, // number of km per degree = ~111km
-        negate: true,
-        type: SearchQueryTypes.distance
-      } as DistanceSearch);
-
-      expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query)))
-        .to.deep.equalInAnyOrder(removeDir({
-        searchQuery: query,
-        directories: [],
-        media: [pFaceLess, p4],
-        metaFile: [],
-        resultOverflow: false
-      } as SearchResultDTO));
-      query = ({
-        from: {GPSData: {latitude: 10, longitude: 10}},
-        distance: 1,
-        type: SearchQueryTypes.distance
-      } as DistanceSearch);
-
-      expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query)))
-        .to.deep.equalInAnyOrder(removeDir({
-        searchQuery: query,
-        directories: [],
-        media: [p],
-        metaFile: [],
-        resultOverflow: false
-      } as SearchResultDTO));
-
-      query = ({
-        from: {GPSData: {latitude: 10, longitude: 10}},
-        distance: 112 * 5, // number of km per degree = ~111km
-        type: SearchQueryTypes.distance
-      } as DistanceSearch);
-
-      expect(Utils.clone(await sm.search(DBTestHelper.defaultSession, query)))
-        .to.deep.equalInAnyOrder(removeDir({
-        searchQuery: query,
-        directories: [],
-        media: [p, pFaceLess, p4],
-        metaFile: [],
-        resultOverflow: false
-      } as SearchResultDTO));
-
-    });
-
     /**
      * flattenSameOfQueries converts some-of queries to AND and OR queries
      * E.g.:
@@ -1383,7 +1293,7 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
         searchQuery: query,
         directories: [],
         media: [p, p2, v],
-        metaFile: [gpx],
+        metaFile: [metaFile1],
         resultOverflow: false
       } as SearchResultDTO));
     });

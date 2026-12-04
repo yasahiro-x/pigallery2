@@ -89,33 +89,6 @@ describe('SearchQueryDTOUtils.sortQuery', () => {
       eq(a1, a2);
     });
 
-    it('should canonicalize nested object keys (DistanceSearch.from and GPSData)', () => {
-      const q1: SearchQueryDTO = {
-        type: SearchQueryTypes.distance,
-        distance: 5,
-        from: {
-          GPSData: {longitude: 10.123456, latitude: 20.654321},
-          value: 'loc',
-        },
-      } as any;
-      const q2: SearchQueryDTO = {
-        type: SearchQueryTypes.distance,
-        from: {
-          value: 'loc',
-          GPSData: {latitude: 20.654321, longitude: 10.123456},
-        },
-        distance: 5,
-      } as any;
-
-      eq(q1, q2);
-
-      // Ensure values are preserved after sort
-      const s = SearchQueryUtils.sortQuery(q1) as any;
-      expect(s.distance).to.equal(5);
-      expect(s.from.GPSData.latitude).to.equal(20.654321);
-      expect(s.from.GPSData.longitude).to.equal(10.123456);
-    });
-
     it('should ignore undefined vs missing optional properties', () => {
       const a1: TextSearch = {type: SearchQueryTypes.file_name, value: 'IMG_1234', matchType: undefined as any};
       const a2: TextSearch = {type: SearchQueryTypes.file_name, value: 'IMG_1234'};
@@ -251,23 +224,6 @@ describe('SearchQueryDTOUtils.urlify', () => {
     assertValid(q);
   });
 
-  it('should shorten keys in JSON', () => {
-    const q: SearchQueryDTO = {
-      type: SearchQueryTypes.distance,
-      distance: 10,
-      from: {
-        value: 'Budapest',
-        GPSData: {
-          latitude: 47,
-          longitude: 19
-        }
-      }
-    } as any;
-    // distance is handled by parser: "10-km-from:Budapest" or similar
-    // If it used JSON, it should be shorter.
-    assertValid(q);
-  });
-
   it('should handle relative time query', () => {
     const q: DatePatternSearch = {
       type: SearchQueryTypes.date_pattern,
@@ -284,7 +240,7 @@ describe('SearchQueryDTOUtils.urlify', () => {
       list: [
         {
           type: SearchQueryTypes.any_text,
-          value: '0.1-km-from:(8004 Dienerstrasse 7)'
+          value: '8004 Dienerstrasse 7'
         } as TextSearch,
         {
           type: SearchQueryTypes.person,

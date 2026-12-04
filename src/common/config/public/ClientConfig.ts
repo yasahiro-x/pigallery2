@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-inferrable-types */
-import {ConfigPriority, LightBoxTitleTexts, MapProviders, NavigationLinkTypes, ScrollLabelModes, ScrollUpModes, ThemeModes} from '../Enums';
+import {ConfigPriority, LightBoxTitleTexts, NavigationLinkTypes, ScrollLabelModes, ScrollUpModes, ThemeModes} from '../Enums';
 import {DirectoryGroupByTypes, DirectorySortByTypes, FaceSortByTypes, GroupByTypes, GroupingMethod, SortByTypes, SortingMethod} from '../../entities/SortingMethods';
 import {UserRoles} from '../../entities/UserDTO';
 import {ConfigProperty, SubConfigClass} from 'typeconfig/common';
@@ -306,39 +306,6 @@ export class ClientRandomPhotoConfig {
 }
 
 @SubConfigClass({tags: {client: true}, softReadonly: true})
-export class MapLayers {
-  @ConfigProperty({
-    type: 'string',
-    tags:
-      {
-        priority: ConfigPriority.advanced
-      },
-    description: $localize`Name of a map layer.`,
-  })
-  name: string = 'street';
-  @ConfigProperty({
-    type: 'string',
-    tags:
-      {
-        priority: ConfigPriority.advanced,
-        hint: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
-      },
-    description: $localize`Url of a map layer.`,
-  })
-  url: string = '';
-  @ConfigProperty({
-    type: 'boolean',
-    tags:
-      {
-        priority: ConfigPriority.advanced,
-      },
-    description: $localize`Sets if the layer is dark (used as default in the dark mode).`,
-  })
-  darkLayer: boolean = false;
-}
-
-
-@SubConfigClass({tags: {client: true}, softReadonly: true})
 export class SVGIconConfig {
 
   @ConfigProperty({
@@ -364,254 +331,6 @@ export class SVGIconConfig {
     this.viewBox = viewBox;
     this.items = items;
   }
-}
-
-@SubConfigClass({tags: {client: true}, softReadonly: true})
-export class PathThemeConfig {
-
-
-  @ConfigProperty({
-    type: 'string',
-    tags: {
-      name: $localize`Color`,
-      priority: ConfigPriority.advanced
-    },
-    description: $localize`Color of the path. Use any valid css colors.`,
-  })
-  color: string = '';
-  @ConfigProperty({
-    type: 'string',
-    tags: {
-      name: $localize`Dash pattern`,
-      priority: ConfigPriority.advanced,
-      uiOptions: ['', '4', '4 1', '4 8', '4 1 2', '0 4 0', '4 1 2 3'],
-    },
-    description: $localize`Dash pattern of the path. Represents the spacing and length of the dash. Read more about dash array at: https://developer.mozilla.org/en-US/docs/Web/SVG/Attribute/stroke-dasharray.`,
-  })
-  dashArray: string = '';
-  @ConfigProperty({
-    type: SVGIconConfig,
-    tags: {
-      name: $localize`Svg Icon`,
-      uiType: 'SVGIconConfig',
-      priority: ConfigPriority.advanced
-    },
-    description: $localize`Set the icon of the map marker pin.`,
-  })
-  svgIcon: SVGIconConfig = new SVGIconConfig('', '');
-
-  constructor(color: string = '', dashArray: string = '', svgIcon: SVGIconConfig = new SVGIconConfig('', '')) {
-    this.color = color;
-    this.dashArray = dashArray;
-    this.svgIcon = svgIcon;
-  }
-}
-
-@SubConfigClass({tags: {client: true}, softReadonly: true})
-export class MapPathGroupThemeConfig {
-
-
-  @ConfigProperty({
-    type: 'array',
-    arrayType: 'string',
-    tags: {
-      name: $localize`Matchers`,
-      priority: ConfigPriority.advanced
-    },
-    description: $localize`List of regex string to match the name of the path. Case insensitive. Empty list matches everything.`,
-  })
-  matchers: string[] = [];
-  @ConfigProperty({
-    type: PathThemeConfig,
-    tags: {
-      name: $localize`Path and icon theme`,
-      priority: ConfigPriority.advanced
-    },
-    description: $localize`List of regex string to match the name of the path.`,
-  })
-  theme: PathThemeConfig = new PathThemeConfig();
-
-  constructor(matchers: string[] = [], theme: PathThemeConfig = new PathThemeConfig()) {
-    this.matchers = matchers;
-    this.theme = theme;
-  }
-}
-
-@SubConfigClass({tags: {client: true}, softReadonly: true})
-export class MapPathGroupConfig {
-
-
-  @ConfigProperty({
-    type: 'string',
-    tags: {
-      name: $localize`Name`,
-      priority: ConfigPriority.advanced
-    },
-    description: $localize`Name of the marker and path group on the map.`,
-  })
-  name: string = '';
-  @ConfigProperty({
-    type: 'array',
-    arrayType: MapPathGroupThemeConfig,
-    tags: {
-      name: $localize`Path themes`,
-      priority: ConfigPriority.advanced
-    },
-    description: $localize`Matchers for a given map and path theme.`,
-  })
-  matchers: MapPathGroupThemeConfig[] = [];
-
-  constructor(name: string = '', matchers: MapPathGroupThemeConfig[] = []) {
-    this.name = name;
-    this.matchers = matchers;
-  }
-}
-
-@SubConfigClass({tags: {client: true}, softReadonly: true})
-export class ClientMapConfig {
-  @ConfigProperty<boolean, ClientConfig, TAGS>({
-    type: 'boolean',
-    onNewValue: (value, config) => {
-      if (value === false && config) {
-        config.MetaFile.gpx = false;
-      }
-    },
-    tags: {
-      priority: ConfigPriority.advanced,
-      name: $localize`Enable`
-    }
-  })
-  enabled: boolean = true;
-  @ConfigProperty({
-    type: 'boolean',
-    tags: {
-      name: $localize`Image Markers`,
-      priority: ConfigPriority.underTheHood
-    },
-    description: $localize`Map will use thumbnail images as markers instead of the default pin.`,
-  })
-  useImageMarkers: boolean = true;
-  @ConfigProperty({
-    type: MapProviders,
-    tags: {
-      name: $localize`Map Provider`,
-      priority: ConfigPriority.advanced
-    }
-  })
-  mapProvider: MapProviders = MapProviders.OpenStreetMap;
-  @ConfigProperty({
-    type: 'string',
-    tags:
-      {
-        name: $localize`Mapbox access token`,
-        relevant: (c: ClientMapConfig) => c.mapProvider === MapProviders.Mapbox,
-        priority: ConfigPriority.advanced
-      },
-    description: $localize`MapBox needs an access token to work, create one at https://www.mapbox.com.`,
-  })
-  mapboxAccessToken: string = '';
-  @ConfigProperty({
-    type: 'array',
-    arrayType: MapLayers,
-    description: $localize`The map module will use these urls to fetch the map tiles.`,
-    tags: {
-      relevant: (c: ClientMapConfig) => c.mapProvider === MapProviders.Custom,
-      name: $localize`Custom Layers`,
-      priority: ConfigPriority.advanced
-    }
-
-  })
-  customLayers: MapLayers[] = [new MapLayers()];
-
-  @ConfigProperty({
-    type: 'unsignedInt',
-    tags: {
-      name: $localize`Max Preview Markers`,
-      priority: ConfigPriority.underTheHood
-    },
-    description: $localize`Maximum number of markers to be shown on the map preview on the gallery page.`,
-  })
-  maxPreviewMarkers: number = 50;
-
-
-  @ConfigProperty({
-    type: 'array',
-    arrayType: MapPathGroupConfig,
-    tags: {
-      name: $localize`Path theme groups`,
-      githubIssue: 647,
-      priority: ConfigPriority.underTheHood
-    },
-    description: $localize`Markers are grouped and themed by these settings`,
-  })
-  MapPathGroupConfig: MapPathGroupConfig[] = [
-    new MapPathGroupConfig('Transportation',
-      [new MapPathGroupThemeConfig(
-        ['flight', 'flying'],
-        new PathThemeConfig('var(--bs-orange)',
-          '4 8',
-          new SVGIconConfig('0 0 567 512', '<path d="M482.3 192c34.2 0 93.7 29 93.7 64c0 36-59.5 64-93.7 64l-116.6 0L265.2 495.9c-5.7 10-16.3 16.1-27.8 16.1l-56.2 0c-10.6 0-18.3-10.2-15.4-20.4l49-171.6L112 320 68.8 377.6c-3 4-7.8 6.4-12.8 6.4l-42 0c-7.8 0-14-6.3-14-14c0-1.3 .2-2.6 .5-3.9L32 256 .5 145.9c-.4-1.3-.5-2.6-.5-3.9c0-7.8 6.3-14 14-14l42 0c5 0 9.8 2.4 12.8 6.4L112 192l102.9 0-49-171.6C162.9 10.2 170.6 0 181.2 0l56.2 0c11.5 0 22.1 6.2 27.8 16.1L365.7 192l116.6 0z"/>')
-        )
-      ), new MapPathGroupThemeConfig(
-        ['drive', 'driving'],
-        new PathThemeConfig('var(--bs-orange)',
-          '4 8',
-          new SVGIconConfig('0 0 640 512', '<path d="M171.3 96H224v96H111.3l30.4-75.9C146.5 104 158.2 96 171.3 96zM272 192V96h81.2c9.7 0 18.9 4.4 25 12l67.2 84H272zm256.2 1L428.2 68c-18.2-22.8-45.8-36-75-36H171.3c-39.3 0-74.6 23.9-89.1 60.3L40.6 196.4C16.8 205.8 0 228.9 0 256V368c0 17.7 14.3 32 32 32H65.3c7.6 45.4 47.1 80 94.7 80s87.1-34.6 94.7-80H385.3c7.6 45.4 47.1 80 94.7 80s87.1-34.6 94.7-80H608c17.7 0 32-14.3 32-32V320c0-65.2-48.8-119-111.8-127zM434.7 368a48 48 0 1 1 90.5 32 48 48 0 1 1 -90.5-32zM160 336a48 48 0 1 1 0 96 48 48 0 1 1 0-96z"/>')
-        )
-      ), new MapPathGroupThemeConfig(
-        ['ship', 'sailing', 'cruise'],
-        new PathThemeConfig('var(--bs-orange)',
-          '4 8',
-          new SVGIconConfig('0 0 576 512', '<path d="M256 16c0-7 4.5-13.2 11.2-15.3s13.9 .4 17.9 6.1l224 320c3.4 4.9 3.8 11.3 1.1 16.6s-8.2 8.6-14.2 8.6H272c-8.8 0-16-7.2-16-16V16zM212.1 96.5c7 1.9 11.9 8.2 11.9 15.5V336c0 8.8-7.2 16-16 16H80c-5.7 0-11-3-13.8-8s-2.9-11-.1-16l128-224c3.6-6.3 11-9.4 18-7.5zM5.7 404.3C2.8 394.1 10.5 384 21.1 384H554.9c10.6 0 18.3 10.1 15.4 20.3l-4 14.3C550.7 473.9 500.4 512 443 512H133C75.6 512 25.3 473.9 9.7 418.7l-4-14.3z"/>')
-        )
-      )]),
-    new MapPathGroupConfig('Sport',
-      [new MapPathGroupThemeConfig(
-        ['(\b|_|-)run'],
-        new PathThemeConfig('var(--bs-primary)',
-          '',
-          new SVGIconConfig('0 0 417 512', '<path d="M320 48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM125.7 175.5c9.9-9.9 23.4-15.5 37.5-15.5c1.9 0 3.8 .1 5.6 .3L137.6 254c-9.3 28 1.7 58.8 26.8 74.5l86.2 53.9-25.4 88.8c-4.9 17 5 34.7 22 39.6s34.7-5 39.6-22l28.7-100.4c5.9-20.6-2.6-42.6-20.7-53.9L238 299l30.9-82.4 5.1 12.3C289 264.7 323.9 288 362.7 288H384c17.7 0 32-14.3 32-32s-14.3-32-32-32H362.7c-12.9 0-24.6-7.8-29.5-19.7l-6.3-15c-14.6-35.1-44.1-61.9-80.5-73.1l-48.7-15c-11.1-3.4-22.7-5.2-34.4-5.2c-31 0-60.8 12.3-82.7 34.3L57.4 153.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l23.1-23.1zM91.2 352H32c-17.7 0-32 14.3-32 32s14.3 32 32 32h69.6c19 0 36.2-11.2 43.9-28.5L157 361.6l-9.5-6c-17.5-10.9-30.5-26.8-37.9-44.9L91.2 352z"/>')
-        )
-      ), new MapPathGroupThemeConfig(
-        ['(\b|_|-)walk'],
-        new PathThemeConfig('var(--bs-primary)',
-          '',
-          new SVGIconConfig('0 0 320 512', '<path d="M160 48a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zM126.5 199.3c-1 .4-1.9 .8-2.9 1.2l-8 3.5c-16.4 7.3-29 21.2-34.7 38.2l-2.6 7.8c-5.6 16.8-23.7 25.8-40.5 20.2s-25.8-23.7-20.2-40.5l2.6-7.8c11.4-34.1 36.6-61.9 69.4-76.5l8-3.5c20.8-9.2 43.3-14 66.1-14c44.6 0 84.8 26.8 101.9 67.9L281 232.7l21.4 10.7c15.8 7.9 22.2 27.1 14.3 42.9s-27.1 22.2-42.9 14.3L247 287.3c-10.3-5.2-18.4-13.8-22.8-24.5l-9.6-23-19.3 65.5 49.5 54c5.4 5.9 9.2 13 11.2 20.8l23 92.1c4.3 17.1-6.1 34.5-23.3 38.8s-34.5-6.1-38.8-23.3l-22-88.1-70.7-77.1c-14.8-16.1-20.3-38.6-14.7-59.7l16.9-63.5zM68.7 398l25-62.4c2.1 3 4.5 5.8 7 8.6l40.7 44.4-14.5 36.2c-2.4 6-6 11.5-10.6 16.1L54.6 502.6c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L68.7 398z"/>')
-        )
-      ), new MapPathGroupThemeConfig(
-        ['(\b|_|-)hike', '(\b|_|-)hiking'],
-        new PathThemeConfig('var(--bs-primary)',
-          '',
-          new SVGIconConfig('0 0 384 512', '<path d="M192 48a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zm51.3 182.7L224.2 307l49.7 49.7c9 9 14.1 21.2 14.1 33.9V480c0 17.7-14.3 32-32 32s-32-14.3-32-32V397.3l-73.9-73.9c-15.8-15.8-22.2-38.6-16.9-60.3l20.4-84c8.3-34.1 42.7-54.9 76.7-46.4c19 4.8 35.6 16.4 46.4 32.7L305.1 208H336V184c0-13.3 10.7-24 24-24s24 10.7 24 24v55.8c0 .1 0 .2 0 .2s0 .2 0 .2V488c0 13.3-10.7 24-24 24s-24-10.7-24-24V272H296.6c-16 0-31-8-39.9-21.4l-13.3-20zM81.1 471.9L117.3 334c3 4.2 6.4 8.2 10.1 11.9l41.9 41.9L142.9 488.1c-4.5 17.1-22 27.3-39.1 22.8s-27.3-22-22.8-39.1zm55.5-346L101.4 266.5c-3 12.1-14.9 19.9-27.2 17.9l-47.9-8c-14-2.3-22.9-16.3-19.2-30L31.9 155c9.5-34.8 41.1-59 77.2-59h4.2c15.6 0 27.1 14.7 23.3 29.8z"/>')
-        )
-      ), new MapPathGroupThemeConfig(
-        ['(\b|_|-)bike', '(\b|_|-)biking', '(\b|_|-)cycling'],
-        new PathThemeConfig('var(--bs-primary)',
-          '',
-          new SVGIconConfig('0 0 640 512', '<path d="M400 96a48 48 0 1 0 0-96 48 48 0 1 0 0 96zm27.2 64l-61.8-48.8c-17.3-13.6-41.7-13.8-59.1-.3l-83.1 64.2c-30.7 23.8-28.5 70.8 4.3 91.6L288 305.1V416c0 17.7 14.3 32 32 32s32-14.3 32-32V288c0-10.7-5.3-20.7-14.2-26.6L295 232.9l60.3-48.5L396 217c5.7 4.5 12.7 7 20 7h64c17.7 0 32-14.3 32-32s-14.3-32-32-32H427.2zM56 384a72 72 0 1 1 144 0A72 72 0 1 1 56 384zm200 0A128 128 0 1 0 0 384a128 128 0 1 0 256 0zm184 0a72 72 0 1 1 144 0 72 72 0 1 1 -144 0zm200 0a128 128 0 1 0 -256 0 128 128 0 1 0 256 0z"/>')
-        )
-      ), new MapPathGroupThemeConfig(
-        ['(\b|_|-)skiing', '(\b|_|-)ski'],
-        new PathThemeConfig('var(--bs-primary)',
-          '',
-          new SVGIconConfig('0 0 512 512', '<path d="M380.7 48a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zM2.7 268.9c6.1-11.8 20.6-16.3 32.4-10.2L232.7 361.3l46.2-69.2-75.1-75.1c-14.6-14.6-20.4-33.9-18.4-52.1l108.8 52 39.3 39.3c16.2 16.2 18.7 41.5 6 60.6L289.8 391l128.7 66.8c13.6 7.1 29.8 7.2 43.6 .3l15.2-7.6c11.9-5.9 26.3-1.1 32.2 10.7s1.1 26.3-10.7 32.2l-15.2 7.6c-27.5 13.7-59.9 13.5-87.2-.7L12.9 301.3C1.2 295.2-3.4 280.7 2.7 268.9zM118.9 65.6L137 74.2l8.7-17.4c4-7.9 13.6-11.1 21.5-7.2s11.1 13.6 7.2 21.5l-8.5 16.9 54.7 26.2c1.5-.7 3.1-1.4 4.7-2.1l83.4-33.4c34.2-13.7 72.8 4.2 84.5 39.2l17.1 51.2 52.1 26.1c15.8 7.9 22.2 27.1 14.3 42.9s-27.1 22.2-42.9 14.3l-58.1-29c-11.4-5.7-20-15.7-24.1-27.8l-5.8-17.3-27.3 12.1-6.8 3-6.7-3.2L151.5 116.7l-9.2 18.4c-4 7.9-13.6 11.1-21.5 7.2s-11.1-13.6-7.2-21.5l9-18-17.6-8.4c-8-3.8-11.3-13.4-7.5-21.3s13.4-11.3 21.3-7.5z"/>')
-        )
-      )]),
-    new MapPathGroupConfig('Other paths',
-      [new MapPathGroupThemeConfig(
-        [], // Match all
-        new PathThemeConfig('var(--bs-secondary)')
-      )])
-  ];
-  @ConfigProperty({
-    type: 'positiveFloat',
-    tags: {
-      name: $localize`Bend long path trigger`,
-      priority: ConfigPriority.underTheHood
-    },
-    description: $localize`Map will bend the path if two points are this far apart on latitude axes. This intended to bend flight if only the end and the start points are given.`,
-  })
-  bendLongPathsTrigger: number = 0.5;
 }
 
 @SubConfigClass({tags: {client: true}, softReadonly: true})
@@ -1430,11 +1149,11 @@ export class ClientPhotoConfig {
   @ConfigProperty({
     type: 'unsignedInt', max: 100,
     tags: {
-      name: $localize`Map Icon size`,
+      name: $localize`Icon size`,
       unit: 'px',
       priority: ConfigPriority.underTheHood
     },
-    description: $localize`Icon size (used on maps).`,
+    description: $localize`Icon size (used on the duplicates page).`,
   })
   iconSize: number = 45;
 
@@ -1511,21 +1230,6 @@ export class ClientPhotoConfig {
 }
 
 @SubConfigClass({tags: {client: true}, softReadonly: true})
-export class ClientGPXCompressingConfig {
-  @ConfigProperty({
-    type: 'boolean',
-    tags: {
-      name: $localize`Enable GPX compressing`,
-      priority: ConfigPriority.advanced,
-      githubIssue: 504,
-      uiDisabled: (sc: unknown, c: ClientConfig) => !c.Map.enabled
-    },
-    description: $localize`Enables lossy (based on delta time and distance. Too frequent points are removed) GPX compression.`
-  })
-  enabled: boolean = true;
-}
-
-@SubConfigClass({tags: {client: true}, softReadonly: true})
 export class ClientLivePhotoConfig {
   @ConfigProperty({
     type: 'boolean',
@@ -1572,28 +1276,6 @@ export class ClientMetaFileConfig {
   @ConfigProperty({
     type: 'boolean',
     tags: {
-      name: $localize`*.gpx files`,
-      priority: ConfigPriority.advanced,
-      uiResetNeeded: {db: true},
-      uiDisabled: (sb: ClientMetaFileConfig, c: ClientConfig) => !c.Map.enabled
-    },
-    description: $localize`Reads *.gpx files and renders them on the map.`
-  })
-  gpx: boolean = true;
-
-  @ConfigProperty({
-    type: ClientGPXCompressingConfig,
-    tags: {
-      name: $localize`GPX compression`,
-      priority: ConfigPriority.advanced,
-      uiDisabled: (sb: ClientMetaFileConfig, c: ClientConfig) => !c.Map.enabled || !sb.gpx
-    }
-  })
-  GPXCompressing: ClientGPXCompressingConfig = new ClientGPXCompressingConfig();
-
-  @ConfigProperty({
-    type: 'boolean',
-    tags: {
       name: $localize`Markdown files`,
       uiResetNeeded: {db: true},
       priority: ConfigPriority.advanced
@@ -1622,7 +1304,7 @@ export class ClientMetaFileConfig {
     },
     description: $localize`The app will read and process these files.`
   })
-  supportedFormats: string[] = ['gpx', 'pg2conf', 'md'];
+  supportedFormats: string[] = ['pg2conf', 'md'];
 }
 
 @SubConfigClass({tags: {client: true}, softReadonly: true})
@@ -1990,15 +1672,6 @@ export class ClientConfig {
     },
   })
   Search: ClientSearchConfig = new ClientSearchConfig();
-
-  @ConfigProperty({
-    type: ClientMapConfig,
-    tags: {
-      name: $localize`Map`,
-      uiIcon: 'ionLocationOutline'
-    },
-  })
-  Map: ClientMapConfig = new ClientMapConfig();
 
   @ConfigProperty({
     type: ClientFacesConfig,

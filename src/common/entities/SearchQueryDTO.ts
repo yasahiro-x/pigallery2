@@ -1,4 +1,3 @@
-import {GPSMetadata} from './PhotoDTO';
 
 export enum SearchQueryTypes {
   AND = 1,
@@ -13,8 +12,7 @@ export enum SearchQueryTypes {
   resolution = 14,
   person_count = 16,
 
-  distance = 50,
-  orientation,
+  orientation = 51,
 
 
   date_pattern = 60,
@@ -54,7 +52,6 @@ export const RangeSearchQueryTypes = [
 
 
 export const MetadataSearchQueryTypes = [
-  SearchQueryTypes.distance,
   SearchQueryTypes.orientation,
 ]
   .concat(RangeSearchQueryTypes)
@@ -114,15 +111,6 @@ export interface TextSearch extends NegatableSearchQuery {
  */
 export interface DirectorySearch extends TextSearch {
   type: SearchQueryTypes.directory;
-}
-
-export interface DistanceSearch extends NegatableSearchQuery {
-  type: SearchQueryTypes.distance;
-  from: {
-    value?: string;
-    GPSData?: GPSMetadata;
-  };
-  distance: number; // in kms
 }
 
 export interface RangeSearch extends NegatableSearchQuery {

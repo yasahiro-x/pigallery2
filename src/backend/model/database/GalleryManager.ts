@@ -522,8 +522,7 @@ export class GalleryManager {
       // Separate query for meta files
       dir.metaFile = [];
       if (
-        withMetaFiles && (Config.MetaFile.gpx === true ||
-        Config.MetaFile.pg2conf === true ||
+        withMetaFiles && (Config.MetaFile.pg2conf === true ||
         Config.MetaFile.markdown === true)
       ) {
         const metaFileQuery = connection

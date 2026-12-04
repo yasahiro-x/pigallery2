@@ -5,9 +5,7 @@ import {ionCalendarOutline, ionImageOutline, ionVideocamOutline} from '@ng-icons
 
 import {InfoPanelLightboxComponent} from './info-panel.lightbox.gallery.component';
 import {QueryService} from '../../../../model/query.service';
-import {MapService} from '../../map/map.service';
 import {AuthenticationService} from '../../../../model/network/authentication.service';
-import {ThemeService} from '../../../../model/theme.service';
 import {ContentLoaderService} from '../../contentLoader.service';
 import {MediaDTO} from '../../../../../../common/entities/MediaDTO';
 import {provideRouter} from '@angular/router';
@@ -23,26 +21,10 @@ class MockQueryService {
   }
 }
 
-class MockMapService {
-  get MapLayer() {
-    return {url: ''};
-  }
-
-  get DarkMapLayer() {
-    return {url: ''};
-  }
-
-  readonly ShortAttributions = '';
-}
-
 class MockAuthenticationService {
   canSearch() {
     return false;
   }
-}
-
-class MockThemeService {
-  readonly darkMode = signal(false);
 }
 
 class MockContentLoaderService {
@@ -80,9 +62,7 @@ describe('InfoPanelLightboxComponent - Live Photo', () => {
       ],
       providers: [
         {provide: QueryService, useClass: MockQueryService},
-        {provide: MapService, useClass: MockMapService},
         {provide: AuthenticationService, useClass: MockAuthenticationService},
-        {provide: ThemeService, useClass: MockThemeService},
         {provide: ContentLoaderService, useClass: MockContentLoaderService},
       ],
     }).compileComponents();
@@ -173,17 +153,13 @@ describe('InfoPanelLightboxComponent - non-ASCII metadata', () => {
   });
 
   beforeEach(async () => {
-    // the leaflet map needs a layout, which jsdom lacks; the marker is checked on markerLayer
-    Config.Map.enabled = false;
     await TestBed.configureTestingModule({
       imports: [InfoPanelLightboxComponent],
       providers: [
         provideIcons(appIcons),
         provideRouter([]),
         {provide: QueryService, useValue: {params: signal({}), getParams: (): Record<string, string> => ({})}},
-        {provide: MapService, useClass: MockMapService},
         {provide: AuthenticationService, useValue: {canSearch: (): boolean => true}},
-        {provide: ThemeService, useClass: MockThemeService},
         {provide: ContentLoaderService, useClass: MockContentLoaderService},
       ],
     }).compileComponents();
@@ -227,8 +203,6 @@ describe('InfoPanelLightboxComponent - non-ASCII metadata', () => {
   });
 
   it('should show the GPS position', () => {
-    expect(text(el.querySelector('[title="Click GPS coordinates to search for nearby media"]'))).toMatch(/^35\.\d+, 139\.\d+$/);
-    const marker = fixture.componentInstance.markerLayer();
-    expect(marker.map(m => m.getLatLng())).toEqual([expect.objectContaining({lat: 35.6586, lng: 139.7454})]);
+    expect(text(el.querySelector('.gps-coordinates'))).toMatch(/^35\.\d+, 139\.\d+$/);
   });
 });

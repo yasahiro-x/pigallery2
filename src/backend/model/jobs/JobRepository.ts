@@ -5,9 +5,7 @@ import {VideoConvertingJob} from './jobs/VideoConvertingJob';
 import {PhotoConvertingJob} from './jobs/PhotoConvertingJob';
 import {TempFolderCleaningJob} from './jobs/TempFolderCleaningJob';
 import {AlbumCoverFillingJob} from './jobs/AlbumCoverFillingJob';
-import {GPXCompressionJob} from './jobs/GPXCompressionJob';
 import {AlbumRestJob} from './jobs/AlbumResetJob';
-import {GPXCompressionResetJob} from './jobs/GPXCompressionResetJob';
 import {TopPickSendJob} from './jobs/TopPickSendJob';
 import {AlbumCoverRestJob} from './jobs/AlbumCoverResetJob';
 
@@ -44,8 +42,6 @@ JobRepository.Instance.register(new AlbumCoverFillingJob());
 JobRepository.Instance.register(new AlbumCoverRestJob());
 JobRepository.Instance.register(new VideoConvertingJob());
 JobRepository.Instance.register(new PhotoConvertingJob());
-JobRepository.Instance.register(new GPXCompressionJob());
 JobRepository.Instance.register(new TempFolderCleaningJob());
 JobRepository.Instance.register(new AlbumRestJob());
-JobRepository.Instance.register(new GPXCompressionResetJob());
 JobRepository.Instance.register(new TopPickSendJob());

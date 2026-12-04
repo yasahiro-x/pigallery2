@@ -52,13 +52,13 @@ describe('ContentWrapper', () => {
     TestHelper.getPhotoEntry1(parent);
     TestHelper.getPhotoEntry2(parent);
     TestHelper.getVideoEntry(parent);
-    TestHelper.getGPXEntry(parent);
+    TestHelper.getMetaFileEntry(parent);
     const parentOrig = TestHelper.getDirectoryEntry();
     TestHelper.getPhotoEntry(parentOrig);
     TestHelper.getPhotoEntry1(parentOrig);
     TestHelper.getPhotoEntry2(parentOrig);
     TestHelper.getVideoEntry(parentOrig);
-    TestHelper.getGPXEntry(parentOrig);
+    TestHelper.getMetaFileEntry(parentOrig);
     const cwOrig = ContentWrapperUtils.build(parentOrig as ParentDirectoryDTO, null);
     const cw = ContentWrapperUtils.build(parent as ParentDirectoryDTO, null);
     expect(ContentWrapperUtils.unpack(ContentWrapperUtils.pack(cw))).to.deep.equals(cleanUpCW(cwOrig));
@@ -85,7 +85,7 @@ describe('ContentWrapper', () => {
         TestHelper.getVideoEntry(parent)
       ],
       metaFile: [
-        TestHelper.getGPXEntry(parent)],
+        TestHelper.getMetaFileEntry(parent)],
       resultOverflow: false,
       searchQuery: {type: SearchQueryTypes.any_text, value: ''} as TextSearch
     };
@@ -102,13 +102,13 @@ describe('ContentWrapper', () => {
       TestHelper.getPhotoEntry1(parent);
       TestHelper.getPhotoEntry2(parent);
       TestHelper.getVideoEntry(parent);
-      TestHelper.getGPXEntry(parent);
+      TestHelper.getMetaFileEntry(parent);
       const parentOrig = TestHelper.getDirectoryEntry();
       TestHelper.getPhotoEntry(parentOrig);
       TestHelper.getPhotoEntry1(parentOrig);
       TestHelper.getPhotoEntry2(parentOrig);
       TestHelper.getVideoEntry(parentOrig);
-      TestHelper.getGPXEntry(parentOrig);
+      TestHelper.getMetaFileEntry(parentOrig);
       const cwOrig = ContentWrapperUtils.build(parentOrig as ParentDirectoryDTO, null);
       const cw = ContentWrapperUtils.build(parent as ParentDirectoryDTO, null);
       expect(ContentWrapperUtils.equals(cwOrig, cw)).to.equal(true);
@@ -127,7 +127,7 @@ describe('ContentWrapper', () => {
       TestHelper.getPhotoEntry1(parentOrig);
       TestHelper.getPhotoEntry2(parentOrig);
       TestHelper.getVideoEntry(parentOrig);
-      TestHelper.getGPXEntry(parentOrig);
+      TestHelper.getMetaFileEntry(parentOrig);
       const cwOrig = ContentWrapperUtils.build(parentOrig as ParentDirectoryDTO, null);
       const cw = ContentWrapperUtils.build(parent as ParentDirectoryDTO, null);
 
@@ -142,14 +142,14 @@ describe('ContentWrapper', () => {
       TestHelper.getPhotoEntry1(parent);
       TestHelper.getPhotoEntry2(parent);
       TestHelper.getVideoEntry(parent);
-      TestHelper.getGPXEntry(parent);
+      TestHelper.getMetaFileEntry(parent);
       parent.metaFile[0].name = 'new name';
       const parentOrig = TestHelper.getDirectoryEntry();
       TestHelper.getPhotoEntry(parentOrig);
       TestHelper.getPhotoEntry1(parentOrig);
       TestHelper.getPhotoEntry2(parentOrig);
       TestHelper.getVideoEntry(parentOrig);
-      TestHelper.getGPXEntry(parentOrig);
+      TestHelper.getMetaFileEntry(parentOrig);
       const cwOrig = ContentWrapperUtils.build(parentOrig as ParentDirectoryDTO, null);
       const cw = ContentWrapperUtils.build(parent as ParentDirectoryDTO, null);
 
@@ -163,13 +163,13 @@ describe('ContentWrapper', () => {
       TestHelper.getPhotoEntry1(parent);
       TestHelper.getPhotoEntry2(parent);
       TestHelper.getVideoEntry(parent);
-      TestHelper.getGPXEntry(parent);
+      TestHelper.getMetaFileEntry(parent);
       const parentOrig = TestHelper.getDirectoryEntry();
       TestHelper.getPhotoEntry(parentOrig);
       TestHelper.getPhotoEntry1(parentOrig);
       TestHelper.getPhotoEntry2(parentOrig);
       TestHelper.getVideoEntry(parentOrig);
-      TestHelper.getGPXEntry(parentOrig);
+      TestHelper.getMetaFileEntry(parentOrig);
       const cwOrig = ContentWrapperUtils.build(parentOrig as ParentDirectoryDTO, null);
       const cw = ContentWrapperUtils.build(parent as ParentDirectoryDTO, null);
 
@@ -377,15 +377,15 @@ describe('ContentWrapper', () => {
       const dir2 = TestHelper.getDirectoryEntry();
       const p1 = TestHelper.getPhotoEntry(dir1);
       const p2 = TestHelper.getPhotoEntry(dir2);
-      const gpx1 = TestHelper.getGPXEntry(dir1);
-      const gpx2 = TestHelper.getGPXEntry(dir2);
-      gpx2.name = 'renamed.gpx';
+      const meta1 = TestHelper.getMetaFileEntry(dir1);
+      const meta2 = TestHelper.getMetaFileEntry(dir2);
+      meta2.name = 'renamed.md';
 
       const sr1 = {
         searchQuery: { type: SearchQueryTypes.any_text, value: '' } as TextSearch,
         directories: [dir1],
         media: [p1],
-        metaFile: [gpx1],
+        metaFile: [meta1],
         resultOverflow: false
       } as SearchResultDTO;
 
@@ -393,7 +393,7 @@ describe('ContentWrapper', () => {
         searchQuery: { type: SearchQueryTypes.any_text, value: '' } as TextSearch,
         directories: [dir2],
         media: [p2],
-        metaFile: [gpx2],
+        metaFile: [meta2],
         resultOverflow: false
       } as SearchResultDTO;
 

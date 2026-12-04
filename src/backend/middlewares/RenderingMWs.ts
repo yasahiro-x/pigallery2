@@ -199,7 +199,6 @@ export class RenderingMWs {
         return 403;
       case ErrorCodes.DIRECTORY_NOT_FOUND:
       case ErrorCodes.PATH_ERROR:
-      case ErrorCodes.LocationLookUp_ERROR:
         return 404;
       case ErrorCodes.ALREADY_AUTHENTICATED:
       case ErrorCodes.USER_CREATION_ERROR:

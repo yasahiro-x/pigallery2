@@ -42,12 +42,6 @@ export enum FFmpegPresets {
   placebo = 10,
 }
 
-export enum MapProviders {
-  OpenStreetMap = 1,
-  Mapbox = 2,
-  Custom = 3,
-}
-
 export enum ConfigPriority {
   basic = 1, advanced, underTheHood
 }

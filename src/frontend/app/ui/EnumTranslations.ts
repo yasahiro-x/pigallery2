@@ -1,4 +1,4 @@
-import {ConfigPriority, LightBoxTitleTexts, MapProviders, NavigationLinkTypes, ScrollLabelModes, ScrollUpModes, ReIndexingSensitivity} from '../../../common/config/Enums';
+import {ConfigPriority, LightBoxTitleTexts, NavigationLinkTypes, ScrollLabelModes, ScrollUpModes, ReIndexingSensitivity} from '../../../common/config/Enums';
 import {UserRoles} from '../../../common/entities/UserDTO';
 
 import {SearchQueryTypes} from '../../../common/entities/SearchQueryDTO';
@@ -38,9 +38,6 @@ EnumTranslations[ScrollLabelModes[ScrollLabelModes.date]] = $localize`Only by da
 EnumTranslations[ConfigStyle[ConfigStyle.full]] = $localize`Full`;
 EnumTranslations[ConfigStyle[ConfigStyle.compact]] = $localize`Compact`;
 
-EnumTranslations[MapProviders[MapProviders.Custom]] = $localize`Custom`;
-EnumTranslations[MapProviders[MapProviders.OpenStreetMap]] = $localize`OpenStreetMap`;
-EnumTranslations[MapProviders[MapProviders.Mapbox]] = $localize`Mapbox`;
 
 
 EnumTranslations[ReIndexingSensitivity[ReIndexingSensitivity.never]] = $localize`never`;
@@ -100,7 +97,6 @@ EnumTranslations[SearchQueryTypes[SearchQueryTypes.OR]] = $localize`Or`;
 EnumTranslations[SearchQueryTypes[SearchQueryTypes.SOME_OF]] = $localize`Some of`;
 EnumTranslations[SearchQueryTypes[SearchQueryTypes.any_text]] = $localize`Any text`;
 EnumTranslations[SearchQueryTypes[SearchQueryTypes.date]] = $localize`Date`;
-EnumTranslations[SearchQueryTypes[SearchQueryTypes.distance]] = $localize`Distance`;
 EnumTranslations[SearchQueryTypes[SearchQueryTypes.rating]] = $localize`Rating`;
 EnumTranslations[SearchQueryTypes[SearchQueryTypes.person_count]] = $localize`Person count`;
 EnumTranslations[SearchQueryTypes[SearchQueryTypes.resolution]] = $localize`Resolution`;

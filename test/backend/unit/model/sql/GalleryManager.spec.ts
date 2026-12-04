@@ -470,7 +470,7 @@ describe('GalleryManager', (sqlHelper: DBTestHelper) => {
         } as any);
 
         const root = sqlHelper.testGalleyEntities.dir; // root contains Photo1_*.jpg
-        const metaPath = path.join(root.path, root.name, 'folder.gpx');
+        const metaPath = path.join(root.path, root.name, 'folder.md');
         expect(await gm.authoriseMetaFile(session, metaPath)).to.equal(true);
       });
 
@@ -654,14 +654,8 @@ describe('GalleryManager', (sqlHelper: DBTestHelper) => {
       const s = await buildSession({});
       const p = GalleryManager.parseRelativeDirPath('public');
       const d = await gm.getDirIdAndTime(conn, p.name, p.parent);
-      const origGpx = Config.MetaFile.gpx;
-      Config.MetaFile.gpx = true;
-      try {
-        expect((await gm.getParentDirFromId(conn, s, d!.id)).metaFile.map(m => m.name.split('_')[0])).to.deep.equal(['publicTrack']);
-        expect((await gm.getParentDirFromId(conn, s, d!.id, false)).metaFile).to.deep.equal([]);
-      } finally {
-        Config.MetaFile.gpx = origGpx;
-      }
+      expect((await gm.getParentDirFromId(conn, s, d!.id)).metaFile.map(m => m.name.split('_')[0])).to.deep.equal(['publicTrack']);
+      expect((await gm.getParentDirFromId(conn, s, d!.id, false)).metaFile).to.deep.equal([]);
     });
   });
 

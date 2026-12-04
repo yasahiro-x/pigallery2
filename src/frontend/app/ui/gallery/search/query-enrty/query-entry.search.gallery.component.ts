@@ -2,7 +2,6 @@ import {Component, DestroyRef, forwardRef, inject, input, output, signal} from '
 import {
   DatePatternFrequency,
   DatePatternSearch,
-  DistanceSearch,
   ListSearchQueryTypes,
   NegatableSearchQuery,
   OrientationSearch,
@@ -70,8 +69,6 @@ export class GallerySearchQueryEntryComponent
   public TextSearchQueryMatchTypes = TextSearchQueryMatchTypes;
   readonly delete = output<void>();
   readonly id = input('NA');
-
-  public readonly locationInputText = signal<string>('');
 
   // the suggestions of a text row: the values of the row's type
   private static readonly SUGGESTION_DELAY = 200; // ms; every request is a database query on the server
@@ -234,10 +231,6 @@ export class GallerySearchQueryEntryComponent
     return this.queryEntry() as DatePatternSearch;
   }
 
-  get AsDistanceQuery(): DistanceSearch {
-    return this.queryEntry() as DistanceSearch;
-  }
-
   get AsSomeOfQuery(): SomeOfSearchQuery {
     return this.queryEntry() as SomeOfSearchQuery;
   }
@@ -327,18 +320,6 @@ export class GallerySearchQueryEntryComponent
     if (this.IsListQuery || entry.type === SearchQueryTypes.orientation) {
       deleteField('negate');
     }
-    if (entry.type === SearchQueryTypes.distance) {
-      this.AsDistanceQuery.distance = 1;
-      // Initialize location input text
-      if (this.AsDistanceQuery.from?.GPSData) {
-        this.locationInputText.set(`${this.AsDistanceQuery.from.GPSData.latitude}, ${this.AsDistanceQuery.from.GPSData.longitude}`);
-      } else {
-        this.locationInputText.set(this.AsDistanceQuery.from?.value || '');
-      }
-    } else {
-      deleteField('from');
-      deleteField('distance');
-    }
 
     if (this.IsRangeQuery) {
       if (this.AsRangeQuery.min !== undefined) {
@@ -390,35 +371,6 @@ export class GallerySearchQueryEntryComponent
     this.onChange();
   }
 
-  onLocationInputChange(value: string): void {
-    // Check if input matches coordinate pattern (number, number)
-    const coordMatch = value.match(/^\s*(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)\s*$/);
-    if (coordMatch) {
-      // It's coordinates
-      const latitude = parseFloat(coordMatch[1]);
-      const longitude = parseFloat(coordMatch[2]);
-
-      // Validate coordinate ranges
-      if (latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180) {
-        this.AsDistanceQuery.from = {
-          GPSData: {
-            latitude,
-            longitude
-          }
-        };
-      } else {
-        // Invalid coordinates, treat as text
-        this.AsDistanceQuery.from = {value: value};
-      }
-    } else {
-      // It's a location name
-      this.AsDistanceQuery.from = {value: value};
-    }
-
-    this.locationInputText.set(value);
-    this.onChange();
-  }
-
   deleteItem(): void {
     this.delete.emit();
   }
@@ -434,16 +386,6 @@ export class GallerySearchQueryEntryComponent
 
   public writeValue(obj: SearchQueryDTO): void {
     this.queryEntry.set(obj);
-
-    // Initialize location input text if this is a distance search
-    if (obj?.type === SearchQueryTypes.distance) {
-      const distanceSearch = obj as DistanceSearch;
-      if (distanceSearch.from?.GPSData) {
-        this.locationInputText.set(`${distanceSearch.from.GPSData.latitude}, ${distanceSearch.from.GPSData.longitude}`);
-      } else {
-        this.locationInputText.set(distanceSearch.from?.value || '');
-      }
-    }
   }
 
   registerOnChange(fn: (_: unknown) => void): void {

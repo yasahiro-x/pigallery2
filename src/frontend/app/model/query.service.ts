@@ -34,23 +34,20 @@ export class QueryService {
   // the query params of a gallery link
   public readonly params = computed((): Record<string, string> => this.getParams());
 
-  getParams(lightbox?: { media?: MediaDTO,map?:boolean}): Record<string, string> {
+  getParams(lightbox?: { media?: MediaDTO }): Record<string, string> {
     const query: Record<string, string> = {};
     if (lightbox?.media) {
       query[QueryParams.gallery.photo] = this.getMediaStringId(lightbox?.media);
-    }
-    if (lightbox?.map && !lightbox?.media) {
-      query[QueryParams.gallery.map.show] = 'true';
     }
     return query;
   }
 
   /**
-   * The link that opens the lightbox on a media from the page it is opened on (the grid, the map).
+   * The link that opens the lightbox on a media from the page it is opened on (the grid).
    * Its history state marks that page as the history entry before the media, so closing the lightbox
    * goes back to it instead of adding the page again, which back would leave behind (#470).
    * @param revealInGrid the lightbox zooms in from the tile of the media and back into it, scrolling the grid there;
-   * false when the grid is not the page under it (the map), so the page does not scroll behind it.
+   * false when the grid is not the page under it, so the page does not scroll behind it.
    */
   getLightboxLink(media: MediaDTO, revealInGrid = true): { queryParams: Record<string, string>, state: LightboxHistoryState } {
     return {queryParams: this.getParams({media}), state: {lightboxClosesWithBack: true, lightboxRevealsInGrid: revealInGrid}};

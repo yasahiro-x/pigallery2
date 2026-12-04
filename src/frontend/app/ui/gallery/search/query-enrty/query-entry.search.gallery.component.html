@@ -109,28 +109,6 @@
           </div>
         }
         @switch (queryEntry.type) {
-          @case (SearchQueryTypes.distance) {
-            <div class="input-group distance">
-              <input type="number" class="form-control" placeholder="1"
-                id="distance"
-                min="0"
-                step="0.1"
-                [(ngModel)]="AsDistanceQuery.distance" [ngModelOptions]="{standalone: true}"
-                (ngModelChange)="onChange()"
-                [name]="'distance'+id()" required>
-              <span class="input-group-text">km</span>
-            </div>
-            <label class="value-label" [for]="'locationInput'+id()" i18n>From</label>
-            <input [name]="'locationInput'+id()"
-              [id]="'locationInput'+id()"
-              title="Location or coordinates (lat, lng)"
-              placeholder="New York or 40.7128, -74.0060"
-              i18n-title
-              class="form-control rounded-2"
-              [ngModel]="locationInputText()" [ngModelOptions]="{standalone: true}"
-              (ngModelChange)="onLocationInputChange($event)"
-              type="text">
-          }
           @case (SearchQueryTypes.date) {
             <div class="query-range">
               <input id="date_min"

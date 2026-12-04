@@ -3,7 +3,6 @@ import * as path from 'node:path';
 import * as fs from 'node:fs';
 import {Job} from './Job';
 import {ProjectPath} from '../../../ProjectPath';
-import {GPXProcessing} from '../../fileaccess/fileprocessing/GPXProcessing';
 import {PhotoProcessing} from '../../fileaccess/fileprocessing/PhotoProcessing';
 import {VideoProcessing} from '../../fileaccess/fileprocessing/VideoProcessing';
 import { DynamicConfig } from '../../../../common/entities/DynamicConfig';
@@ -32,10 +31,6 @@ export class TempFolderCleaningJob extends Job {
 
     if (VideoProcessing.isVideo(filePath)) {
       return VideoProcessing.isValidConvertedPath(filePath);
-    }
-
-    if (GPXProcessing.isMetaFile(filePath)) {
-      return GPXProcessing.isValidConvertedPath(filePath);
     }
 
     return false;

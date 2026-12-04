@@ -50,7 +50,6 @@ describe('Routing', () => {
     [ACCENTED + '/sub folder/photo 2.jpg']: path.join(assets, 'sidecar/no_metadata.jpg'),
     [HIDDEN + '/secret folder/photo.jpg']: path.join(assets, 'sidecar/no_metadata.jpg'),
     'video.mp4': path.join(assets, 'sidecar/20240128_105420.mp4'),
-    'track.gpx': path.join(__dirname, '../../../playwright/media/SF- LA flight.gpx'),
   };
   // files that contain their own relative path
   const markerFiles = (): string[] => [
@@ -121,7 +120,7 @@ describe('Routing', () => {
     }
     // outside the media folder, must never be served
     fs.writeFileSync(path.join(tmpDir, 'secret.jpg'), 'top-secret');
-    fs.writeFileSync(path.join(tmpDir, 'secret.gpx'), 'top-secret');
+    fs.writeFileSync(path.join(tmpDir, 'secret.md'), 'top-secret');
   };
 
   const startServer = async (authenticationRequired: boolean): Promise<void> => {
@@ -292,8 +291,7 @@ describe('Routing', () => {
         shouldNotLeak(await get(api('/gallery/content/' + BACKSLASH_TRAVERSAL)));
         shouldNotLeak(await get(api('/gallery/content/' + BACKSLASH_TRAVERSAL + '/240')));
         shouldHaveError(await get(api('/gallery/content/..%2Fsecret.jpg')), ErrorCodes.INPUT_ERROR, 400);
-        shouldHaveError(await get(api('/gallery/content/%2E%2E/secret.gpx')), ErrorCodes.INPUT_ERROR, 400);
-        shouldHaveError(await get(api('/gallery/content/..%2Fsecret.gpx/bestFit')), ErrorCodes.INPUT_ERROR, 400);
+        shouldHaveError(await get(api('/gallery/content/%2E%2E/secret.md')), ErrorCodes.INPUT_ERROR, 400);
       });
     });
 
@@ -321,12 +319,6 @@ describe('Routing', () => {
         expect(res.headers['content-type']).to.match(/^video\//);
       });
 
-      it('should get the bestFit meta file', async () => {
-        const res = await get(api('/gallery/content/track.gpx/bestFit'));
-        expect(res.status).to.equal(200);
-        expect(res.text).to.contain('<gpx');
-      });
-
       it('should route the actions of every format', async () => {
         // a missing file reaches loadFile of the matching route
         for (const f of [...SupportedFormats.Photos, ...SupportedFormats.Videos]) {
@@ -334,14 +326,14 @@ describe('Routing', () => {
           shouldHaveError(await get(api('/gallery/content/missing.' + f + '/240')), ErrorCodes.PATH_ERROR, 404);
           shouldHaveError(await get(api('/gallery/content/missing.' + f.toUpperCase() + '/240')), ErrorCodes.PATH_ERROR, 404);
         }
-        for (const f of [...SupportedFormats.Videos, ...SupportedFormats.MetaFiles]) {
+        for (const f of SupportedFormats.Videos) {
           shouldHaveError(await get(api('/gallery/content/missing.' + f + '/bestFit')), ErrorCodes.PATH_ERROR, 404);
         }
       });
 
       it('should not route actions of other files', async () => {
         shouldHaveError(await get(api('/gallery/content/missing.txt/icon')), ErrorCodes.DIRECTORY_NOT_FOUND, 404);
-        shouldHaveError(await get(api('/gallery/content/missing.gpx/240')), ErrorCodes.DIRECTORY_NOT_FOUND, 404);
+        shouldHaveError(await get(api('/gallery/content/missing.md/240')), ErrorCodes.DIRECTORY_NOT_FOUND, 404);
       });
     });
 

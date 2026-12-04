@@ -8,9 +8,7 @@ export enum DefaultsJobs {
   'Temp Folder Cleaning' = 6,
   'Album Cover Filling' = 7,
   'Album Cover Reset' = 8,
-  'GPX Compression' = 9,
   'Album Reset' = 10,
-  'Delete Compressed GPX' = 11,
   'Top Pick Sending' = 12
 }
 

@@ -243,9 +243,9 @@ describe('GalleryRouter', (sqlHelper: DBTestHelper) => {
       expect(result.body.error.code).to.be.equal(ErrorCodes.PATH_ERROR);
     });
 
-    it('should return PATH_ERROR for non-existent meta file (gpx)', async () => {
+    it('should return PATH_ERROR for non-existent meta file (md)', async () => {
       const result = await (request.execute(server.Server) as SuperAgentStatic)
-        .get(Config.Server.apiPath + '/gallery/content/nonexistent.gpx');
+        .get(Config.Server.apiPath + '/gallery/content/nonexistent.md');
 
       (result.should as any).have.status(404);
       expect(result.body.error).to.not.be.equal(null);
@@ -253,15 +253,6 @@ describe('GalleryRouter', (sqlHelper: DBTestHelper) => {
       expect(result.body.error.code).to.be.equal(ErrorCodes.PATH_ERROR);
     });
 
-    it('should return PATH_ERROR for non-existent meta file bestFit (gpx)', async () => {
-      const result = await (request.execute(server.Server) as SuperAgentStatic)
-        .get(Config.Server.apiPath + '/gallery/content/nonexistent.gpx/bestFit');
-
-      (result.should as any).have.status(404);
-      expect(result.body.error).to.not.be.equal(null);
-      expect(result.body.result).to.be.equal(null);
-      expect(result.body.error.code).to.be.equal(ErrorCodes.PATH_ERROR);
-    });
   });
 
   describe('Cache-Control', async () => {

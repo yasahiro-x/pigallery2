@@ -465,7 +465,7 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     const parent = TestHelper.getRandomizedDirectoryEntry(null, '.');
     TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 2, 4);
     TestHelper.getRandomizedPhotoEntry(parent, 'Photo2', 2, 3);
-    TestHelper.getRandomizedGPXEntry(parent, 'GPX1');
+    TestHelper.getRandomizedMetaFileEntry(parent, 'Meta1');
     const subDir = TestHelper.getRandomizedDirectoryEntry(parent, 'subDir');
     TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto1', 0, 5);
     TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto2', 0, 3);
@@ -528,14 +528,12 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     const parent = TestHelper.getRandomizedDirectoryEntry();
     TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 2, 3);
     TestHelper.getRandomizedPhotoEntry(parent, 'Photo2', 2, 4);
-    TestHelper.getRandomizedGPXEntry(parent, 'GPX1');
+    TestHelper.getRandomizedMetaFileEntry(parent, 'Meta1');
     DirectoryDTOUtils.removeReferences(parent);
-    Config.MetaFile.gpx = true;
     Config.MetaFile.markdown = true;
     Config.MetaFile.pg2conf = true;
     await im.saveToDB(Utils.clone(parent) as ParentDirectoryDTO);
 
-    Config.MetaFile.gpx = false;
     Config.MetaFile.markdown = false;
     Config.MetaFile.pg2conf = false;
     const conn = await SQLConnection.getConnection();
@@ -589,13 +587,13 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     const gm = new GalleryManagerTest();
     const im = new IndexingManagerTest();
     const session = DBTestHelper.defaultSession;
-    Config.MetaFile.gpx = true;
+    Config.MetaFile.markdown = true;
 
     const parent = TestHelper.getRandomizedDirectoryEntry(null, 'Szülő');
     const photo1 = TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 1);
     const subDir = TestHelper.getRandomizedDirectoryEntry(parent, 'Árvíztűrő');
     TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto1', 2);
-    TestHelper.getRandomizedGPXEntry(subDir, 'GPX1');
+    TestHelper.getRandomizedMetaFileEntry(subDir, 'Meta1');
     const subSubDir = TestHelper.getRandomizedDirectoryEntry(subDir, 'tükörfúrógép');
     TestHelper.getRandomizedPhotoEntry(subSubDir, 'subSubPhoto1', 2);
     DirectoryDTOUtils.removeReferences(parent);
@@ -696,13 +694,12 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     const gm = new GalleryManagerTest();
     const im = new IndexingManagerTest();
     const session = DBTestHelper.defaultSession;
-    Config.MetaFile.gpx = true;
     Config.MetaFile.markdown = true;
     Config.MetaFile.pg2conf = true;
     const parent = TestHelper.getRandomizedDirectoryEntry();
     TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 2, 2);
     TestHelper.getRandomizedPhotoEntry(parent, 'Photo2', 2, 3);
-    TestHelper.getRandomizedGPXEntry(parent, 'GPX1');
+    TestHelper.getRandomizedMetaFileEntry(parent, 'Meta1');
     const subDir = TestHelper.getRandomizedDirectoryEntry(parent, 'subDir');
     const sp1 = TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto1', 1, 5);
     const sp2 = TestHelper.getRandomizedPhotoEntry(subDir, 'subPhoto2', 1, 3);
@@ -761,7 +758,6 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     const im = new IndexingManagerTest();
     const session = DBTestHelper.defaultSession;
 
-    Config.MetaFile.gpx = true;
     Config.MetaFile.markdown = true;
     Config.MetaFile.pg2conf = true;
     const parent = TestHelper.getRandomizedDirectoryEntry();

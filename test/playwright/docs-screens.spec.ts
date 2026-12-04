@@ -12,7 +12,7 @@ import {clickNavbarTab, expectLightboxPhoto, expectVisiblePhotosLoaded} from './
 
 const WIDTH = 1600;
 const HEIGHT = 900;
-// the server generates the thumbnails on the first request and the map tiles come from the internet
+// the server generates the thumbnails on the first request
 const LOAD_TIMEOUT = 20000;
 // its first screen is four of the best photos, so it is the background of most screenshots
 const SHOWCASE_FOLDER = '/gallery/Yosemite%20NP';
@@ -25,7 +25,7 @@ const SEARCH_PERSON = 105; // SearchQueryTypes.person
 const EXACT_MATCH = 1; // TextSearchQueryMatchTypes.exact_match
 
 /**
- * Waits for the animations and for all images on the screen (also the map tiles).
+ * Waits for the animations and for all images on the screen.
  */
 const waitUntilReady = async (page: Page): Promise<void> => {
   await page.waitForTimeout(1000);
@@ -35,11 +35,9 @@ const waitUntilReady = async (page: Page): Promise<void> => {
       return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight;
     };
     return [...document.images].filter(img => onScreen(img) && !img.complete).length +
-      [...document.querySelectorAll('.leaflet-container')].filter(map => onScreen(map) && !map.querySelector('.leaflet-tile-loaded')).length +
       // only the fade in of the photos: the toasts and the lightbox controls disappear if we wait for all animations
       document.getAnimations().filter(a => a.playState === 'running' && (a.effect as KeyframeEffect).target?.closest('app-gallery-grid')).length;
-  }), {message: 'images, map tiles and photo animations on the screen that are not ready', timeout: LOAD_TIMEOUT}).toBe(0);
-  await page.waitForTimeout(500); // Leaflet fades the tiles in without a CSS animation
+  }), {message: 'images and photo animations on the screen that are not ready', timeout: LOAD_TIMEOUT}).toBe(0);
 };
 
 const screenshot = async (page: Page, name: string, clip?: { x: number, y: number, width: number, height: number }): Promise<void> => {
@@ -84,17 +82,6 @@ test.describe('Docs generation', () => {
     await page.locator('div[title="info key: i"]').click();
     await expectLightboxPhoto(page, 'IMG_1148.jpg', LOAD_TIMEOUT);
     await lightboxScreenshot(page, 'lightbox');
-  });
-
-  test('Map', async ({page}) => {
-    // the whole road trip with its GPX tracks
-    await openFolder(page, '/gallery/');
-    await page.locator('app-gallery-map').click();
-    await page.waitForTimeout(1000); // the markers move until the map is zoomed to the photos
-    // the popup of the Grand Teton photo
-    await page.locator('img.photo-icon[src="/pgapi/gallery/content/./IMG_7925.jpg/icon"]').click();
-    await expect(page.locator('.leaflet-popup')).toBeVisible();
-    await screenshot(page, 'map');
   });
 
   test('Search', async ({page}) => {
@@ -272,7 +259,7 @@ const typeSlowly = async (page: Page, text: string): Promise<void> => {
 
 /**
  * Records the tour twice in one browser and keeps only the second one: the first one generates the thumbnails
- * and fills the browser cache (e.g.: map tiles), so the video doesn't show spinners or empty maps.
+ * and fills the browser cache, so the video doesn't show spinners.
  */
 const recordTour = async (browser: Browser): Promise<void> => {
   const context = await browser.newContext({
@@ -359,29 +346,6 @@ const tour = async (page: Page, record: boolean, recordingStarted: number): Prom
   await content;
   await expectVisiblePhotosLoaded(page, LOAD_TIMEOUT);
   await hold(2500);
-
-  // the whole trip on the map, with the GPX tracks
-  await glideAndClick(page, page.locator('nav[aria-label="breadcrumb"] a').first());
-  await expectVisiblePhotosLoaded(page, LOAD_TIMEOUT);
-  await hold(800);
-  await glideAndClick(page, page.locator('app-gallery-map'));
-  await page.waitForTimeout(2000); // also in the warm-up: the map zooms to the photos
-  // zoom into the biggest cluster, then open a photo there
-  const clusters = page.locator('.leaflet-marker-icon.marker-cluster');
-  const counts = (await clusters.allInnerTexts()).map(Number);
-  expect(counts.length, 'photo clusters on the map').toBeGreaterThan(0);
-  await glideAndClick(page, clusters.nth(counts.indexOf(Math.max(...counts))));
-  await page.waitForTimeout(1500); // the zoom animation
-  const photoOnMap = (): Promise<number> => page.locator('img.photo-icon').evaluateAll(icons => icons.findIndex(icon => {
-    const r = icon.getBoundingClientRect();
-    return r.width > 0 && r.left > 50 && r.right < window.innerWidth - 50 && r.top > 50 && r.bottom < window.innerHeight - 50;
-  }));
-  await expect.poll(photoOnMap, {message: 'a photo on the zoomed map'}).toBeGreaterThanOrEqual(0);
-  await glideAndClick(page, page.locator('img.photo-icon').nth(await photoOnMap()));
-  await expect(page.locator('.leaflet-popup')).toBeVisible();
-  await hold(2500);
-  await page.keyboard.press('Escape');
-  await hold(800);
 
   // search with the autocomplete hints
   await glideAndClick(page, page.locator('.search-text'));

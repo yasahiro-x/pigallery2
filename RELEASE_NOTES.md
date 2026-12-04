@@ -7,6 +7,7 @@ Write for users, keep it short, link issues and PRs in full: [#1234](https://git
 
 ## Breaking changes
 - Sharing links are removed (rewrite fork): the share button, the sharing settings and all existing sharing links are gone. The database is rebuilt on the first start
+- Maps are removed (rewrite fork): the map of the gallery and of the info panel, *.gpx tracks, GPX compression and the distance (`km-from:`) search are gone, and so are the Map settings. GPS coordinates and the place names (city, state, country) are still shown and the places are still searchable
 - MySQL needs version 8.0 or newer and MariaDB 10.6 or newer: the persons page now counts the faces with window functions (one query instead of one per person). MySQL 5.7 is no longer supported (it reached its end of life in 2023). SQLite is not affected
 - The failed login log lines quote the user name (`for user:"admin"`), so a user name can't fake a log line. Fail2Ban filters that match up to the IP keep working [#519](https://github.com/bpatrik/pigallery2/issues/519)
 

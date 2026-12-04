@@ -8,12 +8,10 @@ import {NavigationService} from '../../model/navigation.service';
 import {UserRoles} from '../../../../common/entities/UserDTO';
 import {Subscription} from 'rxjs';
 import {PageHelper} from '../../model/page.helper';
-import {PhotoDTO} from '../../../../common/entities/PhotoDTO';
 import {QueryParams} from '../../../../common/QueryParams';
 import {GallerySortingService, GroupedDirectoryContent} from './navigator/sorting.service';
 import {FilterService} from './filter/filter.service';
 import {PiTitleService} from '../../model/pi-title.service';
-import {filterGPXFiles, GPXFilesFilterPipe} from '../../pipes/GPXFilesFilterPipe';
 import {filterMDFiles} from '../../pipes/MDFilesFilterPipe';
 import {ContentLoaderService} from './contentLoader.service';
 import {GalleryLightboxComponent} from './lightbox/lightbox.gallery.component';
@@ -24,9 +22,7 @@ import {PhotoFrameBuilderGalleryComponent} from './photo-frame-builder/photo-fra
 import {GalleryNavigatorComponent} from './navigator/navigator.gallery.component';
 import {DirectoriesComponent} from './directories/directories.component';
 import {GalleryBlogComponent} from './blog/blog.gallery.component';
-import {GalleryMapComponent} from './map/map.gallery.component';
 import {ReloadAfterUpgradeComponent} from '../../model/lazy-loading';
-import {PhotoFilterPipe} from '../../pipes/PhotoFilterPipe';
 import {ContentWrapperWithError} from '../../../../common/entities/ContentWrapper';
 import {SearchQueryUtils} from '../../../../common/SearchQueryUtils';
 import {UploaderService} from './uploader/uploader.service';
@@ -55,11 +51,8 @@ import {SearchQueryParserService} from './search/search-query-parser.service';
     GalleryNavigatorComponent,
     DirectoriesComponent,
     GalleryBlogComponent,
-    GalleryMapComponent,
     ReloadAfterUpgradeComponent,
     GalleryGridComponent,
-    GPXFilesFilterPipe,
-    PhotoFilterPipe,
     UploaderComponent,
     EmptyStateComponent,
     NgIconComponent,
@@ -87,17 +80,11 @@ export class GalleryComponent implements OnInit, OnDestroy {
   public blogOpen = Config.Gallery.TopBlogStartsOpen;
 
   config = Config;
-  public readonly mapEnabled: boolean;
   // keeps showing the previous content while the next one loads
   public readonly directoryContent = linkedSignal<GroupedDirectoryContent | null, GroupedDirectoryContent | null | undefined>({
     source: this.contentService.sortedFilteredContent,
     computation: (content, previous) => content ?? previous?.value
   });
-  public readonly isPhotoWithLocation = computed((): boolean =>
-    !!this.directoryContent()?.mediaGroups.some((mediaGroup) =>
-      mediaGroup.media.some((m: PhotoDTO) => !!m.metadata?.positionData?.GPSData?.longitude)
-    )
-  );
   // a loaded folder or search result without anything in it (the filters are not taken into account)
   public readonly emptyState = computed((): { icon: string, message: string, hint?: string, upload?: boolean } | null => {
     const content = this.contentLoader.content();
@@ -135,7 +122,6 @@ export class GalleryComponent implements OnInit, OnDestroy {
   private routeSubscription: Subscription | null = null;
 
   constructor() {
-    this.mapEnabled = Config.Map.enabled;
     PageHelper.showScrollY('gallery');
   }
 
@@ -146,10 +132,6 @@ export class GalleryComponent implements OnInit, OnDestroy {
   get ShowMarkDown(): boolean {
     const metaFile = this.directoryContent()?.metaFile;
     return this.config.MetaFile.markdown && !!metaFile && (filterMDFiles(metaFile)?.length ?? 0) > 0;
-  }
-
-  get ShowMap(): boolean {
-    return (this.isPhotoWithLocation() || filterGPXFiles(this.directoryContent()?.metaFile).length > 0) && this.mapEnabled;
   }
 
   ngOnDestroy(): void {

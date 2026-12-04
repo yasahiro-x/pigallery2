@@ -182,9 +182,7 @@ export class ContentLoaderService {
           directory: null,
           searchResult: null
         } as PackedContentWrapperWithError;
-        if (isErrorDTO(e) && e.code === ErrorCodes.LocationLookUp_ERROR) {
-          cw.error = $localize`Cannot find location` + ': ' + errorMessage(e);
-        } else if (isErrorDTO(e) && e.code === ErrorCodes.SEARCH_QUERY_TOO_LARGE) {
+        if (isErrorDTO(e) && e.code === ErrorCodes.SEARCH_QUERY_TOO_LARGE) {
           cw.error = $localize`This search is too large for the database. Use fewer items or a lower minimum in its "some of" parts.`;
         } else {
           cw.error = $localize`Unknown server error` + ': ' + errorMessage(e);
