@@ -8,8 +8,6 @@ import {SQLConnection} from '../../../../src/backend/model/database/SQLConnectio
 import {ObjectManagers} from '../../../../src/backend/model/ObjectManagers';
 import {Utils} from '../../../../src/common/Utils';
 import {SuperAgentStatic} from 'superagent';
-import {RouteTestingHelper} from './RouteTestingHelper';
-import {QueryParams} from '../../../../src/common/QueryParams';
 import {TestHelper} from '../../../TestHelper';
 import {ProjectPath} from '../../../../src/backend/ProjectPath';
 import * as chai from "chai";
@@ -36,7 +34,6 @@ describe('PublicRouter', () => {
   const setUp = async () => {
     await sqlHelper.initDB();
     Config.Users.authenticationRequired = true;
-    Config.Sharing.enabled = true;
 
     server = new Server(false);
     await server.onStarted.wait();
@@ -48,64 +45,14 @@ describe('PublicRouter', () => {
     await sqlHelper.clearDB();
   };
 
-  const shouldHaveInjectedUser = (result: any, user: any) => {
-
+  const shouldHaveNoInjectedUser = (result: any) => {
     result.should.have.status(200);
     result.text.should.be.a('string');
-    result.body.should.deep.equal({});
     const startToken = 'ServerInject = {user:';
     const endToken = ', ConfigInject';
-
     const u = JSON.parse(result.text.substring(result.text.indexOf(startToken) + startToken.length, result.text.indexOf(endToken)));
-
-    if (user == null) {
-      expect(u).to.equal(null);
-      return;
-    }
-    // Only public-safe subset is injected; ensure projectionKey is present but do not assert its value
-    expect(u).to.be.an('object');
-    expect(u).to.have.property('name', user.name);
-    expect(u).to.have.property('role', user.role);
-    expect(u).to.have.property('usedSharingKey', user.usedSharingKey);
-    expect(u).to.have.property('projectionKey');
-    expect(u.projectionKey).to.be.a('string').and.to.have.length.greaterThan(0);
-    expect(u).to.deep.equal(user);
+    expect(u).to.equal(null);
   };
-
-
-  describe('/Get share/:' + QueryParams.gallery.sharingKey_params, () => {
-
-    beforeEach(setUp);
-    afterEach(tearDown);
-
-    const fistLoad = async (srv: Server, sharingKey: string): Promise<any> => {
-      return (request.execute(srv.Server) as SuperAgentStatic)
-        .get('/share/' + sharingKey);
-    };
-
-    it('should not get default user with passworded share  without required password', async () => {
-      Config.Sharing.passwordRequired = false;
-      const sharing = await RouteTestingHelper.createSharing(testUser, 'secret_pass');
-      const res = await fistLoad(server, sharing.sharingKey);
-      shouldHaveInjectedUser(res, null);
-    });
-
-    it('should not get default user with passworded share share with required password', async () => {
-      Config.Sharing.passwordRequired = true;
-      const sharing = await RouteTestingHelper.createSharing(testUser, 'secret_pass');
-      const res = await fistLoad(server, sharing.sharingKey);
-      shouldHaveInjectedUser(res, null);
-    });
-
-
-    it('should get default user with no-password share', async () => {
-      Config.Sharing.passwordRequired = false;
-      const sharing = await RouteTestingHelper.createSharing(testUser);
-      const res = await fistLoad(server, sharing.sharingKey);
-      shouldHaveInjectedUser(res, RouteTestingHelper.getExpectedSharingUserForUI(sharing));
-    });
-
-  });
 
   describe('Icon caching', () => {
     beforeEach(setUp);
@@ -365,7 +312,7 @@ describe('PublicRouter', () => {
         expect(res.text, l).to.not.contain('<%');
         expect(res.text, l).to.contain('<base href="' + Config.Server.getAppUrl() + '"/>');
         expect(res.text, l).to.contain('<meta name="custom-head" content="árvíztűrő">');
-        shouldHaveInjectedUser(res, null);
+        shouldHaveNoInjectedUser(res);
         const config = res.text.substring(res.text.indexOf('ConfigInject: ') + 'ConfigInject: '.length, res.text.indexOf(', UIExtensionConfigs'));
         expect(JSON.parse(config).Server.applicationTitle, l).to.equal(Config.Server.applicationTitle);
       }

@@ -5,7 +5,6 @@ import type {SessionContext} from './SessionContext';
 import {SearchQueryUtils} from '../../common/SearchQueryUtils';
 import {SQLConnection} from './database/SQLConnection';
 import {DirectoryEntity} from './database/enitites/DirectoryEntity';
-import {ObjectManagers} from './ObjectManagers';
 import {GalleryManager} from './database/GalleryManager';
 import {sqlIgnoresAccents} from './database/enitites/EntityUtils';
 import {DiskManager} from './fileaccess/DiskManager';
@@ -34,17 +33,12 @@ export interface DirectoryFilter {
  * - A directory matching all allow lists is available.
  * - Users can open the parents of the available directories (their content is hidden).
  *   These parents are found from the path for anchored searches (exact path, 'path/*'), otherwise from the DB.
- * - Sharing users can't open parents.
- * - Sharing without directory query: only directories with visible photos are available,
- *   directories with visible photos below them are parents.
  */
 export class DirectoryAccess {
   // Plain lists for checking a single directory without DB access.
   // A directory is available if it matches every allow list and none of the block list entries.
   allowLists?: DirectorySearch[][];
   blockList?: DirectorySearch[];
-  // Sharing without directory query: only directories with visible photos are available
-  byPhotos?: boolean;
   // The same lists as SQL filters for listing directories
   allowQuery?: DirectoryFilter;
   notBlockedQuery?: DirectoryFilter; // this is the negated block list
@@ -53,13 +47,9 @@ export class DirectoryAccess {
   declare private readonly context: SessionContext;
 
   constructor(context: SessionContext, init: Partial<Pick<DirectoryAccess,
-    'allowLists' | 'blockList' | 'byPhotos' | 'allowQuery' | 'notBlockedQuery'>> = {}) {
+    'allowLists' | 'blockList' | 'allowQuery' | 'notBlockedQuery'>> = {}) {
     Object.defineProperty(this, 'context', {value: context, enumerable: false});
     Object.assign(this, init);
-  }
-
-  get isSharing(): boolean {
-    return !!this.context?.user?.usedSharingKey;
   }
 
   // The lists are also applied in SQL (allowQuery, notBlockedQuery): the checks here ignore the accents the same way
@@ -85,14 +75,8 @@ export class DirectoryAccess {
     if (this.isBlocked(dirPath)) {
       return DirectoryAccessTypes.none;
     }
-    if (this.byPhotos) {
-      return this.getAccessByPhotos(dirPath);
-    }
     if (this.isAllowed(dirPath)) {
       return DirectoryAccessTypes.available;
-    }
-    if (this.isSharing) {
-      return DirectoryAccessTypes.none;
     }
     if (this.isAnchoredParent(dirPath)) {
       return DirectoryAccessTypes.parent;
@@ -109,11 +93,10 @@ export class DirectoryAccess {
    */
   public getAvailableParents(dirPath: string): boolean[] {
     const segments = SearchQueryUtils.normalizeDirectoryPath(dirPath).split('/').filter(s => s !== '');
-    const strict = this.isSharing && !this.byPhotos;
     // segments.length parents: root, segments[0], segments[0]/segments[1], ...
     return segments.map((_, i) => {
       const parent = segments.slice(0, i).join('/');
-      return !this.isBlocked(parent) && (!strict || this.isAllowed(parent));
+      return !this.isBlocked(parent);
     });
   }
 
@@ -121,9 +104,6 @@ export class DirectoryAccess {
    * Directories in search results and autocomplete need to be available (not just parents)
    */
   public isListedInSearch(cache: DirectoryCacheDTO | undefined): boolean {
-    if (this.byPhotos) {
-      return (cache?.mediaCount ?? 0) > 0;
-    }
     return (cache?.recursiveMediaCount ?? 0) > 0;
   }
 
@@ -148,15 +128,11 @@ export class DirectoryAccess {
     if (!subDirs || subDirs.length === 0) {
       return subDirs;
     }
-    if (!this.blockList && !this.allowLists && !this.byPhotos) {
+    if (!this.blockList && !this.allowLists) {
       return subDirs;
     }
     const relPath = (d: { path: string, name: string }) =>
       SearchQueryUtils.normalizeDirectoryPath(path.join(d.path, d.name));
-
-    if (this.byPhotos) {
-      return subDirs.filter(d => !this.isBlocked(relPath(d)) && (d.cache?.recursiveMediaCount ?? 0) > 0);
-    }
 
     // first path segments (below the listed directory) of the available directories, only loaded if needed
     let availableBelow: Set<string> | null = null;
@@ -181,9 +157,6 @@ export class DirectoryAccess {
         ret.push(d);
         continue;
       }
-      if (this.isSharing) {
-        continue;
-      }
       if (this.isAnchoredParent(p) ||
         (this.needsDBForParents() && (await getAvailableBelow()).has(d.name.toLowerCase()))) {
         ret.push(d);
@@ -204,31 +177,6 @@ export class DirectoryAccess {
   private needsDBForParents(): boolean {
     const list = this.allowLists?.[0];
     return !!list && list.some(d => !SearchQueryUtils.isDirectorySearchAnchored(d));
-  }
-
-  private async getAccessByPhotos(dirPath: string): Promise<DirectoryAccessTypes> {
-    const p = GalleryManager.parseRelativeDirPath(dirPath);
-    const connection = await SQLConnection.getConnection();
-    const dir = await connection
-      .getRepository(DirectoryEntity)
-      .createQueryBuilder('directory')
-      .where('directory.name = :name AND directory.path = :path', {name: p.name, path: p.parent})
-      .leftJoinAndSelect('directory.cache', 'cache', 'cache.projectionKey = :pk AND cache.valid = 1', {pk: this.context.user.projectionKey})
-      .select(['directory.id', 'directory.name', 'directory.path', 'cache'])
-      .getOne();
-    if (!dir) {
-      return DirectoryAccessTypes.none;
-    }
-    if (!dir.cache?.valid) {
-      dir.cache = await ObjectManagers.getInstance().ProjectedCacheManager.setAndGetCacheForDirectory(connection, this.context, dir);
-    }
-    if (dir.cache.mediaCount > 0) {
-      return DirectoryAccessTypes.available;
-    }
-    if ((dir.cache.recursiveMediaCount ?? 0) > 0) {
-      return DirectoryAccessTypes.parent;
-    }
-    return DirectoryAccessTypes.none;
   }
 
   /**

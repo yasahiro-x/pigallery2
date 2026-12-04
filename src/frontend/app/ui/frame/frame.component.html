@@ -52,16 +52,6 @@
                 <app-gallery-search />
               </li>
             }
-            @if (showShare()) {
-              <li class="nav-item d-xl-block d-none">
-                <app-gallery-share />
-              </li>
-            }
-            @if (authenticationRequired && user() && showShare()) {
-              <li class="nav-item divider-vertical  d-xl-block d-none"
-                >
-              </li>
-            }
             @if (authenticationRequired && user(); as user) {
               <li class="nav-item me-2 ms-2 navbar-text d-xl-block d-none">
                 <span style="white-space: nowrap;">
@@ -104,11 +94,6 @@
                       <app-language class="navbar-btn d-inline-block float-end" />
                     </div>
                   </li>
-                  @if (showShare()) {
-                    <li class="nav-item d-xl-none">
-                      <app-gallery-share [dropDownItem]="true" />
-                    </li>
-                  }
                   @if (themesEnabled) {
                     <li role="menuitem">
                       <div class="dropdown-item bg-transparent">
@@ -263,7 +248,7 @@
                         </li>
                       }
                       <li role="menuitem">
-                        <!-- also for sharing guests: everyone may see what this app is; the query keeps the sharing -->
+                        <!-- everyone may see what this app is -->
                         <a class="dropdown-item" id="menu-about" [routerLink]="['/about']" [queryParams]="queryService.params()">
                           <ng-icon name="ionInformationCircleOutline" />
                           <ng-container i18n>About</ng-container>

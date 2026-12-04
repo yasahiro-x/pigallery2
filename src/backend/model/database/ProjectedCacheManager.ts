@@ -6,7 +6,6 @@ import {ProjectedAlbumCacheEntity} from './enitites/album/ProjectedAlbumCacheEnt
 import {DirectoryEntity} from './enitites/DirectoryEntity';
 import {ObjectManagers} from '../ObjectManagers';
 import {UserEntity} from './enitites/UserEntity';
-import {SharingEntity} from './enitites/SharingEntity';
 import {IObjectManager} from './IObjectManager';
 import {DirectoryPathDTO} from '../../../common/entities/DirectoryDTO';
 import {DiskManager} from '../fileaccess/DiskManager';
@@ -43,7 +42,7 @@ export class ProjectedCacheManager implements IObjectManager {
   }
 
   /**
-   * Includes all possible projection keys, including the default one and sharing keys too.
+   * Includes all possible projection keys, including the default one.
    */
   public async getAllProjections(): Promise<string[]> {
     const connection = await SQLConnection.getConnection();
@@ -70,20 +69,6 @@ export class ProjectedCacheManager implements IObjectManager {
         activeKeys.add(sm.getProjectionKeyForUser(user));
       } catch (e) {
         Logger.warn(LOG_TAG, 'Skipping invalid user projection for user id=' + user.id + ': ' + (e as Error)?.message);
-      }
-    }
-
-    // Sharings
-    const shares = await connection.getRepository(SharingEntity)
-      .createQueryBuilder('share')
-      .leftJoinAndSelect('share.creator', 'creator')
-      .getMany();
-    for (const s of shares) {
-      try {
-        activeKeys.add(sm.createProjectionKey(sm.buildAllowListForSharing(s)));
-      } catch (e) {
-        // an invalid sharing can't be opened, so it has no projection
-        Logger.warn(LOG_TAG, 'Skipping invalid sharing ' + s.sharingKey + ': ' + (e as Error)?.message);
       }
     }
 

@@ -1,17 +1,15 @@
 import { Component, OnDestroy, OnInit, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import {AuthenticationService} from '../../model/network/authentication.service';
-import {ActivatedRoute, Params, Router} from '@angular/router';
+import {ActivatedRoute, Params} from '@angular/router';
 import {ContentService} from './content.service';
 import {GalleryGridComponent} from './grid/grid.gallery.component';
 import {Config} from '../../../../common/config/public/Config';
-import {ShareService} from './share.service';
 import {NavigationService} from '../../model/navigation.service';
 import {UserRoles} from '../../../../common/entities/UserDTO';
-import {interval, Observable, Subscription} from 'rxjs';
+import {Subscription} from 'rxjs';
 import {PageHelper} from '../../model/page.helper';
 import {PhotoDTO} from '../../../../common/entities/PhotoDTO';
 import {QueryParams} from '../../../../common/QueryParams';
-import {take} from 'rxjs/operators';
 import {GallerySortingService, GroupedDirectoryContent} from './navigator/sorting.service';
 import {FilterService} from './filter/filter.service';
 import {PiTitleService} from '../../model/pi-title.service';
@@ -45,10 +43,7 @@ import {SearchQueryParserService} from './search/search-query-parser.service';
   host: {
     '(dragover)': 'onDragOver($event)',
     '(dragleave)': 'onDragLeave($event)',
-    '(drop)': 'onDrop($event)',
-    '(contextmenu)': 'onMediaSaveAttempt($event)',
-    '(dragstart)': 'onMediaSaveAttempt($event)',
-    '[class.prevent-download]': '!canDownload()'
+    '(drop)': 'onDrop($event)'
   },
   templateUrl: './gallery.component.html',
   styleUrl: './gallery.component.css',
@@ -76,9 +71,6 @@ export class GalleryComponent implements OnInit, OnDestroy {
   contentService = inject(ContentService);
   galleryService = inject(GalleryService);
   private authService = inject(AuthenticationService);
-  protected readonly canDownload = this.authService.canDownload;
-  private router = inject(Router);
-  private shareService = inject(ShareService);
   private route = inject(ActivatedRoute);
   private navigation = inject(NavigationService);
   private filterService = inject(FilterService);
@@ -91,18 +83,10 @@ export class GalleryComponent implements OnInit, OnDestroy {
   readonly grid = viewChild(GalleryGridComponent);
 
   public readonly showSearchBar = signal(false);
-  public readonly showShare = signal(false);
   public readonly showRandomPhotoBuilder = signal(false);
   public blogOpen = Config.Gallery.TopBlogStartsOpen;
 
   config = Config;
-  // the remaining time of the sharing; hours, minutes and seconds are two digits
-  public readonly countDown = signal<{
-    day: number;
-    hour: string;
-    minute: string;
-    second: string;
-  } | null>(null);
   public readonly mapEnabled: boolean;
   // keeps showing the previous content while the next one loads
   public readonly directoryContent = linkedSignal<GroupedDirectoryContent | null, GroupedDirectoryContent | null | undefined>({
@@ -148,13 +132,7 @@ export class GalleryComponent implements OnInit, OnDestroy {
   // a photo frame (a playing slideshow) with nothing to show (#1313)
   public readonly isEmptyFrame = computed((): boolean => this.lightboxService.playback() && this.emptyState() !== null);
   public isUploadOver = false;
-  // the server was asked once whether the sharing ended, when its countdown reached zero
-  private expiryChecked = false;
-  private $counter!: Observable<number>; // set by ngOnInit()
-  private subscription: { route: Subscription | null, timer: Subscription | null } = {
-    route: null,
-    timer: null,
-  };
+  private routeSubscription: Subscription | null = null;
 
   constructor() {
     this.mapEnabled = Config.Map.enabled;
@@ -174,88 +152,24 @@ export class GalleryComponent implements OnInit, OnDestroy {
     return (this.isPhotoWithLocation() || filterGPXFiles(this.directoryContent()?.metaFile).length > 0) && this.mapEnabled;
   }
 
-  updateTimer(t: number): void {
-    const sharing = this.shareService.sharing();
-    if (sharing == null) {
-      return;
-    }
-    // if the timer is longer than 10 years, just do not show it
-    if (
-      (sharing.expires - Date.now()) /
-      1000 /
-      86400 /
-      365 >
-      10
-    ) {
-      return;
-    }
-
-    // never below zero (#1307)
-    t = Math.max(0, Math.floor(
-      (sharing.expires - Date.now()) / 1000
-    ));
-    if (t === 0 && !this.expiryChecked) {
-      // the server decides whether the sharing ended (the clock of the browser can be off):
-      // for an ended one it answers 401, and the guest gets the invalid link page
-      this.expiryChecked = true;
-      this.contentLoader.reloadCurrentContent().catch(console.error);
-    }
-    const day = Math.floor(t / 86400);
-    t -= day * 86400;
-    const hour = Math.floor(t / 3600) % 24;
-    t -= hour * 3600;
-    const minute = Math.floor(t / 60) % 60;
-    t -= minute * 60;
-    const second = t % 60;
-    const twoDigits = (n: number): string => ('0' + n).slice(-2);
-    this.countDown.set({day, hour: twoDigits(hour), minute: twoDigits(minute), second: twoDigits(second)});
-  }
-
   ngOnDestroy(): void {
-    if (this.subscription.route !== null) {
-      this.subscription.route.unsubscribe();
-    }
-    if (this.subscription.timer !== null) {
-      this.subscription.timer.unsubscribe();
-    }
+    this.routeSubscription?.unsubscribe();
   }
 
   async ngOnInit(): Promise<boolean | undefined> {
-    await this.shareService.wait();
     if (!this.authService.isAuthenticated()) {
       return this.navigation.toLogin();
     }
     this.showSearchBar.set(this.authService.canSearch());
-    this.showShare.set(
-      Config.Sharing.enabled &&
-      this.authService.isAuthorized(UserRoles.User));
     this.showRandomPhotoBuilder.set(
       Config.RandomPhoto.enabled &&
       this.authService.isAuthorized(UserRoles.User));
-    this.subscription.route = this.route.params.subscribe(this.onRoute);
-
-    if (this.shareService.isSharing()) {
-      this.$counter = interval(1000);
-      this.subscription.timer = this.$counter.subscribe((x): void =>
-        this.updateTimer(x)
-      );
-    }
+    this.routeSubscription = this.route.params.subscribe(this.onRoute);
     return undefined;
   }
 
   retry(): void {
     this.contentLoader.reloadCurrentContent().catch(console.error);
-  }
-
-  /**
-   * A sharing that prevents downloading blocks "Save image as" (right click) and dragging the photos and videos out.
-   * Not bulletproof: anything the browser shows can still be saved.
-   */
-  onMediaSaveAttempt(event: Event): void {
-    const target = event.target as HTMLElement | null;
-    if (!this.canDownload() && (target?.tagName === 'IMG' || target?.tagName === 'VIDEO')) {
-      event.preventDefault();
-    }
   }
 
   onDragOver(event: DragEvent): void {
@@ -286,7 +200,7 @@ export class GalleryComponent implements OnInit, OnDestroy {
     }
   }
 
-  private onRoute = async (params: Params): Promise<void> => {
+  private onRoute = (params: Params): void => {
     const searchQuery = SearchQueryUtils.parseURLifiedQuery(params[QueryParams.gallery.search.query]);
     if (searchQuery && !SearchQueryUtils.isKnownQuery(searchQuery)) {
       this.contentLoader.showBrokenSearchLink();
@@ -295,27 +209,6 @@ export class GalleryComponent implements OnInit, OnDestroy {
     if (searchQuery) {
       this.contentLoader.search(searchQuery).catch(console.error);
       this.piTitleService.setSearchTitle(searchQuery);
-      return;
-    }
-
-    if (
-      params[QueryParams.gallery.sharingKey_params] &&
-      params[QueryParams.gallery.sharingKey_params] !== ''
-    ) {
-      const sharing = await this.shareService.currentSharing
-        .pipe(take(1))
-        .toPromise();
-      const qParams: Record<string, string | null> = {};
-      qParams[QueryParams.gallery.sharingKey_query] =
-        this.shareService.getSharingKey();
-      const route = this.shareService.getDefaultRoute(sharing);
-      if (!route) {
-        console.error('Sharing has nothing to open');
-        return;
-      }
-      this.router
-        .navigate(route, {queryParams: qParams})
-        .catch(console.error);
       return;
     }
 

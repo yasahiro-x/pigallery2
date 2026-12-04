@@ -1,6 +1,6 @@
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ActivatedRoute, provideRouter} from '@angular/router';
-import {BehaviorSubject, of} from 'rxjs';
+import {of} from 'rxjs';
 import {ChangeDetectorRef, signal} from '@angular/core';
 import {provideHttpClient, withXhr} from '@angular/common/http';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
@@ -9,7 +9,6 @@ import {GalleryComponent} from './gallery.component';
 import {ContentLoaderService} from './contentLoader.service';
 import {ContentService} from './content.service';
 import {AuthenticationService} from '../../model/network/authentication.service';
-import {ShareService} from './share.service';
 import {NavigationService} from '../../model/navigation.service';
 import {FilterService} from './filter/filter.service';
 import {GallerySortingService, GroupedDirectoryContent} from './navigator/sorting.service';
@@ -63,19 +62,9 @@ class MockAuthenticationService {
   readonly user = signal(null);
   isAuthenticated = vi.fn().mockReturnValue(true);
   canSearch = vi.fn().mockReturnValue(true);
-  canDownload = vi.fn().mockReturnValue(true);
   isAuthorized = vi.fn().mockReturnValue(true);
   isAdmin = vi.fn().mockReturnValue(false);
   logout = vi.fn(); // Also add logout method if needed
-}
-
-class MockShareService {
-  readonly sharing = signal(null);
-  currentSharing = new BehaviorSubject(null);
-
-  wait = vi.fn().mockReturnValue(Promise.resolve());
-  isSharing = vi.fn().mockReturnValue(false);
-  getSharingKey = vi.fn().mockReturnValue('test-key');
 }
 
 class MockNavigationService {
@@ -131,7 +120,6 @@ describe('GalleryComponent', () => {
   let fixture: ComponentFixture<GalleryComponent>;
   let mockContentLoader: MockContentLoaderService;
   let mockAuthService: MockAuthenticationService;
-  let mockShareService: MockShareService;
   let mockCacheService: MockCacheService;
   const playback = signal(false);
 
@@ -147,7 +135,6 @@ describe('GalleryComponent', () => {
 
     mockContentLoader = new MockContentLoaderService();
     mockAuthService = new MockAuthenticationService();
-    mockShareService = new MockShareService();
     mockCacheService = new MockCacheService();
     playback.set(false);
 
@@ -160,7 +147,6 @@ describe('GalleryComponent', () => {
         {provide: ContentLoaderService, useValue: mockContentLoader},
         {provide: ContentService, useClass: MockContentService},
         {provide: AuthenticationService, useValue: mockAuthService},
-        {provide: ShareService, useValue: mockShareService},
         {provide: NavigationService, useClass: MockNavigationService},
         {provide: FilterService, useClass: MockFilterService},
         {provide: GallerySortingService, useClass: MockGallerySortingService},
@@ -210,7 +196,6 @@ describe('GalleryComponent', () => {
 
   it('should initialize with default values', () => {
     expect(component.showSearchBar()).toBe(false);
-    expect(component.showShare()).toBe(false);
     expect(component.showRandomPhotoBuilder()).toBe(false);
     expect(component.blogOpen).toBe(Config.Gallery.TopBlogStartsOpen);
     expect(component.mapEnabled).toBe(Config.Map.enabled);
@@ -285,40 +270,6 @@ describe('GalleryComponent', () => {
       fixture.detectChanges();
 
       expect(emptyState()).toBeNull();
-    });
-  });
-
-  describe('countdown of a sharing (#1307)', () => {
-    const NOW = new Date(2026, 10, 12, 12, 0, 0).getTime();
-
-    beforeEach(() => {
-      vi.useFakeTimers();
-      vi.setSystemTime(NOW);
-    });
-
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-
-    const expiresIn = (ms: number): void =>
-      (mockShareService.sharing as unknown as ReturnType<typeof signal<{ expires: number } | null>>).set({expires: NOW + ms});
-
-    it('should show the time left', () => {
-      expiresIn(((24 + 1) * 60 + 1) * 60 * 1000 + 1000);
-      component.updateTimer(0);
-      expect(component.countDown()).toEqual({day: 1, hour: '01', minute: '01', second: '01'});
-      expect(mockContentLoader.reloadCurrentContent).not.toHaveBeenCalled();
-    });
-
-    // the server decides whether the sharing ended: the browser's clock can be off
-    it('should stop at zero and ask the server once', () => {
-      expiresIn(-5000);
-      component.updateTimer(0);
-      vi.setSystemTime(NOW + 1000);
-      component.updateTimer(1);
-
-      expect(component.countDown()).toEqual({day: 0, hour: '00', minute: '00', second: '00'});
-      expect(mockContentLoader.reloadCurrentContent).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -555,17 +506,6 @@ describe('GalleryComponent', () => {
       expect(component.showSearchBar()).toBe(false);
     });
 
-    it('should set showShare based on config and authorization', async () => {
-      Config.Sharing.enabled = true;
-      mockAuthService.isAuthorized.mockReturnValue(true);
-      await component.ngOnInit();
-      expect(component.showShare()).toBe(true);
-
-      Config.Sharing.enabled = false;
-      await component.ngOnInit();
-      expect(component.showShare()).toBe(false);
-    });
-
     it('should set showRandomPhotoBuilder based on config and authorization', async () => {
       Config.RandomPhoto.enabled = true;
       mockAuthService.isAuthorized.mockReturnValue(true);
@@ -577,35 +517,6 @@ describe('GalleryComponent', () => {
       expect(component.showRandomPhotoBuilder()).toBe(false);
     });
 
-    describe('sharing that prevents downloading (#1158)', () => {
-      // right click (and a long press on Android) and dragging a photo out; returns whether it got blocked
-      const blocked = (type: 'contextmenu' | 'dragstart', tag: 'img' | 'video' | 'div'): boolean => {
-        const element = document.createElement(tag);
-        fixture.nativeElement.appendChild(element);
-        const event = new Event(type, {bubbles: true, cancelable: true});
-        element.dispatchEvent(event);
-        element.remove();
-        return event.defaultPrevented;
-      };
-
-      it('should block saving the photos and videos', () => {
-        mockAuthService.canDownload.mockReturnValue(false);
-        fixture.detectChanges();
-        expect(fixture.nativeElement.classList.contains('prevent-download'), 'no long press menu on iOS').toBe(true);
-        for (const type of ['contextmenu', 'dragstart'] as const) {
-          expect(blocked(type, 'img'), type + ' img').toBe(true);
-          expect(blocked(type, 'video'), type + ' video').toBe(true);
-          expect(blocked(type, 'div'), type + ' anything else').toBe(false);
-        }
-      });
-
-      it('should not block anything otherwise', () => {
-        fixture.detectChanges();
-        expect(fixture.nativeElement.classList.contains('prevent-download')).toBe(false);
-        expect(blocked('contextmenu', 'img')).toBe(false);
-        expect(blocked('dragstart', 'img')).toBe(false);
-      });
-    });
   });
 
   describe('component lifecycle', () => {

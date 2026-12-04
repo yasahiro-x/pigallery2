@@ -35,8 +35,6 @@ import {FileDTO} from '../../../../../src/common/entities/FileDTO';
 import {SortByTypes} from '../../../../../src/common/entities/SortingMethods';
 import {SessionUser, SessionContext} from '../../../../../src/backend/model/SessionContext';
 import {UserRoles} from '../../../../../src/common/entities/UserDTO';
-import {UserEntity} from '../../../../../src/backend/model/database/enitites/UserEntity';
-import {SharingEntity} from '../../../../../src/backend/model/database/enitites/SharingEntity';
 import {SearchQueryTooLargeException} from '../../../../../src/backend/exceptions/SearchQueryTooLargeException';
 
 const deepEqualInAnyOrder = require('deep-equal-in-any-order');
@@ -2377,15 +2375,6 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
         ...u
       } as SessionUser);
 
-    const sharingSession = (s: Partial<SharingEntity>): Promise<SessionContext> => {
-      const sm = ObjectManagers.getInstance().SessionManager;
-      return sm.buildContext(sm.createSharingUser({
-        sharingKey: 'key',
-        creator: {id: 1, name: 'creator', role: UserRoles.Admin} as UserEntity,
-        ...s
-      } as unknown as SharingEntity));
-    };
-
     const searchMediaNames = async (session: SessionContext, q: SearchQueryDTO) =>
       (await ObjectManagers.getInstance().SearchManager.search(session, q)).media.map(m => m.name.split('_')[0]).sort();
     const searchDirNames = async (session: SessionContext, q: SearchQueryDTO) =>
@@ -2435,19 +2424,10 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
       expect(ac.map(a => a.value)).to.deep.equal(['public']);
     });
 
-    it('sharing directory query limits the directories and the media', async () => {
-      const s = await sharingSession({directoryQuery: glob('public/*')});
+    it('a directory allow list limits the directories and the media', async () => {
+      const s = await buildSession({allowDirectoryList: [glob('public/*')]});
       expect(await searchMediaNames(s, anyPhoto)).to.deep.equal(['publicPhoto', 'subPhoto']);
       expect(await searchDirNames(s, dirSearch('u'))).to.deep.equal(['public', 'sub']);
-    });
-
-    it('search sharing lists only directories with visible photos', async () => {
-      const s = await sharingSession({searchQuery: fileName('subPhoto')});
-      expect(await searchMediaNames(s, anyPhoto)).to.deep.equal(['subPhoto']);
-      // public only has photos below it
-      expect(await searchDirNames(s, dirSearch('u'))).to.deep.equal(['sub']);
-      const ac = await ObjectManagers.getInstance().SearchManager.autocomplete(s, 'u', SearchQueryTypes.directory);
-      expect(ac.map(a => a.value)).to.deep.equal(['sub']);
     });
 
     // keep it last: it adds a directory to the test gallery
@@ -2457,7 +2437,7 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
       await ObjectManagers.getInstance().IndexingManager.saveToDB(underscore as ParentDirectoryDTO);
 
       expect(await searchMediaNames(DBTestHelper.defaultSession, dq('under_score'))).to.deep.equal(['underscorePhoto']);
-      const s = await sharingSession({directoryQuery: dq('under_score')});
+      const s = await buildSession({allowDirectoryList: [dq('under_score')]});
       expect(await searchMediaNames(s, anyPhoto)).to.deep.equal(['underscorePhoto']);
       // '_' and '%' would match any characters if they were not escaped
       expect(await searchMediaNames(DBTestHelper.defaultSession, dq('publi_'))).to.deep.equal([]);

@@ -4,9 +4,7 @@ import {NetworkService} from '../../model/network/network.service';
 import {ContentWrapperUtils, ContentWrapperWithError, PackedContentWrapperWithError} from '../../../../common/entities/ContentWrapper';
 import {SubDirectoryDTO,} from '../../../../common/entities/DirectoryDTO';
 import {GalleryCacheService} from './cache.gallery.service';
-import {EMPTY, firstValueFrom, from, Subject, timer} from 'rxjs';
-import {Config} from '../../../../common/config/public/Config';
-import {ShareService} from './share.service';
+import {EMPTY, from, Subject, timer} from 'rxjs';
 import {QueryParams} from '../../../../common/QueryParams';
 import {ErrorCodes, ErrorDTO, errorMessage, isErrorDTO} from '../../../../common/entities/Error';
 import {Router} from '@angular/router';
@@ -21,7 +19,6 @@ import {ToastService} from '../toast/toast.service';
 export class ContentLoaderService {
   private networkService = inject(NetworkService);
   private galleryCacheService = inject(GalleryCacheService);
-  private shareService = inject(ShareService);
   private galleryService = inject(GalleryService);
   private router = inject(Router);
   private toastService = inject(ToastService);
@@ -91,12 +88,6 @@ export class ContentLoaderService {
 
     // prepare server request
     const params: Record<string, unknown> = {};
-    if (Config.Sharing.enabled === true) {
-      if (this.shareService.isSharing()) {
-        params[QueryParams.gallery.sharingKey_query] =
-          this.shareService.getSharingKey();
-      }
-    }
     let cw: PackedContentWrapperWithError | null;
 
     try {
@@ -158,16 +149,9 @@ export class ContentLoaderService {
     const normalize = (d: string) => (d || '').replace(/\\/g, '/').split('/').filter(s => s !== '' && s !== '.').join('/');
     this.notFoundDirectories.add(normalize(directoryName));
 
-    let route: string[] | null;
-    if (this.shareService.isSharing()) {
-      // the sharing loads in parallel with the content, so the 404 can arrive first
-      const sharing = this.shareService.sharing() ?? await firstValueFrom(this.shareService.currentSharing);
-      route = this.shareService.getDefaultRoute(sharing);
-    } else {
-      route = ['/gallery', ''];
-    }
-    const isNotFoundDirectory = route && route[0] === '/gallery' && this.notFoundDirectories.has(normalize(route[1]));
-    if (!route || isNotFoundDirectory) {
+    const route = ['/gallery', ''];
+    const isNotFoundDirectory = route[0] === '/gallery' && this.notFoundDirectories.has(normalize(route[1]));
+    if (isNotFoundDirectory) {
       this.setContent({error: $localize`Directory not found`} as ContentWrapperWithError);
       return;
     }
@@ -176,12 +160,7 @@ export class ContentLoaderService {
       text: $localize`Folder "${directoryName}:FOLDER:" not found. Showing Home.`,
       timeout: ToastService.TIMEOUT
     });
-    const queryParams: Record<string, string> = {};
-    const sharingKey = this.shareService.getSharingKey();
-    if (this.shareService.isSharing() && sharingKey) {
-      queryParams[QueryParams.gallery.sharingKey_query] = sharingKey;
-    }
-    await this.router.navigate(route, {queryParams});
+    await this.router.navigate(route);
   }
 
   public async search(query: SearchQueryDTO, forceReload = false): Promise<void> {

@@ -86,8 +86,6 @@ export class GalleryMWs {
             10
           ),
           {
-            // sharing without directory query only sees already indexed directories with visible photos
-            allowIndexing: !RequestSession.getContext(req).directoryAccess.byPhotos,
             // parents only show the way to the available directories
             withMetaFiles: access === DirectoryAccessTypes.available
           }
@@ -123,10 +121,6 @@ export class GalleryMWs {
 
     if (Config.Search.enabled === false || !req.resultPipe) {
       return next();
-    }
-
-    if (RequestSession.getContext(req).user.preventDownload) {
-      return next(new ErrorDTO(ErrorCodes.NOT_AUTHORISED, 'Downloading is disabled for this sharing'));
     }
 
     // Handle search-query-based zip

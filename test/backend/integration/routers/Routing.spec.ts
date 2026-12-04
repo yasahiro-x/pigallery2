@@ -129,7 +129,6 @@ describe('Routing', () => {
     setUpMedia();
     Config.Users.authenticationRequired = authenticationRequired;
     Config.Media.Video.enabled = true;
-    Config.Sharing.enabled = true;
     Config.Upload.enabled = true;
     Config.Media.folder = mediaDir;
     Config.Media.tempFolder = path.join(tmpDir, 'temp');
@@ -405,7 +404,7 @@ describe('Routing', () => {
     });
   });
 
-  describe('sharing and upload', () => {
+  describe('session and upload', () => {
     const adminUser: UserDTO = {id: 1, name: 'admin', password: 'admin', role: UserRoles.Admin};
     let cookie: string[];
 
@@ -419,16 +418,6 @@ describe('Routing', () => {
     });
     after(tearDown);
 
-    const createSharing = (dir: string): Promise<Res> =>
-      postJson(api('/share/' + dir), {createSharing: {valid: 60 * 1000}}, {Cookie: cookie});
-
-    const sharedDirectory = async (dir: string): Promise<string> => {
-      const res = await createSharing(dir);
-      expect(res.status, dir).to.equal(200);
-      expect(res.json.error, dir).to.equal(null);
-      return res.json.result.directoryQuery.value;
-    };
-
     it('should not let other sites send the session with their POST requests (CSRF)', () => {
       expect(cookie.length).to.be.greaterThan(0);
       for (const c of cookie) {
@@ -436,32 +425,10 @@ describe('Routing', () => {
       }
     });
 
-    it('should share folders', async () => {
-      expect(await sharedDirectory('')).to.equal(path.sep);
-      expect(await sharedDirectory('/')).to.equal(path.sep);
-      expect(await sharedDirectory('formats')).to.equal('formats');
-      expect(await sharedDirectory(enc(ACCENTED + '/sub folder'))).to.equal(path.join(ACCENTED, 'sub folder'));
-      expect(await sharedDirectory(encodeURIComponent(ACCENTED + '/sub folder'))).to.equal(path.join(ACCENTED, 'sub folder'));
-      expect(await sharedDirectory(encodeURIComponent(SPECIAL))).to.equal(SPECIAL);
-      expect(await sharedDirectory(DOTS)).to.equal(DOTS);
-      expect(await sharedDirectory(PHOTO_DIR)).to.equal(PHOTO_DIR);
-      expect(await sharedDirectory(enc(HIDDEN + '/secret folder'))).to.equal(path.join(HIDDEN, 'secret folder'));
-    });
-
     it('should authenticate the search, autocomplete and zip routes without a query', async () => {
       for (const url of [api('/search/'), api('/autocomplete/'), api('/gallery/zip/')]) {
         expect((await get(url)).status, url).to.equal(401);
       }
-    });
-
-    it('should reject path traversal on sharing', async () => {
-      const before = (await ObjectManagers.getInstance().SharingManager.listAll()).length;
-      for (const t of TRAVERSALS) {
-        shouldHaveError(await createSharing(t), ErrorCodes.INPUT_ERROR, 400);
-        shouldHaveError(await call('PUT', api('/share/' + t), {Cookie: cookie, 'Content-Type': 'application/json'},
-          JSON.stringify({updateSharing: {id: 1, valid: 60 * 1000}})), ErrorCodes.INPUT_ERROR, 400);
-      }
-      expect((await ObjectManagers.getInstance().SharingManager.listAll()).length).to.equal(before);
     });
 
     const upload = (dir: string): Promise<Res> => {

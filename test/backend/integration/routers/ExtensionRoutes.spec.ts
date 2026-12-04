@@ -12,7 +12,6 @@ import {ObjectManagers} from '../../../../src/backend/model/ObjectManagers';
 import {UserDTO, UserRoles} from '../../../../src/common/entities/UserDTO';
 import {DirectorySearch, SearchQueryTypes, TextSearch, TextSearchQueryMatchTypes} from '../../../../src/common/entities/SearchQueryDTO';
 import {Utils} from '../../../../src/common/Utils';
-import {QueryParams} from '../../../../src/common/QueryParams';
 import {IExtensionObject} from '../../../../src/backend/model/extension/IExtension';
 import {ExtensionError} from '../../../../src/common/entities/extension/ExtensionError';
 import {ErrorCodes} from '../../../../src/common/entities/Error';
@@ -37,9 +36,9 @@ declare const beforeEach: any;
 
 /**
  * The REST routes of extensions check the media access like the gallery's own routes do (#1318):
- * a user with block lists and the guest of a sharing only reach the media they may see.
+ * a user with block lists and a limited guest with an allow list only reach the media they may see.
  * Gallery: visible.jpg and an accented file in the root, secret.jpg (hidden by the restricted user's keyword block list),
- * 'private folder/' (hidden by the restricted user's directory block list) and 'shared folder/' (the guest's sharing).
+ * 'private folder/' (hidden by the restricted user's directory block list) and 'shared folder/' (the only folder of the limited guest's allow list).
  */
 const tmpDescribe = describe;
 describe = DBTestHelper.describe();
@@ -66,7 +65,13 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
     blockQuery: {type: SearchQueryTypes.keyword, value: HIDDEN_KEYWORD, matchType: TextSearchQueryMatchTypes.exact_match} as TextSearch,
     blockDirectoryList: [{type: SearchQueryTypes.directory, value: HIDDEN_DIR, matchType: TextSearchQueryMatchTypes.exact_match} as DirectorySearch]
   };
-  const sharingGuest: TestUser = {name: 'sharing guest', password: 'sharing-password', role: UserRoles.LimitedGuest};
+  const limitedGuest: TestUser = {
+    name: 'limited guest',
+    password: 'limited-guest',
+    role: UserRoles.LimitedGuest,
+    overrideAllowBlockList: true,
+    allowDirectoryList: [{type: SearchQueryTypes.directory, value: SHARED_DIR, matchType: TextSearchQueryMatchTypes.exact_match} as DirectorySearch]
+  };
 
   let server: Server;
   let ext: IExtensionObject<void>;
@@ -171,7 +176,6 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
     const folder = path.join(TestHelper.TMP_DIR, 'extension-routes-gallery');
     createGallery(folder);
     Config.Users.authenticationRequired = true;
-    Config.Sharing.enabled = true;
     Config.Media.folder = folder;
     Config.Media.tempFolder = path.join(TestHelper.TMP_DIR, 'extension-routes-temp');
     // no extension is installed: the test registers its routes on an extension object of its own
@@ -205,7 +209,7 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
       await onDataChange(dir);
     };
 
-    for (const user of [admin, restricted]) {
+    for (const user of [admin, restricted, limitedGuest]) {
       await om.UserManager.createUser(Utils.clone(user) as UserDTO);
       const agent = request.agent(server.Server);
       const res = await agent.post(Config.Server.apiPath + '/user/login')
@@ -213,19 +217,6 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
       res.should.have.status(200);
       agents[user.name] = agent;
     }
-    const sharing = await agents[admin.name].post(Config.Server.apiPath + '/share/').send({
-      createSharing: {
-        valid: 60 * 60 * 1000,
-        password: sharingGuest.password,
-        directoryQuery: {type: SearchQueryTypes.directory, value: SHARED_DIR, matchType: TextSearchQueryMatchTypes.exact_match}
-      }
-    });
-    expect(sharing.body.error, 'creating the sharing').to.equal(null);
-    const guestAgent = request.agent(server.Server);
-    const guestLogin = await guestAgent.post(Config.Server.apiPath + '/share/login?' + QueryParams.gallery.sharingKey_query + '=' +
-      sharing.body.result.sharingKey).send({password: sharingGuest.password});
-    expect(guestLogin.body.error, 'guest login').to.equal(null);
-    agents[sharingGuest.name] = guestAgent;
   });
 
   after(async () => {
@@ -266,10 +257,10 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
       expect(calls).to.deep.equal(['restricted: visible.jpg']);
     });
 
-    it('should not reach the media outside the sharing', async () => {
-      expect((await postMedia(sharingGuest, SHARED_DIR + '/shared.jpg')).status).to.equal(200);
-      expect((await postMedia(sharingGuest, 'visible.jpg')).status).to.equal(404);
-      expect((await postMedia(sharingGuest, HIDDEN_DIR + '/Portrait.jpg')).status).to.equal(404);
+    it('should not reach the media outside the allow list', async () => {
+      expect((await postMedia(limitedGuest, SHARED_DIR + '/shared.jpg')).status).to.equal(200);
+      expect((await postMedia(limitedGuest, 'visible.jpg')).status).to.equal(404);
+      expect((await postMedia(limitedGuest, HIDDEN_DIR + '/Portrait.jpg')).status).to.equal(404);
       expect(calls).to.have.lengthOf(1);
     });
 
@@ -350,11 +341,11 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
     it('should only run on media the user may see, as a whole', async () => {
       expect((await runAction(restricted, 'tag', ['visible.jpg', 'secret.jpg'])).status).to.equal(404);
       expect((await runAction(restricted, 'tag', [HIDDEN_DIR + '/Portrait.jpg'])).status).to.equal(404);
-      expect((await runAction(sharingGuest, 'for-guests', ['visible.jpg'])).status).to.equal(404);
+      expect((await runAction(limitedGuest, 'for-guests', ['visible.jpg'])).status).to.equal(404);
       expect((await runAction(admin, 'tag', ['../visible.jpg'])).status).to.equal(404);
       expect(actionCalls).to.deep.equal([]);
-      expect((await runAction(sharingGuest, 'for-guests', [SHARED_DIR + '/shared.jpg'])).status).to.equal(200);
-      expect(actionCalls).to.deep.equal(['Guest: shared.jpg']);
+      expect((await runAction(limitedGuest, 'for-guests', [SHARED_DIR + '/shared.jpg'])).status).to.equal(200);
+      expect(actionCalls).to.deep.equal(['limited guest: shared.jpg']);
     });
 
     it('should answer 400 without a list of media paths', async () => {
@@ -366,7 +357,7 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
 
     it('should need User by default and when.minRole otherwise', async () => {
       expect((await runAction(restricted, 'tag', ['visible.jpg'])).status).to.equal(200);
-      expect((await runAction(sharingGuest, 'tag', [SHARED_DIR + '/shared.jpg'])).status).to.equal(403);
+      expect((await runAction(limitedGuest, 'tag', [SHARED_DIR + '/shared.jpg'])).status).to.equal(403);
       expect((await runAction(restricted, 'for-admins', ['visible.jpg'])).status).to.equal(403);
       expect((await runAction(admin, 'for-admins', ['visible.jpg'])).status).to.equal(200);
       expect(actionCalls).to.deep.equal(['restricted: visible.jpg {}', 'visible.jpg']);
@@ -379,7 +370,7 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
     it('should send each user only the actions of their role', async () => {
       expect(actionIds(await uiConfig(agents[admin.name]))).to.deep.equal(['tag', 'for-guests', 'for-admins', 'fail-on-accented', 'indicator']);
       expect(actionIds(await uiConfig(agents[restricted.name]))).to.deep.equal(['tag', 'for-guests', 'fail-on-accented', 'indicator']);
-      expect(actionIds(await uiConfig(agents[sharingGuest.name]))).to.deep.equal(['for-guests', 'indicator']);
+      expect(actionIds(await uiConfig(agents[limitedGuest.name]))).to.deep.equal(['for-guests', 'indicator']);
       // no close(): it would close the server of every agent
       const anonymous = request.agent(server.Server);
       expect(await uiConfig(anonymous)).to.deep.equal([]);
@@ -399,7 +390,7 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
       expect(actionIds(forAdmin.configs)).to.include('for-admins');
       expect(forAdmin.raw).to.not.contain('<');
       expect(forAdmin.configs[0].actions[0].label).to.equal('Tag </script><b>');
-      expect(actionIds((await injected(agents[sharingGuest.name])).configs)).to.deep.equal(['for-guests', 'indicator']);
+      expect(actionIds((await injected(agents[limitedGuest.name])).configs)).to.deep.equal(['for-guests', 'indicator']);
       const anonymous = request.agent(server.Server);
       expect((await injected(anonymous, '/login')).configs).to.deep.equal([]);
     });
@@ -457,7 +448,7 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
       expect(restrictedSession).to.deep.include({name: 'restricted', role: UserRoles.User});
       // different projections, different keys
       expect(restrictedSession.projectionKey).to.be.a('string').and.to.not.equal(adminSession.projectionKey);
-      expect((await get(sharingGuest)).role).to.equal(UserRoles.LimitedGuest);
+      expect((await get(limitedGuest)).role).to.equal(UserRoles.LimitedGuest);
     });
   });
 
@@ -471,7 +462,7 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
     it('should fail as a whole if one of the media is hidden or missing', async () => {
       expect((await post(restricted, '/list', {paths: ['visible.jpg']})).body.result).to.deep.equal(['visible.jpg']);
       expect((await post(restricted, '/list', {paths: ['visible.jpg', 'secret.jpg']})).status).to.equal(404);
-      expect((await post(sharingGuest, '/list', {paths: [SHARED_DIR + '/shared.jpg', 'visible.jpg']})).status).to.equal(404);
+      expect((await post(limitedGuest, '/list', {paths: [SHARED_DIR + '/shared.jpg', 'visible.jpg']})).status).to.equal(404);
       expect((await post(admin, '/list', {paths: ['visible.jpg', 'missing.jpg']})).status).to.equal(404);
       expect((await post(admin, '/list', {paths: ['../visible.jpg']})).status).to.equal(404);
     });
@@ -500,11 +491,13 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
       expect((await directory(restricted, HIDDEN_DIR)).status).to.equal(404);
     });
 
-    it('should list only the sharing for its guest', async () => {
-      expect((await directory(sharingGuest, SHARED_DIR)).media).to.deep.equal(['shared.jpg']);
-      // the app's own listing doesn't open the root for the guest either
-      expect((await directory(sharingGuest, '')).status).to.equal(404);
-      expect((await directory(sharingGuest, HIDDEN_DIR)).status).to.equal(404);
+    it('should list only the allowed folder for the limited guest', async () => {
+      expect((await directory(limitedGuest, SHARED_DIR)).media).to.deep.equal(['shared.jpg']);
+      // the root is only a parent: it leads to the allowed folder, its own photos are hidden
+      const root = await directory(limitedGuest, '');
+      expect(root.media).to.deep.equal([]);
+      expect(root.directories).to.deep.equal([SHARED_DIR]);
+      expect((await directory(limitedGuest, HIDDEN_DIR)).status).to.equal(404);
     });
 
     it('should answer 404 for a missing directory and anything outside the media folder', async () => {
@@ -522,7 +515,7 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
       expect(await persons(admin)).to.deep.include.members([{name: 'Bambi', count: 1}, {name: 'Joe', count: 1}]);
       expect((await persons(restricted)).map(p => p.name)).to.not.include.members(['Bambi']).and.to.not.include('Joe');
       // below Faces.readAccessMinRole
-      expect((await agents[sharingGuest.name].get(url('/persons'))).status).to.equal(403);
+      expect((await agents[limitedGuest.name].get(url('/persons'))).status).to.equal(403);
     });
 
     it('should list the albums with the count and cover that the user may see', async () => {
@@ -532,7 +525,7 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
       // the album is listed, its photo is not counted or shown
       expect(await albums(restricted)).to.deep.include({name: HIDDEN_ALBUM, count: 0, cover: null});
       // below Album.readAccessMinRole
-      expect((await agents[sharingGuest.name].get(url('/albums'))).status).to.equal(403);
+      expect((await agents[limitedGuest.name].get(url('/albums'))).status).to.equal(403);
     });
   });
 
@@ -543,7 +536,7 @@ describe('Extension routes', (sqlHelper: DBTestHelper) => {
       expect(await find(admin)).to.include.members(['secret.jpg', 'Portrait.jpg', 'shared.jpg']);
       expect(await find(restricted)).to.include('visible.jpg').and.to.not.include.members(['secret.jpg']);
       expect(await find(restricted)).to.not.include('Portrait.jpg');
-      expect(await find(sharingGuest)).to.deep.equal(['shared.jpg']);
+      expect(await find(limitedGuest)).to.deep.equal(['shared.jpg']);
     });
 
     it('should save the metadata and the persons of a media', async () => {

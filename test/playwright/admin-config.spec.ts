@@ -42,7 +42,7 @@ test.describe('Admin config', () => {
 
   test.afterAll(async () => {
     // restore the settings the tests touch, also if a test failed halfway
-    for (const settingsPath of ['Upload', 'Sharing', 'Jobs']) {
+    for (const settingsPath of ['Upload', 'Media', 'Jobs']) {
       const res = await admin.put('/pgapi/settings', {data: {settingsPath, settings: original[settingsPath]}});
       await expectApiOk(res, 'restoring ' + settingsPath);
     }
@@ -73,27 +73,27 @@ test.describe('Admin config', () => {
   });
 
   test.describe('Invalid setting', () => {
-    // the form knows the limits of the config (#1315): the sharing key length is 8-64
+    // the form knows the limits of the config (#1315): the photo quality is 1-100
     test('should show the limits on the field and not let the form be saved', async ({page}) => {
       await openAdmin(page);
-      // the sharing key length is an "Under the hood" setting
+      // the photo quality is an "Under the hood" setting
       await switchMode(page, 'Under the hood');
-      const sharingKeyLength = page.locator('form#Sharing').getByLabel('Sharing key length');
-      await expect(sharingKeyLength).toHaveValue(String(original['Sharing']['sharingKeyLength']));
+      const label = 'Converted photo and thumbnail quality';
+      const quality = page.locator('form#Media').getByLabel(label);
+      const originalQuality = String((original['Media']['Photo'] as Record<string, unknown>)['quality']);
+      await expect(quality).toHaveValue(originalQuality);
 
-      await page.locator('form#Sharing').getByLabel('Require password').click();
-      await sharingKeyLength.fill('200');
-      const row = page.locator('form#Sharing app-settings-entry').filter({has: page.getByLabel('Sharing key length')});
+      await quality.fill('200');
+      const row = page.locator('form#Media app-settings-entry').filter({has: page.getByLabel(label)});
       await expect(row).toHaveCount(1);
-      await expect(row.getByRole('alert')).toContainText('64');
-      await expect(page.locator('form#Sharing button.btn-success', {hasText: 'Save'})).toBeDisabled();
+      await expect(row.getByRole('alert')).toContainText('100');
+      await expect(page.locator('form#Media button.btn-success', {hasText: 'Save'})).toBeDisabled();
 
-      await sharingKeyLength.fill(String(original['Sharing']['sharingKeyLength']));
+      await quality.fill(originalQuality);
       await expect(row.getByRole('alert')).toHaveCount(0);
-      await expect(page.locator('form#Sharing button.btn-success', {hasText: 'Save'})).toBeEnabled();
       // nothing was saved
       const saved = await getSettings(admin);
-      expect(saved['Sharing']['passwordRequired']).toBe(original['Sharing']['passwordRequired']);
+      expect(String((saved['Media']['Photo'] as Record<string, unknown>)['quality'])).toBe(originalQuality);
     });
 
     // what only the server can check, e.g. that the images folder exists

@@ -17,8 +17,6 @@ import {SQLConnection} from '../../../../../src/backend/model/database/SQLConnec
 import {Config} from '../../../../../src/common/config/private/Config';
 import {DirectorySearchConfig} from '../../../../../src/common/config/private/PrivateConfig';
 import {UserRoles} from '../../../../../src/common/entities/UserDTO';
-import {UserEntity} from '../../../../../src/backend/model/database/enitites/UserEntity';
-import {SharingEntity} from '../../../../../src/backend/model/database/enitites/SharingEntity';
 import {IndexingManager} from '../../../../../src/backend/model/database/IndexingManager';
 import {TestHelper} from '../../../../TestHelper';
 import {Utils} from '../../../../../src/common/Utils';
@@ -534,8 +532,6 @@ describe('GalleryManager', (sqlHelper: DBTestHelper) => {
     const dq = (value: string, matchType = TextSearchQueryMatchTypes.exact_match, negate = false): DirectorySearch =>
       ({type: SearchQueryTypes.directory, value, matchType, negate});
     const glob = (value: string): DirectorySearch => dq(value, TextSearchQueryMatchTypes.globMatch);
-    const fileName = (value: string): TextSearch =>
-      ({type: SearchQueryTypes.file_name, value, matchType: TextSearchQueryMatchTypes.like});
 
     const buildSession = (u: Partial<SessionUser>): Promise<SessionContext> =>
       ObjectManagers.getInstance().SessionManager.buildContext({
@@ -651,52 +647,6 @@ describe('GalleryManager', (sqlHelper: DBTestHelper) => {
         } finally {
           Config.Users.allowDirectoryList = [];
         }
-      });
-    });
-
-    describe('sharing', () => {
-      const creator = (u: Partial<UserEntity> = {}): UserEntity => ({
-        id: 1,
-        name: 'creator',
-        role: UserRoles.Admin,
-        overrideAllowBlockList: true,
-        ...u
-      } as UserEntity);
-
-      const sharingSession = (sh: Partial<SharingEntity>) =>
-        ObjectManagers.getInstance().SessionManager.buildContext(
-          ObjectManagers.getInstance().SessionManager.createSharingUser({
-            sharingKey: 'key',
-            creator: creator(),
-            ...sh
-          } as SharingEntity));
-
-      it('directory sharing lists only the shared directories and their media', async () => {
-        const s = await sharingSession({directoryQuery: glob('public/*')});
-        expect(await list(s, 'public')).to.deep.equal({dirs: ['sub'], media: ['publicPhoto']});
-        // root can't be opened, but listing it would not show anything outside the sharing either
-        expect(await list(s, '.')).to.deep.equal({dirs: ['public'], media: []});
-      });
-
-      it('exact directory sharing does not list subdirectories', async () => {
-        const s = await sharingSession({directoryQuery: dq('public')});
-        expect(await list(s, 'public')).to.deep.equal({dirs: [], media: ['publicPhoto']});
-      });
-
-      it('search sharing lists only directories with visible photos and their parents', async () => {
-        const s = await sharingSession({searchQuery: fileName('subPhoto')});
-        expect(await list(s, '.')).to.deep.equal({dirs: ['public'], media: []});
-        expect(await list(s, 'public')).to.deep.equal({dirs: ['sub'], media: []});
-        expect(await list(s, 'public/sub')).to.deep.equal({dirs: [], media: ['subPhoto']});
-      });
-
-      it('inherits the directory restrictions of the creator', async () => {
-        const s = await sharingSession({
-          directoryQuery: glob('*'),
-          creator: creator({blockDirectoryList: [glob('private/*')]})
-        });
-        expect(await list(s, '.')).to.deep.equal({dirs: ['other', 'public'], media: ['rootPhoto']});
-        expect(await list(s, 'private/deep')).to.deep.equal({dirs: [], media: []});
       });
     });
 

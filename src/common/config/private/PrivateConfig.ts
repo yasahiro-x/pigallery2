@@ -9,7 +9,7 @@ import {
   PeriodicJobTrigger,
   ScheduledJobTrigger,
 } from '../../entities/job/JobScheduleDTO';
-import {ClientConfig, ClientGPXCompressingConfig, ClientMediaConfig, ClientMetaFileConfig, ClientPhotoConfig, ClientServiceConfig, ClientSharingConfig, ClientSortingConfig, ClientUploadConfig, ClientUserConfig, ClientUserOIDCConfig, ClientVideoConfig, TAGS} from '../public/ClientConfig';
+import {ClientConfig, ClientGPXCompressingConfig, ClientMediaConfig, ClientMetaFileConfig, ClientPhotoConfig, ClientServiceConfig, ClientSortingConfig, ClientUploadConfig, ClientUserConfig, ClientUserOIDCConfig, ClientVideoConfig, TAGS} from '../public/ClientConfig';
 import {ConfigProperty, SubConfigClass} from 'typeconfig/common';
 import {DefaultsJobs} from '../../entities/job/JobDTO';
 import {DirectorySearch, SearchQueryDTO, SearchQueryTypes, TextSearch, TextSearchQueryMatchTypes,} from '../../entities/SearchQueryDTO';
@@ -369,7 +369,7 @@ export class ServerUserOIDCConfig extends ClientUserOIDCConfig {
       name: $localize`Auto-created user role`,
       relevant: (c: ServerUserOIDCConfig) => c.enabled && c.autoCreateUser,
       priority: ConfigPriority.advanced,
-      // LimitedGuest is reserved for sharing users
+      // LimitedGuest is not offered: it is the least privileged role
       uiOptions: [UserRoles.Guest, UserRoles.User, UserRoles.Admin, UserRoles.Developer]
     },
     constraint: {
@@ -693,21 +693,6 @@ export class ServerMetaFileConfig extends ClientMetaFileConfig {
   override GPXCompressing: ServerGPXCompressingConfig = new ServerGPXCompressingConfig();
 }
 
-
-@SubConfigClass({softReadonly: true})
-export class ServerSharingConfig extends ClientSharingConfig {
-  @ConfigProperty({
-    type: 'unsignedInt',
-    tags:
-      {
-        name: $localize`Update timeout`,
-        priority: ConfigPriority.underTheHood,
-        unit: 'ms'
-      },
-    description: $localize`After creating a sharing link, it can be updated for this long.`
-  })
-  updateTimeout: number = 1000 * 60 * 5;
-}
 
 @SubConfigClass({softReadonly: true})
 export class ServerIndexingConfig {
@@ -1415,15 +1400,6 @@ export class ServerConfig extends ClientConfig {
     description: $localize`Specify a search query and sorting that the app can use to pick the best photo for an album and folder cover. There is no way to manually pick folder and album cover in the app. You can tag some of your photos with 'cover' and set that as search query or rate them to 5 and set sorting to descending by rating.`
   })
   AlbumCover: ServerAlbumCoverConfig = new ServerAlbumCoverConfig();
-
-  @ConfigProperty({
-    type: ServerSharingConfig,
-    tags: {
-      name: $localize`Sharing`,
-      uiIcon: 'ionShareSocialOutline'
-    },
-  })
-  override Sharing: ServerSharingConfig = new ServerSharingConfig();
 
   @ConfigProperty({
     type: ServerDuplicatesConfig,

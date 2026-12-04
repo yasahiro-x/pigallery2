@@ -125,7 +125,7 @@ export class GalleryNavigatorComponent {
         return availableParents[index] === true;
       }
       // without a user (e.g. while logging out) no parent is available
-      return !!user && user.role > UserRoles.LimitedGuest; // it's basically a sharing. they should not just navigate wherever
+      return !!user && user.role > UserRoles.LimitedGuest;
     };
 
     // create root link

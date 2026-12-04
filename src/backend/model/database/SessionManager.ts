@@ -4,10 +4,8 @@ import {DirectoryAccess, DirectoryFilter} from '../DirectoryAccess';
 import {SearchQueryUtils} from '../../../common/SearchQueryUtils';
 import {Config} from '../../../common/config/private/Config';
 import {ANDSearchQuery, DirectorySearch, SearchQueryDTO, SearchQueryTypes} from '../../../common/entities/SearchQueryDTO';
-import {SharingEntity} from './enitites/SharingEntity';
 import {ObjectManagers} from '../ObjectManagers';
 import {Logger} from '../../Logger';
-import {UserRoles} from '../../../common/entities/UserDTO';
 import {UserEntity} from './enitites/UserEntity';
 import {SQLConnection} from './SQLConnection';
 
@@ -17,8 +15,8 @@ export class SessionManager {
 
   public static readonly NO_PROJECTION_KEY = crypto.createHash('sha256').update('No Key').digest('hex').slice(0, 32);
 
-  // Session stamps by user id or sharing key (see getSessionStamp), so they do not need a DB query per request.
-  private stamps = new Map<string, { stamp: string | null, expires?: number }>();
+  // Session stamps by user id (see getSessionStamp), so they do not need a DB query per request.
+  private stamps = new Map<string, string | null>();
   private stampGeneration = 0;
 
   private static andQueries(...queries: (SearchQueryDTO | null | undefined)[]): SearchQueryDTO | null {
@@ -36,71 +34,36 @@ export class SessionManager {
   }
 
   /**
-   * Creates the user that is used during a sharing session.
-   * It inherits the restrictions of the sharing creator.
-   */
-  public createSharingUser(sharing: SharingEntity): SessionUser {
-    // without any of these, the sharing would show everything the creator can see
-    if (SearchQueryUtils.isQueryEmpty(sharing.searchQuery) && !sharing.directoryQuery) {
-      throw new Error('Invalid sharing: either searchQuery or directoryQuery needs to be set');
-    }
-    const creatorLists = this.getDirectoryListsForUser(sharing.creator);
-    return {
-      name: 'Guest',
-      role: UserRoles.LimitedGuest,
-      usedSharingKey: sharing.sharingKey,
-      preventDownload: sharing.preventDownload === true,
-      overrideAllowBlockList: true,
-      allowQuery: SessionManager.andQueries(this.getMediaQueryForUser(sharing.creator), sharing.searchQuery ?? null),
-      allowDirectoryList: creatorLists.allow,
-      blockDirectoryList: creatorLists.block,
-      // directories that are available through the sharing, see getDirectoryAccessForUser
-      sharingDirectoryQuery: sharing.directoryQuery ?? null
-    } as SessionUser;
-  }
-
-  /**
-   * Signature of the DB row a session is based on: the user, or the sharing (with its creator).
+   * Signature of the DB row a session is based on: the user.
    * Sessions are stored in the cookie, a session is only valid while its stamp is unchanged,
-   * so deleting or changing the user or sharing ends it. Null if the row does not exist or the sharing expired.
+   * so deleting or changing the user ends it. Null if the row does not exist.
    */
   public async getSessionStamp(user: SessionUser): Promise<string | null> {
-    const key = user.usedSharingKey ? 'sharing:' + user.usedSharingKey : 'user:' + user.id;
-    let entry = this.stamps.get(key);
-    if (!entry) {
-      const generation = this.stampGeneration;
-      const row = await this.loadSessionRow(user);
-      entry = {
-        stamp: row ? crypto.createHmac('sha256', Config.Server.sessionSecret.join(''))
-          .update(JSON.stringify(row)).digest('hex') : null,
-        expires: (row as SharingEntity)?.expires
-      };
-      // do not cache it if the row changed during the query
-      if (generation === this.stampGeneration) {
-        this.stamps.set(key, entry);
-      }
+    const key = 'user:' + user.id;
+    if (this.stamps.has(key)) {
+      return this.stamps.get(key) ?? null;
     }
-    return entry.expires !== undefined && entry.expires < Date.now() ? null : entry.stamp;
+    const generation = this.stampGeneration;
+    const row = await this.loadSessionRow(user);
+    const stamp = row ? crypto.createHmac('sha256', Config.Server.sessionSecret.join(''))
+      .update(JSON.stringify(row)).digest('hex') : null;
+    // do not cache it if the row changed during the query
+    if (generation === this.stampGeneration) {
+      this.stamps.set(key, stamp);
+    }
+    return stamp;
   }
 
   /**
-   * Needs to be called after every user or sharing change.
+   * Needs to be called after every user change.
    */
   public invalidateSessionCache(): void {
     this.stampGeneration++;
     this.stamps.clear();
   }
 
-  private async loadSessionRow(user: SessionUser): Promise<UserEntity | SharingEntity | null> {
+  private async loadSessionRow(user: SessionUser): Promise<UserEntity | null> {
     const connection = await SQLConnection.getConnection();
-    if (user.usedSharingKey) {
-      // not using SharingManager.findOne, that also deletes the expired sharings
-      return connection.getRepository(SharingEntity)
-        .createQueryBuilder('share')
-        .leftJoinAndSelect('share.creator', 'creator')
-        .where('share.sharingKey = :sharingKey', {sharingKey: user.usedSharingKey})
-        .getOne();
-    }
     if (typeof user.id !== 'number') {
       return null;
     }
@@ -110,13 +73,6 @@ export class SessionManager {
       delete row.releaseNotesSeenVersion;
     }
     return row;
-  }
-
-  /**
-   * Returns with the final projection query (media and directory allow/block lists) of a sharing.
-   */
-  public buildAllowListForSharing(sharing: SharingEntity): SearchQueryDTO | null {
-    return this.getQueryForUser(this.createSharingUser(sharing));
   }
 
   /**
@@ -176,9 +132,6 @@ export class SessionManager {
       access.allowQuery = await this.buildDirectoryFilter(SessionManager.andQueries(
         ...dirAccess.allowLists.map(l => SearchQueryUtils.directoryListToQuery(l))), 'directory allow list');
     }
-    if (user.usedSharingKey && !user.sharingDirectoryQuery) {
-      access.byPhotos = true;
-    }
     if (dirAccess.blockList.length > 0) {
       access.blockList = dirAccess.blockList;
       const blockQuery = SearchQueryUtils.directoryListToQuery(dirAccess.blockList);
@@ -235,7 +188,6 @@ export class SessionManager {
     return SessionManager.andQueries(
       this.getMediaQueryForUser(user),
       SearchQueryUtils.directoryListToQuery(lists.allow),
-      user.usedSharingKey ? SearchQueryUtils.directoryListToQuery(user.sharingDirectoryQuery ? [user.sharingDirectoryQuery] : []) : null,
       block ? SearchQueryUtils.negate(block) : null
     );
   }
@@ -265,7 +217,6 @@ export class SessionManager {
 
   /**
    * A directory is available if it matches every allow list and none of the block list entries.
-   * The directory query of a sharing works as an extra allow list (on top of the creator's lists).
    */
   private getDirectoryAccessForUser(user: SessionUser): { allowLists: DirectorySearch[][], blockList: DirectorySearch[] } {
     const lists = this.getDirectoryListsForUser(user);
@@ -274,10 +225,6 @@ export class SessionManager {
     const allowLists: DirectorySearch[][] = [];
     if (lists.allow.length > 0) {
       allowLists.push(lists.allow);
-    }
-    if (user.usedSharingKey && user.sharingDirectoryQuery) {
-      SearchQueryUtils.validateDirectorySearch(user.sharingDirectoryQuery, 'Sharing directory query');
-      allowLists.push([user.sharingDirectoryQuery]);
     }
     return {allowLists, blockList: lists.block};
   }

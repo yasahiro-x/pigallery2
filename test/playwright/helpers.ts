@@ -315,71 +315,6 @@ export const pressEnterLikeAPhoneKeyboard = async (field: Locator): Promise<void
   await field.press('Enter');
 };
 
-// what an expired, deleted or not existing sharing link tells the user (#1307): one message, so a key can't be probed
-export const INVALID_LINK_MESSAGE = 'This link is invalid or has expired';
-
-const SEARCH_DIRECTORY = 102; // SearchQueryTypes.directory
-const EXACT_MATCH = 1; // TextSearchQueryMatchTypes.exact_match
-const GLOB_MATCH = 3; // TextSearchQueryMatchTypes.globMatch
-
-export interface CreatedSharing {
-  sharingKey: string;
-  // when the sharing expires (ms since epoch, server clock; the e2e server runs on the same machine)
-  expires: number;
-}
-
-/**
- * Creates a directory sharing through the API and returns it (the same as createSharingWithApi of share.spec.ts).
- * @param creator a logged-in request context (e.g.: admin), it becomes the creator of the sharing
- * @param options.valid how long the sharing is available in ms
- */
-export const createDirectorySharingWithApi = async (creator: APIRequestContext, dir: string,
-                                                    options: { password?: string, recursive?: boolean, valid?: number, preventDownload?: boolean } = {}):
-  Promise<CreatedSharing> => {
-  const res = await creator.post('/pgapi/share/', {
-    data: {
-      createSharing: {
-        valid: options.valid ?? 24 * 60 * 60 * 1000,
-        ...(options.password && {password: options.password}),
-        ...(options.preventDownload && {preventDownload: true}),
-        directoryQuery: options.recursive
-          ? {type: SEARCH_DIRECTORY, value: dir + '/*', matchType: GLOB_MATCH}
-          : {type: SEARCH_DIRECTORY, value: dir, matchType: EXACT_MATCH},
-      },
-    },
-  });
-  await expectApiOk(res, 'creating the sharing');
-  const result = (await res.json()).result;
-  expect(result?.sharingKey, 'sharing key').toBeTruthy();
-  return {sharingKey: result.sharingKey, expires: result.expires};
-};
-
-/**
- * The page of an invalid sharing link: only the message, no gallery around it (#1307).
- */
-export const expectInvalidLinkPage = async (page: Page, timeout?: number): Promise<void> => {
-  await expect(page.getByText(INVALID_LINK_MESSAGE)).toBeVisible({timeout});
-  await expect(page.locator('app-gallery')).toHaveCount(0);
-  await expect(page.getByText('Something went spectacularly wrong')).toHaveCount(0);
-};
-
-/**
- * Deletes those of the sharings that still exist: a test may have deleted them already, or they expired.
- * Deleting a missing sharing would log a server error.
- */
-export const deleteSharingsWithApi = async (admin: APIRequestContext, sharingKeys: string[]): Promise<void> => {
-  if (sharingKeys.length === 0) {
-    return;
-  }
-  // listing also removes the expired sharings
-  const res = await admin.get('/pgapi/share/listAll');
-  await expectApiOk(res, 'listing the sharings');
-  const existing = new Set(((await res.json()).result as { sharingKey: string }[]).map(s => s.sharingKey));
-  for (const sharingKey of sharingKeys.filter(k => existing.has(k))) {
-    await expectApiOk(await admin.delete('/pgapi/share/' + sharingKey), 'deleting the sharing ' + sharingKey);
-  }
-};
-
 export interface TestUser {
   name: string;
   password: string;
@@ -411,7 +346,7 @@ export const deleteUserWithApi = async (admin: APIRequestContext, name: string):
 };
 
 /**
- * A request context logged in as the user, e.g.: to create sharings as that user.
+ * A request context logged in as the user, e.g.: to call the API as that user.
  */
 export const loginWithApi = async (playwright: { request: APIRequest }, baseURL: string | undefined,
                                    user: { name: string, password: string }): Promise<APIRequestContext> => {

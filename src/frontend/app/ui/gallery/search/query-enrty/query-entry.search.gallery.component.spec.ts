@@ -1,6 +1,8 @@
 // load the client config first, like main.ts does; the component's enum translations import the private config
 import '../../../../../../common/config/public/Config';
 import {TestBed} from '@angular/core/testing';
+import {provideHttpClient} from '@angular/common/http';
+import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {By} from '@angular/platform-browser';
 import {NgIconComponent, provideIcons} from '@ng-icons/core';
 import {afterEach, describe, expect, it, vi} from 'vitest';
@@ -27,7 +29,7 @@ describe('GallerySearchQueryEntryComponent', () => {
     const warn = vi.spyOn(console, 'warn');
     await TestBed.configureTestingModule({
       imports: [GallerySearchQueryEntryComponent],
-      providers: [provideIcons(appIcons)]
+      providers: [provideIcons(appIcons), provideHttpClient(), provideHttpClientTesting()]
     }).compileComponents();
     const fixture = TestBed.createComponent(GallerySearchQueryEntryComponent);
     fixture.componentInstance.writeValue({
@@ -49,7 +51,7 @@ describe('GallerySearchQueryEntryComponent', () => {
   const create = async (query: SearchQueryDTO) => {
     await TestBed.configureTestingModule({
       imports: [GallerySearchQueryEntryComponent],
-      providers: [provideIcons(appIcons)]
+      providers: [provideIcons(appIcons), provideHttpClient(), provideHttpClientTesting()]
     }).compileComponents();
     const fixture = TestBed.createComponent(GallerySearchQueryEntryComponent);
     fixture.componentInstance.writeValue(query);

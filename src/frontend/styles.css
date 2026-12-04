@@ -133,12 +133,6 @@ This is mostly btn-dark + border fix
 
 body {overflow-y: scroll;}
 
-/* sharing that prevents downloading: no "Save image" on a long press on iOS (see GalleryComponent.onMediaSaveAttempt) */
-app-gallery.prevent-download img,
-app-gallery.prevent-download video {
-  -webkit-touch-callout: none;
-}
-
 /* map markers (MarkerFactory): global, as the info panel's map uses them without the big map component */
 .marker-svg-wrapper {
   width: 30px;

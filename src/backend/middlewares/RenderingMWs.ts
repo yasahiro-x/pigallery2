@@ -5,13 +5,8 @@ import {PrivateConfigClass} from '../../common/config/private/PrivateConfigClass
 import {UserDTO, UserRoles} from '../../common/entities/UserDTO';
 import {NotificationManager} from '../model/NotifocationManager';
 import {Logger} from '../Logger';
-import {ResponseSharingDTO} from '../../common/entities/SharingDTO';
-import {Utils} from '../../common/Utils';
 import {LoggerRouter} from '../routes/LoggerRouter';
 import {ExtensionConfigWrapper} from '../model/extension/ExtensionConfigWrapper';
-import {SharingEntity} from '../model/database/enitites/SharingEntity';
-import {UserEntity} from '../model/database/enitites/UserEntity';
-import {Config} from '../../common/config/private/Config';
 
 const forcedDebug = process.env['NODE_ENV'] === 'debug';
 
@@ -41,47 +36,11 @@ export class RenderingMWs {
       id: req.session.context.user.id,
       name: req.session.context.user.name,
       role: req.session.context.user.role,
-      usedSharingKey: req.session.context.user.usedSharingKey,
-      preventDownload: req.session.context.user.preventDownload,
       projectionKey: req.session.context.user.projectionKey,
     } as UserDTO;
 
 
     RenderingMWs.renderMessage(res, user);
-  }
-
-  public static renderSharing(
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): void {
-    if (!req.resultPipe) {
-      return next();
-    }
-
-    const {password, creator, ...sharing} = req.resultPipe as SharingEntity;
-    (sharing as ResponseSharingDTO).passwordProtected = Config.Sharing.passwordRequired || (typeof password === 'string' && password !== '');
-    RenderingMWs.renderMessage(res, sharing);
-  }
-
-  public static renderSharingList(
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): void {
-    if (!req.resultPipe) {
-      return next();
-    }
-
-    const shares = Utils.clone(req.resultPipe as SharingEntity[]);
-    const rs = shares.map((s): ResponseSharingDTO => {
-      const ret = s as unknown as ResponseSharingDTO;
-      ret.passwordProtected = Config.Sharing.passwordRequired || (typeof s.password === 'string' && s.password !== '');
-      delete (s as Partial<SharingEntity>).password;
-      delete (s.creator as Partial<UserEntity>).password;
-      return ret;
-    });
-    return RenderingMWs.renderMessage(res, rs);
   }
 
   /**
@@ -232,7 +191,6 @@ export class RenderingMWs {
   private static httpStatus(code: ErrorCodes): number {
     switch (code) {
       case ErrorCodes.NOT_AUTHENTICATED:
-      case ErrorCodes.NOT_AUTHENTICATED_SHARING:
       case ErrorCodes.CREDENTIAL_NOT_FOUND:
         return 401;
       case ErrorCodes.NOT_AUTHORISED:
@@ -241,7 +199,6 @@ export class RenderingMWs {
         return 403;
       case ErrorCodes.DIRECTORY_NOT_FOUND:
       case ErrorCodes.PATH_ERROR:
-      case ErrorCodes.SHARING_NOT_FOUND:
       case ErrorCodes.LocationLookUp_ERROR:
         return 404;
       case ErrorCodes.ALREADY_AUTHENTICATED:

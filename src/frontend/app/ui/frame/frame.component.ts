@@ -17,7 +17,6 @@ import {DeviceHelper} from '../../model/device.helper';
 import {LoadingBarModule} from '@ngx-loading-bar/core';
 import {IconComponent} from '../../icon.component';
 import {GallerySearchComponent} from '../gallery/search/search.gallery.component';
-import {GalleryShareComponent} from '../gallery/share/share.gallery.component';
 import {NgIconComponent} from '@ng-icons/core';
 import {FormsModule} from '@angular/forms';
 import {GalleryService} from '../gallery/gallery.service';
@@ -47,7 +46,6 @@ export interface NavbarLinkItem {
     RouterLink,
     IconComponent,
     GallerySearchComponent,
-    GalleryShareComponent,
     NgIconComponent,
     LanguageComponent,
     BsDropdownDirective,
@@ -66,7 +64,6 @@ export class FrameComponent {
   uploadService = inject(UploaderService);
 
   readonly showSearch = input(false);
-  readonly showShare = input(false);
   public readonly user = this.authService.user;
   public readonly isAdmin = this.authService.isAdmin;
   public readonly authenticationRequired = Config.Users.authenticationRequired;

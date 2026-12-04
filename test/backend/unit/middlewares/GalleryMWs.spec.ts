@@ -326,13 +326,6 @@ describe('GalleryMWs', () => {
       expect(listArgs[4].withMetaFiles).to.be.false;
     });
 
-    it('does not let sharing without directory query trigger indexing', async () => {
-      await callListDirectory('public', sessionContext({}), DirectoryAccessTypes.available);
-      expect(listArgs[4].allowIndexing).to.be.true;
-      await callListDirectory('public', sessionContext({usedSharingKey: 'key'}, {byPhotos: true}), DirectoryAccessTypes.available);
-      expect(listArgs[4].allowIndexing).to.be.false;
-    });
-
     it('sends the available parents', async () => {
       const r = await callListDirectory('a/b/c', sessionContext({}, {blockList: [dq('a')]}), DirectoryAccessTypes.available);
       // root, a, a/b -> a is blocked

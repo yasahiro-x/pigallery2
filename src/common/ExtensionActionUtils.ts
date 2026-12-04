@@ -5,7 +5,7 @@ import {IMetadataFilter, UIWhen} from './entities/extension/IClientUIConfig';
 export const ExtensionActionUtils = {
 
   /**
-   * The role an action needs if its `when.minRole` is not set: a clickable action is not for sharing links by default.
+   * The role an action needs if its `when.minRole` is not set: a clickable action needs a logged-in user by default.
    */
   defaultMinRole: (clickable: boolean): UserRoles => clickable ? UserRoles.User : UserRoles.LimitedGuest,
 

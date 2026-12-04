@@ -5,7 +5,6 @@ import {LoginCredential} from '../../../../src/common/entities/LoginCredential';
 import {UserDTO, UserRoles} from '../../../../src/common/entities/UserDTO';
 import {SQLConnection} from '../../../../src/backend/model/database/SQLConnection';
 import {ObjectManagers} from '../../../../src/backend/model/ObjectManagers';
-import {QueryParams} from '../../../../src/common/QueryParams';
 import {Utils} from '../../../../src/common/Utils';
 import {SuperAgentStatic} from 'superagent';
 import {RouteTestingHelper} from './RouteTestingHelper';
@@ -149,59 +148,6 @@ describe('UserRouter', () => {
       result.should.have.status(401);
     });
 
-    it('it should authenticate as user with sharing key', async () => {
-      Config.Users.authenticationRequired = true;
-      Config.Sharing.enabled = true;
-      Config.Sharing.passwordRequired = true;
-
-      const sharingKey = (await RouteTestingHelper.createSharing(testUser, 'pass')).sharingKey;
-
-
-      const loginRes = await login(server);
-      const q: Record<string, string> = {};
-      q[QueryParams.gallery.sharingKey_query] = sharingKey;
-      const result = await request.execute(server.Server)
-        .get(Config.Server.apiPath + '/user/me?' + QueryParams.gallery.sharingKey_query + '=' + sharingKey)
-        .set('Cookie', loginRes.res.headers['set-cookie']);
-
-      // should return with logged in user, not limited sharing one
-      RouteTestingHelper.shouldBeValidUIUser(result, expectedUser);
-    });
-
-
-    it('it should authenticate with sharing key', async () => {
-      Config.Users.authenticationRequired = true;
-      Config.Sharing.enabled = true;
-      Config.Sharing.passwordRequired = false;
-      const sharing = (await RouteTestingHelper.createSharing(testUser));
-
-
-      const q: Record<string, string> = {};
-      q[QueryParams.gallery.sharingKey_query] = sharing.sharingKey;
-      const result = await request.execute(server.Server)
-        .get(Config.Server.apiPath + '/user/me?' + QueryParams.gallery.sharingKey_query + '=' + sharing.sharingKey);
-
-      RouteTestingHelper.shouldBeValidUIUser(result, RouteTestingHelper.getExpectedSharingUserForUI(sharing));
-    });
-
-    it('it should not authenticate with sharing key without password', async () => {
-      Config.Users.authenticationRequired = true;
-      Config.Sharing.enabled = true;
-      Config.Sharing.passwordRequired = true;
-      const sharing = (await RouteTestingHelper.createSharing(testUser, 'pass_secret'));
-
-
-      const q: Record<string, string> = {};
-      q[QueryParams.gallery.sharingKey_query] = sharing.sharingKey;
-      const result = await request.execute(server.Server)
-        .get(Config.Server.apiPath + '/user/me?' + QueryParams.gallery.sharingKey_query + '=' + sharing.sharingKey);
-
-      result.should.have.status(401);
-      result.body.should.be.a('object');
-      result.body.error.should.be.a('object');
-      should.equal(result.body.error.code, ErrorCodes.NOT_AUTHENTICATED_SHARING);
-    });
-
     it('it should authenticate as guest', async () => {
       Config.Users.authenticationRequired = false;
 
@@ -238,26 +184,6 @@ describe('UserRouter', () => {
       agent.close();
     });
 
-    it('it should log out the sharing user', async () => {
-      Config.Users.authenticationRequired = true;
-      Config.Sharing.enabled = true;
-      Config.Sharing.passwordRequired = false;
-      const sharing = (await RouteTestingHelper.createSharing(testUser, 'pass_secret'));
-      const agent = request.agent(server.Server);
-
-      const loginRes = await agent.post(Config.Server.apiPath + '/share/login?' + QueryParams.gallery.sharingKey_query + '=' + sharing.sharingKey)
-        .send({password: 'pass_secret'});
-      RouteTestingHelper.shouldBeValidUIUser(loginRes, RouteTestingHelper.getExpectedSharingUserForUI(sharing));
-
-      const res = await agent.post(Config.Server.apiPath + '/user/logout');
-      res.should.have.status(200);
-
-      // password protected sharing needs a new login
-      const me = await agent.get(Config.Server.apiPath + '/user/me?' + QueryParams.gallery.sharingKey_query + '=' + sharing.sharingKey);
-      me.should.have.status(401);
-      should.equal(me.body.error.code, ErrorCodes.NOT_AUTHENTICATED_SHARING);
-      agent.close();
-    });
   });
 
   describe('user management (#1315)', () => {

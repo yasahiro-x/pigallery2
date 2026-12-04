@@ -110,7 +110,7 @@ export interface TextSearch extends NegatableSearchQuery {
 
 /**
  * A text search that always searches for directories.
- * Directory allow / block lists and the directory query of a sharing are built from these.
+ * Directory allow / block lists are built from these.
  */
 export interface DirectorySearch extends TextSearch {
   type: SearchQueryTypes.directory;

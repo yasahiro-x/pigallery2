@@ -14,7 +14,6 @@ import {
 import {UserRoles} from '../../../../../src/common/entities/UserDTO';
 import {Brackets} from 'typeorm';
 import {DBTestHelper} from '../../../DBTestHelper';
-import {SharingEntity} from '../../../../../src/backend/model/database/enitites/SharingEntity';
 import {SessionManager} from '../../../../../src/backend/model/database/SessionManager';
 import {Config} from '../../../../../src/common/config/private/Config';
 import {DirectorySearchConfig} from '../../../../../src/common/config/private/PrivateConfig';
@@ -238,101 +237,6 @@ describe('SessionManager', (sqlHelper: DBTestHelper) => {
     });
   });
 
-  describe('buildAllowListForSharing', () => {
-    // Reset ObjectManagers before each test
-    beforeEach(async () => {
-      await sqlHelper.initDB();
-    });
-
-    afterEach(sqlHelper.clearDB);
-
-    it('should return sharing.searchQuery unchanged when creator has no allow/block query', async () => {
-      const sm = new SessionManager();
-      const creator = new UserEntity();
-      creator.id = 10;
-      creator.name = 'creator1';
-      creator.role = UserRoles.Admin;
-      creator.overrideAllowBlockList = true; // use only user queries; none set
-
-      const sharing = new SharingEntity();
-      sharing.creator = creator as any;
-      sharing.searchQuery = {
-        type: SearchQueryTypes.directory,
-        value: '/shared/path',
-        matchType: TextSearchQueryMatchTypes.exact_match
-      } as TextSearch;
-
-      const result = sm.buildAllowListForSharing(sharing);
-      expect(result).to.be.eql(sharing.searchQuery);
-    });
-
-    it('should AND creator allowQuery with sharing.searchQuery', async () => {
-      const sm = new SessionManager();
-      const creator = new UserEntity();
-      creator.id = 11;
-      creator.name = 'creator2';
-      creator.role = UserRoles.Admin;
-      creator.overrideAllowBlockList = true;
-      creator.allowQuery = {
-        type: SearchQueryTypes.directory,
-        value: '/allowed/by/creator',
-        matchType: TextSearchQueryMatchTypes.exact_match
-      } as TextSearch;
-
-      const sharing = new SharingEntity();
-      sharing.creator = creator as any;
-      sharing.searchQuery = {
-        type: SearchQueryTypes.file_name,
-        value: 'holiday',
-        matchType: TextSearchQueryMatchTypes.exact_match
-      } as TextSearch;
-
-      const result = sm.buildAllowListForSharing(sharing) as ANDSearchQuery;
-      expect(result.type).to.be.eql(SearchQueryTypes.AND);
-      expect(result.list).to.have.lengthOf(2);
-      expect(result.list[0]).to.be.eql(creator.allowQuery);
-      expect(result.list[1]).to.be.eql(sharing.searchQuery);
-    });
-
-    it('should AND creator (allow AND negated block) with sharing.searchQuery', async () => {
-      const sm = new SessionManager();
-      const creator = new UserEntity();
-      creator.id = 12;
-      creator.name = 'creator3';
-      creator.role = UserRoles.Admin;
-      creator.overrideAllowBlockList = true;
-      creator.allowQuery = {
-        type: SearchQueryTypes.directory,
-        value: '/allowed',
-        matchType: TextSearchQueryMatchTypes.exact_match
-      } as TextSearch;
-      creator.blockQuery = {
-        type: SearchQueryTypes.file_name,
-        value: 'secret',
-        matchType: TextSearchQueryMatchTypes.exact_match,
-        negate: false
-      } as TextSearch;
-
-      const sharing = new SharingEntity();
-      sharing.creator = creator as any;
-      sharing.searchQuery = {
-        type: SearchQueryTypes.directory,
-        value: '/event/path',
-        matchType: TextSearchQueryMatchTypes.exact_match
-      } as TextSearch;
-
-      const result = sm.buildAllowListForSharing(sharing) as ANDSearchQuery;
-      expect(result.type).to.be.eql(SearchQueryTypes.AND);
-      expect(result.list).to.have.lengthOf(2);
-      const creatorQuery = result.list[0] as ANDSearchQuery;
-      expect(creatorQuery.type).to.be.eql(SearchQueryTypes.AND);
-      expect(creatorQuery.list).to.have.lengthOf(2);
-      expect(creatorQuery.list[0]).to.be.eql(creator.allowQuery);
-      expect((creatorQuery.list[1] as TextSearch).negate).to.be.true;
-      expect(result.list[1]).to.be.eql(sharing.searchQuery);
-    });
-  });
-
   describe('getAvailableUserSessions', () => {
     // Reset ObjectManagers before each test
     beforeEach(async () => {
@@ -419,7 +323,6 @@ describe('SessionManager', (sqlHelper: DBTestHelper) => {
   describe('directory allow/block list', () => {
     const dq = (value: string, matchType = TextSearchQueryMatchTypes.exact_match, negate = false): DirectorySearch =>
       ({type: SearchQueryTypes.directory, value, matchType, negate});
-    const anyPhoto = {type: SearchQueryTypes.file_name, value: 'Photo', matchType: TextSearchQueryMatchTypes.like} as TextSearch;
 
     const user = (u: Partial<UserEntity> = {}): UserEntity => ({
       id: 1,
@@ -428,13 +331,6 @@ describe('SessionManager', (sqlHelper: DBTestHelper) => {
       overrideAllowBlockList: true,
       ...u
     } as UserEntity);
-
-    const sharing = (s: Partial<SharingEntity> = {}): SharingEntity => ({
-      sharingKey: 'key',
-      searchQuery: anyPhoto,
-      creator: user(),
-      ...s
-    } as unknown as SharingEntity);
 
     beforeEach(async () => {
       await sqlHelper.initDB();
@@ -507,87 +403,6 @@ describe('SessionManager', (sqlHelper: DBTestHelper) => {
       }
     });
 
-    describe('sharing', () => {
-      it('creates sharing user with the directory query of the sharing', () => {
-        const sm = new SessionManager();
-        const sharingUser = sm.createSharingUser(sharing({directoryQuery: dq('public')}));
-        expect(sharingUser.role).to.equal(UserRoles.LimitedGuest);
-        expect(sharingUser.overrideAllowBlockList).to.be.true;
-        expect(sharingUser.sharingDirectoryQuery).to.deep.equal(dq('public'));
-        expect(sm.createSharingUser(sharing()).sharingDirectoryQuery).to.be.null;
-      });
-
-      it('default directory view does not limit the directories', async () => {
-        const sm = new SessionManager();
-        const context = await sm.buildContext(sm.createSharingUser(sharing({
-          directoryQuery: dq('*', TextSearchQueryMatchTypes.globMatch),
-          defaultDirectoryView: 'public'
-        })));
-        expect(context.directoryAccess.allowLists).to.deep.equal([[dq('*', TextSearchQueryMatchTypes.globMatch)]]);
-      });
-
-      it('sharing without directory query gets directory access by visible photos', async () => {
-        const sm = new SessionManager();
-        const context = await sm.buildContext(sm.createSharingUser(sharing()));
-        expect(context.directoryAccess.byPhotos).to.be.true;
-        expect(context.directoryAccess.allowLists).to.be.undefined;
-        const dirContext = await sm.buildContext(sm.createSharingUser(sharing({directoryQuery: dq('public')})));
-        expect(dirContext.directoryAccess.byPhotos).to.be.undefined;
-        const userContext = await sm.buildContext(user());
-        expect(userContext.directoryAccess.byPhotos).to.be.undefined;
-      });
-
-      it('sharing without search query is valid with directory query', async () => {
-        const sm = new SessionManager();
-        const context = await sm.buildContext(sm.createSharingUser(sharing({searchQuery: null, directoryQuery: dq('public')})));
-        expect(context.directoryAccess.allowLists).to.deep.equal([[dq('public')]]);
-        // the directory query filters the media
-        expect(context.projectionQuery).to.be.instanceOf(Brackets);
-      });
-
-      it('sharing needs a search or a directory query', () => {
-        const sm = new SessionManager();
-        expect(() => sm.createSharingUser(sharing({searchQuery: null}))).to.throw();
-        expect(() => sm.createSharingUser(sharing({searchQuery: {type: SearchQueryTypes.any_text, value: ''} as TextSearch}))).to.throw();
-      });
-
-      it('combines the directory query of the sharing with the lists of the creator', async () => {
-        const sm = new SessionManager();
-        const context = await sm.buildContext(sm.createSharingUser(sharing({
-          directoryQuery: dq('public'),
-          creator: user({allowDirectoryList: [dq('other')], blockDirectoryList: [dq('private')]})
-        })));
-        expect(context.directoryAccess.allowLists).to.deep.equal([[dq('other')], [dq('public')]]);
-        expect(context.directoryAccess.blockList).to.deep.equal([dq('private')]);
-      });
-
-      it('inherits the effective directory lists of the creator', () => {
-        const sm = new SessionManager();
-        Config.Users.blockDirectoryList = [new DirectorySearchConfig('global')];
-        try {
-          const own = sm.createSharingUser(sharing({creator: user({blockDirectoryList: [dq('private')]})}));
-          expect(own.blockDirectoryList).to.deep.equal([dq('private')]);
-
-          const global = sm.createSharingUser(sharing({
-            creator: user({overrideAllowBlockList: false, blockDirectoryList: [dq('private')]})
-          }));
-          expect(global.blockDirectoryList).to.deep.equal([dq('global')]);
-          expect(global.blockDirectoryList![0]).to.not.be.instanceOf(DirectorySearchConfig);
-        } finally {
-          Config.Users.blockDirectoryList = [];
-        }
-      });
-
-      it('projection key matches the one used for cache cleanup and depends on the directory query', async () => {
-        const sm = new SessionManager();
-        const sh = sharing({directoryQuery: dq('public'), creator: user({blockDirectoryList: [dq('private')]})});
-        const context = await sm.buildContext(sm.createSharingUser(sh));
-        expect(context.user.projectionKey).to.equal(sm.createProjectionKey(sm.buildAllowListForSharing(sh)!));
-        // the directory query also filters the media
-        const context2 = await sm.buildContext(sm.createSharingUser({...sh, directoryQuery: dq('other')} as SharingEntity));
-        expect(context2.user.projectionKey).to.not.equal(context.user.projectionKey);
-      });
-    });
   });
 
   describe('createProjectionKey with relative dates', () => {

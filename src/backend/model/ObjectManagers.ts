@@ -11,7 +11,6 @@ import {VersionManager} from './database/VersionManager';
 import {CoverManager} from './database/CoverManager';
 import {AlbumManager} from './database/AlbumManager';
 import {PersonManager} from './database/PersonManager';
-import {SharingManager} from './database/SharingManager';
 import {IObjectManager} from './database/IObjectManager';
 import {ExtensionManager} from './extension/ExtensionManager';
 import {ProjectedCacheManager} from './database/ProjectedCacheManager';
@@ -29,7 +28,6 @@ export class ObjectManagers {
   private galleryManager!: GalleryManager;
   private userManager!: UserManager;
   private searchManager!: SearchManager;
-  private sharingManager!: SharingManager;
   private indexingManager!: IndexingManager;
   private personManager!: PersonManager;
   private coverManager!: CoverManager;
@@ -132,7 +130,6 @@ export class ObjectManagers {
     this.PersonManager = new PersonManager();
     this.CoverManager = new CoverManager();
     this.SearchManager = new SearchManager();
-    this.SharingManager = new SharingManager();
     this.UserManager = new UserManager();
     this.VersionManager = new VersionManager();
     this.JobManager = new JobManager();
@@ -274,18 +271,6 @@ export class ObjectManagers {
     }
     this.searchManager = value;
     this.managers.push(this.searchManager as IObjectManager);
-  }
-
-  get SharingManager(): SharingManager {
-    return this.sharingManager;
-  }
-
-  set SharingManager(value: SharingManager) {
-    if (this.sharingManager) {
-      this.managers.splice(this.managers.indexOf(this.sharingManager as IObjectManager), 1);
-    }
-    this.sharingManager = value;
-    this.managers.push(this.sharingManager as IObjectManager);
   }
 
   get UploadManager(): UploadManager {

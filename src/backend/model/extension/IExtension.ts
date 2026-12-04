@@ -128,8 +128,8 @@ export interface IMediaRequestBody {
 /**
  * The session of a request: who asks and what they may see.
  * What a user may see is called their projection: the media left after their allow and block lists
- * ("Allowed/Blocked query" and "Allowed/Blocked directories" of the user or the default ones in the settings)
- * and, for a sharing link, the shared folder or search.
+ * ("Allowed/Blocked query" and "Allowed/Blocked directories" of the user or the default ones in the settings).
+ *
  * Pass it to the `extension.gallery` helpers; it only works with the session object the app gave you.
  */
 export interface ExtensionSession {
@@ -139,7 +139,7 @@ export interface ExtensionSession {
     readonly role: UserRoles;
   };
   /**
-   * A hash of the projection (allow and block lists, sharing): the same for every session that may see the same media.
+   * A hash of the projection (allow and block lists): the same for every session that may see the same media.
    * Use it as a cache key for data that depends on what the user may see.
    */
   readonly projectionKey: string;
@@ -168,7 +168,7 @@ export type ExtensionPublicRequest<B = unknown> = Omit<ExtensionRequest<B>, 'use
 };
 
 /**
- * What a media route callback gets: the media of `body.media`, already checked against what the user may see (projection: allow and block lists, sharing).
+ * What a media route callback gets: the media of `body.media`, already checked against what the user may see (projection: allow and block lists).
  */
 export interface ExtensionMediaRequest extends ExtensionRequest<IMediaRequestBody> {
   media: MediaEntity;
@@ -177,7 +177,7 @@ export interface ExtensionMediaRequest extends ExtensionRequest<IMediaRequestBod
 }
 
 /**
- * Access to the media table through the projection (allow and block lists, sharing) of a session: it only finds, changes or deletes media the user may see.
+ * Access to the media table through the projection (allow and block lists) of a session: it only finds, changes or deletes media the user may see.
  * Every call takes at most 1000 media, and fails as a whole (nothing is written) if one of them is missing or hidden.
  */
 export interface IExtensionMediaRepository {
@@ -201,7 +201,7 @@ export interface IExtensionMediaRepository {
 }
 
 /**
- * Gallery data, with the projection of a session applied: only what the user may see by their allow and block lists and sharing.
+ * Gallery data, with the projection of a session applied: only what the user may see by their allow and block lists.
  */
 export interface IExtensionGallery {
   /**
@@ -485,7 +485,7 @@ export interface IServerExtensionConfig<C> {
  * What the handler of a media action gets, once per media.
  */
 export interface MediaActionArgs<D = UIFormData> {
-  /** The media, already checked against what the user may see (projection: allow and block lists, sharing). */
+  /** The media, already checked against what the user may see (projection: allow and block lists). */
   media: MediaEntity;
   /** What the form popup sent (`{}` without a form). Check it: it comes from the browser. */
   data: D;

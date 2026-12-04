@@ -6,7 +6,6 @@ import {
 import { GalleryComponent } from './ui/gallery/gallery.component';
 import { QueryParams } from '../../common/QueryParams';
 import { adminGuard, authGuard } from './model/network/helper/auth.guard';
-import { sharingGuard } from './model/network/helper/sharing.guard';
 import { ErrorComponent } from './ui/error/error.component';
 
 export function galleryMatcherFunction(
@@ -36,15 +35,6 @@ export function galleryMatcherFunction(
       posParams,
     };
   }
-  if (path === 'share') {
-    if (segments.length > 1) {
-      posParams[QueryParams.gallery.sharingKey_params] = segments[1];
-    }
-    return {
-      consumed: segments.slice(0, Math.min(segments.length, 2)),
-      posParams,
-    };
-  }
   return null;
 }
 
@@ -52,10 +42,6 @@ export const routes: Routes = [
   {
     path: 'login',
     loadComponent: () => import('./ui/login/login.component').then(m => m.LoginComponent),
-  },
-  {
-    path: 'shareLogin',
-    loadComponent: () => import('./ui/sharelogin/share-login.component').then(m => m.ShareLoginComponent),
   },
   {
     path: 'admin',
@@ -88,15 +74,10 @@ export const routes: Routes = [
     path: 'error',
     component: ErrorComponent,
   },
-  // #1307: shown without changing the address bar (NavigationService.INVALID_SHARING_URL)
-  {
-    path: 'invalidSharing',
-    loadComponent: () => import('./ui/invalid-sharing/invalid-sharing.component').then(m => m.InvalidSharingComponent),
-  },
   {
     matcher: galleryMatcherFunction,
     component: GalleryComponent,
-    canActivate: [sharingGuard],
+    canActivate: [authGuard],
   },
   { path: '', redirectTo: '/login', pathMatch: 'full' },
   // #1305: the server answers these with HTTP 404

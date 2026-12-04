@@ -50,7 +50,7 @@ export class GalleryCacheService {
     // later versions are checked by VersionService.onNewVersion
     GalleryCacheService.checkVersion(this.versionService.version());
 
-    // The cached content depends on what the user can see (e.g.: allow/block lists, sharing).
+    // The cached content depends on what the user can see (e.g.: allow/block lists).
     // The server can answer 'not modified' to a different user, so the cache should not be reused.
     effect(() => {
       const user = authService.user();
@@ -76,7 +76,7 @@ export class GalleryCacheService {
     if (!user) {
       return;
     }
-    const userKey = JSON.stringify([user.id ?? null, user.name, user.usedSharingKey ?? null, user.projectionKey ?? null]);
+    const userKey = JSON.stringify([user.id ?? null, user.name, user.projectionKey ?? null]);
     try {
       if (localStorage.getItem(GalleryCacheService.USER) !== userKey) {
         GalleryCacheService.deleteCache();

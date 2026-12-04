@@ -1,7 +1,7 @@
 // The actions of extensions on the media tiles (#1318), with the e2e extension of test/playwright/fixtures/extensions/e2e-ui:
 // a form action ('Add a note', for users) and an indicator (for everyone), both only on the photo of 'extension actions'.
-import {APIRequestContext, expect, Page, test} from '@playwright/test';
-import {ADMIN_SESSION, createDirectorySharingWithApi, deleteSharingsWithApi, expectApiOk, loginWithUi, notLoggedIn} from './helpers';
+import {expect, Page, test} from '@playwright/test';
+import {expectApiOk, loginWithUi, notLoggedIn} from './helpers';
 
 const DIR = 'extension actions';
 const PHOTO = 'action photo.jpg';
@@ -80,38 +80,6 @@ test.describe('Extension actions', () => {
       await expect(tile(page)).toBeVisible();
       await tile(page).hover();
       await expect(noteButton(page)).toBeVisible();
-    });
-  });
-
-  test.describe('in a sharing', () => {
-    test.use(notLoggedIn);
-    let admin: APIRequestContext;
-    let sharingKey: string;
-
-    test.beforeEach(async ({playwright, baseURL}) => {
-      admin = await playwright.request.newContext({baseURL, storageState: ADMIN_SESSION});
-      sharingKey = (await createDirectorySharingWithApi(admin, DIR)).sharingKey;
-    });
-
-    test.afterEach(async () => {
-      await deleteSharingsWithApi(admin, [sharingKey]);
-      await admin.dispose();
-    });
-
-    // a sharing link is a LimitedGuest: it sees the indicator, but not the action that needs a user
-    test('Guest should only see the actions of their role', async ({page}) => {
-      await page.goto('/share/' + sharingKey);
-      await expect(tile(page)).toBeVisible();
-      await expect(indicator(page)).toBeVisible();
-      await tile(page).hover();
-      await expect(noteButton(page)).toHaveCount(0);
-
-      const res = await page.request.get('/pgapi/extension/ui-config');
-      await expectApiOk(res, 'getting the UI config');
-      expect(((await res.json()).result as { actions: { id: string }[] }[]).flatMap(e => e.actions.map(a => a.id))).toEqual(['indicator']);
-      // the server refuses the action too
-      const run = await page.request.post('/pgapi/extension/e2e-ui/ui/action/note', {data: {items: [DIR + '/' + PHOTO], data: {}}});
-      expect(run.status()).toBe(403);
     });
   });
 });

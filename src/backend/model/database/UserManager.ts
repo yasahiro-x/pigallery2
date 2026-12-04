@@ -79,7 +79,7 @@ export class UserManager {
       throw new Error('User not found');
     }
     const ret = await connection.getRepository(UserEntity).remove(user);
-    // ends the sessions of the user and of its sharings
+    // ends the sessions of the user
     ObjectManagers.getInstance().SessionManager.invalidateSessionCache();
     return ret;
   }

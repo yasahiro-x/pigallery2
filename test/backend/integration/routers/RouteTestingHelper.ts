@@ -1,43 +1,9 @@
-import {ObjectManagers} from '../../../../src/backend/model/ObjectManagers';
-import {UserDTO, UserRoles} from '../../../../src/common/entities/UserDTO';
-import {SessionManager} from '../../../../src/backend/model/database/SessionManager';
-import {Utils} from '../../../../src/common/Utils';
-import {SearchQueryTypes, TextSearch, TextSearchQueryMatchTypes} from '../../../../src/common/entities/SearchQueryDTO';
 import * as chai from 'chai';
-import {SharingEntity} from '../../../../src/backend/model/database/enitites/SharingEntity';
 
 const should = chai.should();
 
 export class RouteTestingHelper {
 
-
-  static async createSharing(testUser: UserDTO, password: string | null = null, expires = Date.now() + 1000): Promise<SharingEntity> {
-    const sharing = {
-      sharingKey: 'sharing_test_key_' + Date.now(),
-      searchQuery: {type: SearchQueryTypes.directory, value: 'test', matchType: TextSearchQueryMatchTypes.exact_match} as TextSearch,
-      expires,
-      timeStamp: Date.now(),
-      creator: testUser
-    } as any;
-    if (password) {
-      sharing.password = password;
-    }
-    await ObjectManagers.getInstance().SharingManager.createSharing(Utils.clone(sharing)); // do not rewrite the password
-    return sharing;
-  }
-
-  public static getExpectedSharingUserForUI(sharing: SharingEntity): UserDTO {
-    const u = {
-      name: 'Guest',
-      role: UserRoles.LimitedGuest,
-      usedSharingKey: sharing.sharingKey,
-      preventDownload: sharing.preventDownload === true,
-    } as UserDTO;
-    const q = ObjectManagers.getInstance().SessionManager.buildAllowListForSharing(sharing as any);
-    u.projectionKey = q ? ObjectManagers.getInstance().SessionManager.createProjectionKey(q) : SessionManager.NO_PROJECTION_KEY;
-
-    return u;
-  }
 
   /**
    * Check if the result sent to UI is a valid user object
@@ -62,9 +28,6 @@ export class RouteTestingHelper {
     (u as any).should.have.property('role', user.role);
     if (typeof user.id !== 'undefined') {
       (u as any).should.have.property('id', user.id);
-    }
-    if (typeof user.usedSharingKey !== 'undefined') {
-      (u as any).should.have.property('usedSharingKey', user.usedSharingKey);
     }
     // projectionKey may be present; if present, ensure it is a non-empty string
     if (typeof (u as any).projectionKey !== 'undefined') {

@@ -2,7 +2,6 @@ import { Component, OnInit, computed, effect, inject, untracked } from '@angular
 import {AuthenticationService} from './model/network/authentication.service';
 import {Config} from '../../common/config/public/Config';
 import {Title} from '@angular/platform-browser';
-import {ShareService} from './ui/gallery/share.service';
 import {NavigationService} from './model/navigation.service';
 import {ThemeService} from './model/theme.service';
 import { RouterOutlet } from '@angular/router';
@@ -31,7 +30,6 @@ export class AppComponent implements OnInit {
   readonly isAdmin = this.authenticationService.isAdmin;
   private extensionActionService = inject(ExtensionActionService);
   readonly hasActionModal = computed((): boolean => !!this.extensionActionService.modal());
-  private shareService = inject(ShareService);
   private navigation = inject(NavigationService);
   private title = inject(Title);
   // ThemeService applies the theme when it is created
@@ -40,7 +38,8 @@ export class AppComponent implements OnInit {
   constructor() {
     // redirects between the login page and the gallery when the user logs in or out
     effect(() => {
-      if (!this.shareService.ready()) {
+      // waits for the first page, so the router knows where the app is
+      if (!this.navigation.hasNavigated()) {
         return;
       }
       const authenticated = this.authenticationService.isAuthenticated();
@@ -62,7 +61,7 @@ export class AppComponent implements OnInit {
       }
     } else {
       // before the first page, the auth guard sends the user to the login page (with the url they opened)
-      if (!this.navigation.isLoginPage() && this.navigation.hasNavigated()) {
+      if (!this.navigation.isLoginPage()) {
         // the session ended (e.g. the user was deleted): the login takes the user back to this page; not after logging out
         return this.navigation.toLogin(this.authenticationService.loggedOutByUser ? undefined : this.navigation.url());
       }

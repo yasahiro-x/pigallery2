@@ -2,7 +2,6 @@ import {TestBed} from '@angular/core/testing';
 import {Location} from '@angular/common';
 import {SpyLocation} from '@angular/common/testing';
 import {QueryService} from './query.service';
-import {ShareService} from '../ui/gallery/share.service';
 import {ContentLoaderService} from '../ui/gallery/contentLoader.service';
 import {MediaDTO} from '../../../common/entities/MediaDTO';
 import {QueryParams} from '../../../common/QueryParams';
@@ -16,7 +15,6 @@ describe('QueryService', () => {
     TestBed.configureTestingModule({
       providers: [
         {provide: Location, useClass: SpyLocation},
-        {provide: ShareService, useValue: {isSharing: (): boolean => false, getSharingKey: (): string | null => null}},
         {provide: ContentLoaderService, useValue: {isSearchResult: (): boolean => false}},
       ]
     });

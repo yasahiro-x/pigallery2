@@ -7,7 +7,7 @@ import * as fs from 'node:fs';
 import {errorMessage} from '../../../common/entities/Error';
 import * as path from 'node:path';
 import {FFmpeg} from '../FFmpeg';
-import {ClientAlbumConfig, ClientFacesConfig, ClientMapConfig, ClientMetaFileConfig, ClientPhotoConfig, ClientRandomPhotoConfig, ClientSearchConfig, ClientSharingConfig, MapLayers, NavBarConfig, NavigationLinkConfig} from '../../../common/config/public/ClientConfig';
+import {ClientAlbumConfig, ClientFacesConfig, ClientMapConfig, ClientMetaFileConfig, ClientPhotoConfig, ClientRandomPhotoConfig, ClientSearchConfig, MapLayers, NavBarConfig, NavigationLinkConfig} from '../../../common/config/public/ClientConfig';
 import {ServerAlbumCoverConfig, ServerDataBaseConfig, ServerJobConfig, ServerPhotoConfig, ServerVideoConfig} from '../../../common/config/private/PrivateConfig';
 import {SearchQueryTypes, TextSearch,} from '../../../common/entities/SearchQueryDTO';
 import {SearchQueryUtils} from '../../../common/SearchQueryUtils';
@@ -237,22 +237,9 @@ export class ConfigDiagnostics {
     //nothing to check
   }
 
-  static testSharingConfig(
-    sharing: ClientSharingConfig,
-    config: PrivateConfigClass
-  ): void {
-    Logger.debug(LOG_TAG, 'Testing sharing config');
-    if (
-      sharing.enabled === true &&
-      config.Users.authenticationRequired === false
-    ) {
-      throw new Error('In case of no authentication, sharing is not supported');
-    }
-  }
-
   static testRandomPhotoConfig(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    sharing: ClientRandomPhotoConfig,
+    randomPhoto: ClientRandomPhotoConfig,
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     config: PrivateConfigClass
   ): void {
@@ -405,9 +392,8 @@ export class ConfigDiagnostics {
     ConfigDiagnostics.testNavBarConfig(config.Gallery.NavBar);
     ConfigDiagnostics.testFacesConfig(config.Faces, config);
     ConfigDiagnostics.testTasksConfig(config.Jobs, config);
-    ConfigDiagnostics.testSharingConfig(config.Sharing, config);
     ConfigDiagnostics.testUsersConfig(config);
-    ConfigDiagnostics.testRandomPhotoConfig(config.Sharing, config);
+    ConfigDiagnostics.testRandomPhotoConfig(config.RandomPhoto, config);
     ConfigDiagnostics.testMapConfig(config.Map);
     ConfigDiagnostics.testJobsConfig(config.Jobs);
   }
@@ -600,23 +586,8 @@ export class ConfigDiagnostics {
     }
 
     try {
-      ConfigDiagnostics.testSharingConfig(Config.Sharing, Config);
-    } catch (ex) {
-      const err = String(ex);
-      const errorText = 'Sharing is not supported with these settings. Disabling temporally. ' + ConfigDiagnostics.adjustConfigWarn;
-      NotificationManager.warning(errorText,
-        err
-      );
-      Logger.warn(
-        LOG_TAG, errorText,
-        err
-      );
-      Config.Sharing.enabled = false;
-    }
-
-    try {
       ConfigDiagnostics.testRandomPhotoConfig(
-        Config.Sharing,
+        Config.RandomPhoto,
         Config
       );
     } catch (ex) {
@@ -631,7 +602,7 @@ export class ConfigDiagnostics {
         errorText,
         err
       );
-      Config.Sharing.enabled = false;
+      Config.RandomPhoto.enabled = false;
     }
 
     try {

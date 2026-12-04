@@ -3,9 +3,7 @@ import {ErrorCodes, ErrorDTO} from '../../../common/entities/Error';
 import {UserRoles,} from '../../../common/entities/UserDTO';
 import {ObjectManagers} from '../../model/ObjectManagers';
 import {Config} from '../../../common/config/private/Config';
-import {PasswordHelper} from '../../model/PasswordHelper';
 import {Utils} from '../../../common/Utils';
-import {QueryParams} from '../../../common/QueryParams';
 import * as path from 'node:path';
 import {Logger} from '../../Logger';
 import {SessionUser, SessionContext} from '../../model/SessionContext';
@@ -36,10 +34,6 @@ export class AuthenticationMWs {
     try {
       // the page rendering uses the session user too
       await AuthenticationMWs.restoreSession(req);
-      const user = await AuthenticationMWs.getSharingUser(req);
-      if (user) {
-        await AuthenticationMWs.startSession(req, user);
-      }
       // eslint-disable-next-line no-empty
     } catch {
     }
@@ -59,35 +53,13 @@ export class AuthenticationMWs {
     }
 
     try {
-      // if already authenticated, do not try to use sharing authentication
       if (await AuthenticationMWs.restoreSession(req)) {
         return next();
       }
     } catch (err) {
       return next(new ErrorDTO(ErrorCodes.INTERNAL, null, err));
     }
-
-    let user;
-    try {
-      user = await AuthenticationMWs.getSharingUser(req);
-    } catch {
-      // no sharing user, handled below
-    }
-
-    // no sharing user yet (eg.: its password protected)
-    if (!user) {
-      return next(
-        new ErrorDTO(ErrorCodes.NOT_AUTHENTICATED_SHARING, 'Not authenticated sharing')
-      );
-    }
-
-
-    try {
-      await AuthenticationMWs.startSession(req, user);
-    } catch (err) {
-      return next(new ErrorDTO(ErrorCodes.INTERNAL, null, err));
-    }
-    return next();
+    return next(new ErrorDTO(ErrorCodes.NOT_AUTHENTICATED, 'Not authenticated'));
   }
 
   public static normalizePathParam(
@@ -245,46 +217,6 @@ export class AuthenticationMWs {
     };
   }
 
-  public static async shareLogin(
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> {
-    if (Config.Sharing.enabled === false) {
-      return next();
-    }
-    AuthenticationMWs.warnIfBehindUntrustedProxy(req);
-    const sharingKey = AuthenticationMWs.getSharingKey(req);
-    // not enough parameter
-    if (!sharingKey) {
-      return next(
-        new ErrorDTO(ErrorCodes.INPUT_ERROR, 'no sharing key provided')
-      );
-    }
-
-    try {
-      const body = req.body as { password?: string } | undefined;
-      const password = (body ? body.password : null) || null;
-      const sharing = await ObjectManagers.getInstance().SharingManager.findOne(sharingKey);
-
-      if (
-        !sharing ||
-        sharing.expires < Date.now() ||
-        ((Config.Sharing.passwordRequired === true ||
-            sharing.password) &&
-          !PasswordHelper.comparePassword(password, sharing.password))
-      ) {
-        AuthenticationMWs.logFailedLogin(req, 'with sharing:' + JSON.stringify(sharingKey) + ', bad password');
-        return next(new ErrorDTO(ErrorCodes.CREDENTIAL_NOT_FOUND));
-      }
-
-      await AuthenticationMWs.startSession(req, ObjectManagers.getInstance().SessionManager.createSharingUser(sharing));
-      return next();
-    } catch (err) {
-      return next(new ErrorDTO(ErrorCodes.GENERAL_ERROR, null, err));
-    }
-  }
-
   public static inverseAuthenticate(
     req: Request,
     res: Response,
@@ -395,7 +327,7 @@ export class AuthenticationMWs {
   }
 
   /**
-   * Logs in the user (or sharing guest) for this session.
+   * Logs in the user for this session.
    * Only "remember me" sessions survive closing the browser.
    */
   private static async startSession(req: Request, user: SessionUser, rememberMe = false): Promise<void> {
@@ -409,7 +341,7 @@ export class AuthenticationMWs {
   }
 
   /**
-   * The session is stored in the cookie. It ends if it timed out or its user or sharing got deleted or changed
+   * The session is stored in the cookie. It ends if it timed out or its user got deleted or changed
    * (see SessionManager.getSessionStamp).
    * Returns false if there is no session (anymore).
    */
@@ -459,32 +391,4 @@ export class AuthenticationMWs {
     return !(context.directoryAccess instanceof DirectoryAccess);
   }
 
-  private static getSharingKey(req: Request): string | undefined {
-    return (req.query[QueryParams.gallery.sharingKey_query] as string) ||
-      RequestParams.get(req, QueryParams.gallery.sharingKey_params);
-  }
-
-  private static async getSharingUser(req: Request): Promise<SessionUser | null> {
-    const sharingKey = this.getSharingKey(req);
-    if (
-      Config.Sharing.enabled === false || !(typeof sharingKey === 'string' && sharingKey !== '')
-    ) {
-      return null;
-    }
-    const sharing = await ObjectManagers.getInstance().SharingManager.findOne(sharingKey);
-    if (!sharing || sharing.expires < Date.now()) {
-      return null;
-    }
-
-    // no 'free login' if passwords are required, or it is set
-    if (
-      Config.Sharing.passwordRequired === true ||
-      sharing.password
-    ) {
-      return null;
-    }
-
-    return ObjectManagers.getInstance().SessionManager.createSharingUser(sharing);
-
-  }
 }

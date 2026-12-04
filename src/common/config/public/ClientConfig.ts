@@ -292,41 +292,6 @@ export class ClientAlbumConfig {
 }
 
 @SubConfigClass({tags: {client: true}, softReadonly: true})
-export class ClientSharingConfig {
-  @ConfigProperty({
-    type: 'boolean',
-    tags:
-      {
-        name: $localize`Enable`,
-        priority: ConfigPriority.advanced
-      },
-    description: $localize`Enables sharing.`,
-  })
-  enabled: boolean = true;
-  @ConfigProperty({
-    type: 'boolean',
-    tags:
-      {
-        name: $localize`Require password`,
-        priority: ConfigPriority.advanced
-      },
-    description: $localize`Requires password protected sharing links.`,
-  })
-  passwordRequired: boolean = false;
-
-  @ConfigProperty({
-    type: 'unsignedInt', min: 8, max: 64,
-    tags:
-      {
-        name: $localize`Sharing key length`,
-        priority: ConfigPriority.underTheHood
-      },
-    description: $localize`The longer the keys are, the harder they are to guess. Changing this number won't invalidate existing sharing.`,
-  })
-  sharingKeyLength: number = 8;
-}
-
-@SubConfigClass({tags: {client: true}, softReadonly: true})
 export class ClientRandomPhotoConfig {
   @ConfigProperty({
     type: 'boolean',
@@ -1728,7 +1693,7 @@ export class ClientServiceConfig {
 
   @ConfigProperty({
     type: 'string',
-    description: $localize`If you access the page from local network it's good to know the public url for creating sharing link.`,
+    description: $localize`If you access the page from local network it's good to know the public url for links.`,
     tags: {
       name: $localize`Page public url`,
       hint: typeof window !== 'undefined' ? window?.origin : '',
@@ -1880,11 +1845,6 @@ export class ClientUserConfig {
 
   @ConfigProperty<boolean, ClientConfig>({
     type: 'boolean',
-    onNewValue: (value, config) => {
-      if (config && value === false) {
-        config.Sharing.enabled = false;
-      }
-    },
     tags: {
       uiResetNeeded: {server: true},
       name: $localize`Password protection`,
@@ -2030,9 +1990,6 @@ export class ClientConfig {
     },
   })
   Search: ClientSearchConfig = new ClientSearchConfig();
-
-  @ConfigProperty({type: ClientSharingConfig})
-  Sharing: ClientSharingConfig = new ClientSharingConfig();
 
   @ConfigProperty({
     type: ClientMapConfig,

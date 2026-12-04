@@ -34,7 +34,7 @@ export interface IMetadataFilter {
 export interface UIWhen {
   /**
    * The lowest role that sees it.
-   * Default: `User` for an action with a handler, `LimitedGuest` (everyone, also sharing links) otherwise.
+   * Default: `User` for an action with a handler, `LimitedGuest` (everyone) otherwise.
    */
   minRole?: UserRoles;
   /** Only photos or only videos. */

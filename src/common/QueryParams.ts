@@ -17,8 +17,6 @@ export const QueryParams = {
       show: 'map'
     },
     photo: 'p',
-    sharingKey_query: 'sk',
-    sharingKey_params: 'sharingKey',
     directory: 'directory',
     knownLastModified: 'klm',
     knownLastScanned: 'kls',

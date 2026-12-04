@@ -16,10 +16,10 @@ import {ServerExtensionsEntryConfig} from '../../../../../../common/config/priva
 
 // #1315: the client limits the input to the boundaries in the config metadata
 describe('SettingsEntryComponent', () => {
-  // the state of the sharing key length (unsignedInt, min: 8, max: 64), as the settings page gets it
-  const sharingKeyLengthState = (): RecursiveState => {
+  // the state of the photo quality (unsignedInt, min: 1, max: 100), as the settings page gets it
+  const qualityState = (): RecursiveState => {
     const wc = WebConfigClassBuilder.attachPrivateInterface(new WebConfig()) as IWebConfigClassPrivate<TAGS> & WebConfig;
-    return (wc.Sharing as unknown as StatefulConfig).__state['sharingKeyLength'];
+    return ((wc.Media.Photo as unknown as StatefulConfig).__state['quality']);
   };
 
   const setUp = (state: RecursiveState, ownRole = UserRoles.Admin) => {
@@ -59,45 +59,45 @@ describe('SettingsEntryComponent', () => {
   });
 
   it('should render a number setting as a number input with the min and max of the config', () => {
-    const state = sharingKeyLengthState();
-    expect(state.min).toBe(8);
-    expect(state.max).toBe(64);
+    const state = qualityState();
+    expect(state.min).toBe(1);
+    expect(state.max).toBe(100);
     const {input} = setUp(state);
     expect(input.type).toBe('number');
-    expect(input.min).toBe('8');
-    expect(input.max).toBe('64');
+    expect(input.min).toBe('1');
+    expect(input.max).toBe('100');
   });
 
   it('should accept a value within the limits', () => {
-    const state = sharingKeyLengthState();
-    state.value = 32;
+    const state = qualityState();
+    state.value = 50;
     const {component} = setUp(state);
     expect(component.validate()).toBeNull();
   });
 
   it('should not let the settings form accept a value out of the limits', () => {
-    const state = sharingKeyLengthState();
+    const state = qualityState();
     state.value = 200;
     const {component} = setUp(state);
-    expect(component.validate()).toEqual({max: {max: 64, actual: 200}});
+    expect(component.validate()).toEqual({max: {max: 100, actual: 200}});
   });
 
   it('should not let the settings form accept a value below the limits', () => {
-    const state = sharingKeyLengthState();
-    state.value = 4;
+    const state = qualityState();
+    state.value = 0;
     const {component} = setUp(state);
-    expect(component.validate()).toEqual({min: {min: 8, actual: 4}});
+    expect(component.validate()).toEqual({min: {min: 1, actual: 0}});
   });
 
   it('should show the limits on the field when the typed value is out of them', async () => {
-    const {input, fixture} = setUp(sharingKeyLengthState());
+    const {input, fixture} = setUp(qualityState());
     const error = (): Element | null => (fixture.nativeElement as HTMLElement).querySelector('.text-danger');
     expect(error()).toBeNull();
 
     input.value = '200';
     input.dispatchEvent(new Event('input'));
     await fixture.whenStable();
-    expect(error()!.textContent).toContain('The value must be between 8 and 64.');
+    expect(error()!.textContent).toContain('The value must be between 1 and 100.');
 
     input.value = '16';
     input.dispatchEvent(new Event('input'));

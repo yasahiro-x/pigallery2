@@ -117,7 +117,6 @@ describe('RenderingMWs', () => {
     const expectedStatus = (code: ErrorCodes): number => {
       switch (code) {
         case ErrorCodes.NOT_AUTHENTICATED:
-        case ErrorCodes.NOT_AUTHENTICATED_SHARING:
         case ErrorCodes.CREDENTIAL_NOT_FOUND:
           return 401;
         case ErrorCodes.NOT_AUTHORISED:
@@ -126,7 +125,6 @@ describe('RenderingMWs', () => {
           return 403;
         case ErrorCodes.DIRECTORY_NOT_FOUND:
         case ErrorCodes.PATH_ERROR: // e.g. a file that is not on the disk anymore
-        case ErrorCodes.SHARING_NOT_FOUND:
         case ErrorCodes.LocationLookUp_ERROR: // also when the geocoding service fails
           return 404;
         // the errors of what the user sent

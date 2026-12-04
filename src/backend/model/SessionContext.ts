@@ -24,9 +24,6 @@ export interface SessionUser extends UserDTO {
 
   blockDirectoryList?: DirectorySearch[] | null;
 
-  // Only used for sharing users: the directories that are available through the sharing (works as a directory allow list).
-  // If not set, only directories with visible photos are available.
-  sharingDirectoryQuery?: DirectorySearch | null;
 }
 
 /**

@@ -106,16 +106,6 @@ test.describe('Docs generation', () => {
     await screenshot(page, 'search', {x: 200, y: 0, width: WIDTH * 2 / 3, height: HEIGHT * 2 / 3});
   });
 
-  test('Sharing', async ({page}) => {
-    await openFolder(page, SHOWCASE_FOLDER);
-    await page.locator('app-gallery-share').click();
-    await page.locator('#getShareButton').click();
-    await expect(page.locator('#shareLink')).toHaveValue(/http/);
-    // the input is readonly, Playwright can't type into it
-    await page.locator('#shareLink').evaluate((input: HTMLInputElement) => input.value = 'https://<your domain>/share/c87dbe82');
-    await screenshot(page, 'sharing');
-  });
-
   test('filters', async ({page}) => {
     await openFolder(page, '/gallery/');
     await page.locator('app-gallery-navbar ng-icon[name="ionFunnelOutline"]').click();

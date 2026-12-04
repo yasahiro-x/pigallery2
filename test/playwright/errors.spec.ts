@@ -1,11 +1,7 @@
 // Unhappy paths of the critical user journeys (#1254): the user should get a clear message, not an empty or wrong page.
 import {randomUUID} from 'node:crypto';
 import {APIRequestContext, expect, Page, test} from '@playwright/test';
-import {ADMIN_SESSION, ACCENTED_DIR, deleteUserWithApi, expectApiOk, expectLightboxPhoto, isGalleryContent, notLoggedIn} from './helpers';
-
-const NOT_EXISTING_SHARING = '/share/doesnotexist';
-// what a missing, expired or deleted sharing link tells the user (agreed in #1307, the same text as in share.spec.ts)
-const invalidLinkMessage = 'This link is invalid or has expired';
+import {ADMIN_SESSION, ACCENTED_DIR, deleteUserWithApi, expectApiOk, expectLightboxPhoto, isGalleryContent} from './helpers';
 
 /**
  * The message of an empty result: a visible text in the gallery with an icon next to it.
@@ -32,33 +28,6 @@ const expectLoadError = async (page: Page): Promise<void> => {
 
 test.describe('Errors', () => {
   test.use({viewport: {width: 1200, height: 600}});
-
-  test.describe('Not existing sharing link', () => {
-
-    test.describe('as a guest', () => {
-      test.use(notLoggedIn);
-
-      test('should tell a guest that the link is invalid', async ({page}) => {
-        await page.goto(NOT_EXISTING_SHARING);
-
-        await expect(page.getByText(invalidLinkMessage).first()).toBeVisible({timeout: 10000});
-      await expect(page).toHaveURL(url => url.pathname === NOT_EXISTING_SHARING);
-        // the address bar keeps the link
-        await expect(page).toHaveURL(url => url.pathname === NOT_EXISTING_SHARING);
-        // not the generic error page
-        await expect(page.getByText('Something went spectacularly wrong')).toHaveCount(0);
-      });
-    });
-
-    test('should tell a logged in user that the link is invalid', async ({page}) => {
-      await page.goto(NOT_EXISTING_SHARING);
-
-      await expect(page.getByText(invalidLinkMessage).first()).toBeVisible({timeout: 10000});
-      // no empty gallery with a broken sharing header
-      await expect(page.locator('body')).not.toContainText('NaN');
-      await expect(page.locator('app-gallery-grid')).toHaveCount(0);
-    });
-  });
 
   test.describe('Not existing folder', () => {
     const missingDir = 'not_existing_folder';

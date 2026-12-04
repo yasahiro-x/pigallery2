@@ -12,7 +12,6 @@ import {NgIconComponent} from '@ng-icons/core';
 import {FormsModule} from '@angular/forms';
 import {GallerySearchQueryBuilderComponent} from '../gallery/search/query-builder/query-bulder.gallery.component';
 import {SavedSearchPopupComponent} from './saved-search-popup/saved-search-popup.component';
-import {ShareService} from '../gallery/share.service';
 import {NavigationService} from '../../model/navigation.service';
 import {SpinnerComponent} from '../utils/spinner/spinner.component';
 import {EmptyStateComponent} from '../utils/empty-state/empty-state.component';
@@ -38,7 +37,6 @@ export class AlbumsComponent implements OnInit {
   private modalService = inject(BsModalService);
   authenticationService = inject(AuthenticationService);
   private piTitleService = inject(PiTitleService);
-  private shareService = inject(ShareService);
   private authService = inject(AuthenticationService);
   private navigation = inject(NavigationService);
   private searchQueryParserService = inject(SearchQueryParserService);
@@ -67,7 +65,6 @@ export class AlbumsComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    await this.shareService.wait();
     if (!this.authService.isAuthenticated()) {
       await this.navigation.toLogin();
       return;

@@ -7,7 +7,6 @@ import {AlbumsService} from './albums.service';
 import {AuthenticationService} from '../../model/network/authentication.service';
 import {Config} from '../../../../common/config/public/Config';
 import {PiTitleService} from '../../model/pi-title.service';
-import {ShareService} from '../gallery/share.service';
 import {NavigationService} from '../../model/navigation.service';
 import {RangeSearch, SearchQueryDTO, SearchQueryTypes, TextSearch} from '../../../../common/entities/SearchQueryDTO';
 import {UserRoles} from '../../../../common/entities/UserDTO';
@@ -27,7 +26,6 @@ describe('AlbumsComponent - CanCreateAlbum', () => {
         {provide: BsModalService, useValue: null},
         {provide: AuthenticationService, useValue: {isAuthorized}},
         {provide: PiTitleService, useValue: null},
-        {provide: ShareService, useValue: null},
         {provide: NavigationService, useValue: null},
       ]
     });
@@ -50,7 +48,6 @@ describe('AlbumsComponent - IsSearchQueryEmpty', () => {
         {provide: BsModalService, useValue: null},
         {provide: AuthenticationService, useValue: null},
         {provide: PiTitleService, useValue: null},
-        {provide: ShareService, useValue: null},
         {provide: NavigationService, useValue: null},
       ]
     });
@@ -101,7 +98,6 @@ describe('AlbumsComponent - empty state', () => {
         {provide: BsModalService, useValue: null},
         {provide: AuthenticationService, useValue: {isAuthorized: () => true, isAuthenticated: () => true}},
         {provide: PiTitleService, useValue: {setTitle: (): void => undefined}},
-        {provide: ShareService, useValue: {wait: () => Promise.resolve()}},
         {provide: NavigationService, useValue: null},
       ]
     });

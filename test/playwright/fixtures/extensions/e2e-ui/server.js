@@ -43,7 +43,7 @@ module.exports.init = async (extension) => {
     }
   });
 
-  // visible to everyone who sees the photo, also to sharing links
+  // visible to everyone who sees the photo, also to limited guests
   extension.ui.addAction({
     id: 'indicator',
     label: 'E2E indicator',

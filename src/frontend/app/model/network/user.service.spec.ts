@@ -4,19 +4,8 @@ import {NetworkService} from './network.service';
 import {UserService} from './user.service';
 import {LoginCredential} from '../../../../common/entities/LoginCredential';
 import {LoadingBarService} from '@ngx-loading-bar/core';
-import {ShareService} from '../../ui/gallery/share.service';
 import {VersionService} from '../version.service';
 import {provideHttpClient, withXhr} from '@angular/common/http';
-
-class MockShareService {
-  wait(): Promise<boolean> {
-    return Promise.resolve(true);
-  }
-
-  isSharing(): boolean {
-    return false;
-  }
-}
 
 describe('UserService', (): void => {
   beforeEach((): void => {
@@ -27,7 +16,6 @@ describe('UserService', (): void => {
         UserService,
         LoadingBarService,
         NetworkService,
-        { provide: ShareService, useClass: MockShareService },
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
     ]

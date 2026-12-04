@@ -8,22 +8,7 @@
     </app-empty-state>
   </div>
 }
-<app-frame [showSearch]="showSearchBar()" [showShare]="showShare()" [class.d-none]="isEmptyFrame()">
-
-  <ng-container navbar>
-    @if (countDown(); as countDown) {
-      <li class="nav-item navbar-text me-2">
-        <span>
-          <ng-container i18n>Link availability</ng-container>
-          : {{ countDown.day }}
-          <ng-container i18n>days</ng-container>
-          ,
-          {{ countDown.hour }}:{{ countDown.minute }}
-          :{{ countDown.second }}
-        </span>
-      </li>
-    }
-  </ng-container>
+<app-frame [showSearch]="showSearchBar()" [class.d-none]="isEmptyFrame()">
 
   <ng-container navbar-menu>
     @if (showRandomPhotoBuilder()) {

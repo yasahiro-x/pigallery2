@@ -18,7 +18,6 @@ import {SearchQueryTypes, TextSearch, TextSearchQueryMatchTypes} from '../../../
 import {SearchQueryUtils} from '../../../../common/SearchQueryUtils';
 import {UserDTO, UserRoles} from '../../../../common/entities/UserDTO';
 import {GallerySearchComponent} from '../gallery/search/search.gallery.component';
-import {GalleryShareComponent} from '../gallery/share/share.gallery.component';
 import {LanguageComponent} from '../language/language.component';
 import {NgIconComponent} from '@ng-icons/core';
 import {NetworkService} from '../../model/network/network.service';
@@ -130,7 +129,7 @@ describe('FrameComponent template', () => {
     });
     // the child components are not under test
     TestBed.overrideComponent(FrameComponent, {
-      remove: {imports: [GallerySearchComponent, GalleryShareComponent, LanguageComponent, NgIconComponent]},
+      remove: {imports: [GallerySearchComponent, LanguageComponent, NgIconComponent]},
       add: {schemas: [NO_ERRORS_SCHEMA]}
     });
   });
@@ -180,7 +179,7 @@ describe('FrameComponent notification badge', () => {
       ]
     });
     TestBed.overrideComponent(FrameComponent, {
-      remove: {imports: [GallerySearchComponent, GalleryShareComponent, LanguageComponent, NgIconComponent]},
+      remove: {imports: [GallerySearchComponent, LanguageComponent, NgIconComponent]},
       add: {schemas: [NO_ERRORS_SCHEMA]}
     });
     const fixture = TestBed.createComponent(FrameComponent);

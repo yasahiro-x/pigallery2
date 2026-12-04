@@ -1,10 +1,8 @@
 import {Injectable, computed, inject} from '@angular/core';
 import {Location} from '@angular/common';
-import {ShareService} from '../ui/gallery/share.service';
 import {MediaDTO} from '../../../common/entities/MediaDTO';
 import {QueryParams} from '../../../common/QueryParams';
 import {Utils} from '../../../common/Utils';
-import {Config} from '../../../common/config/public/Config';
 import {ParentDirectoryDTO, SubDirectoryDTO,} from '../../../common/entities/DirectoryDTO';
 import {ContentLoaderService} from '../ui/gallery/contentLoader.service';
 
@@ -18,7 +16,6 @@ export interface LightboxHistoryState {
 
 @Injectable({providedIn: 'root'})
 export class QueryService {
-  private shareService = inject(ShareService);
   private galleryService = inject(ContentLoaderService);
   private location = inject(Location);
 
@@ -34,7 +31,7 @@ export class QueryService {
     }
   }
 
-  // the query params of a gallery link (keeps the sharing key)
+  // the query params of a gallery link
   public readonly params = computed((): Record<string, string> => this.getParams());
 
   getParams(lightbox?: { media?: MediaDTO,map?:boolean}): Record<string, string> {
@@ -44,12 +41,6 @@ export class QueryService {
     }
     if (lightbox?.map && !lightbox?.media) {
       query[QueryParams.gallery.map.show] = 'true';
-    }
-    if (Config.Sharing.enabled === true) {
-      const sharingKey = this.shareService.getSharingKey();
-      if (this.shareService.isSharing() && sharingKey) {
-        query[QueryParams.gallery.sharingKey_query] = sharingKey;
-      }
     }
     return query;
   }
@@ -88,12 +79,6 @@ export class QueryService {
 
   getParamsForDirs(directory: ParentDirectoryDTO | SubDirectoryDTO): Record<string, unknown> {
     const params: Record<string, unknown> = {};
-    if (Config.Sharing.enabled === true) {
-      if (this.shareService.isSharing()) {
-        params[QueryParams.gallery.sharingKey_query] =
-          this.shareService.getSharingKey();
-      }
-    }
     if (
       directory &&
       directory.lastModified &&

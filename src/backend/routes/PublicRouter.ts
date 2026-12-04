@@ -7,7 +7,6 @@ import {AuthenticationMWs} from '../middlewares/user/AuthenticationMWs';
 import {CookieNames} from '../../common/CookieNames';
 import {ErrorCodes, ErrorDTO} from '../../common/entities/Error';
 import {ServerTimeEntry} from '../middlewares/ServerTimingMWs';
-import {QueryParams} from '../../common/QueryParams';
 import {PhotoProcessing} from '../model/fileaccess/fileprocessing/PhotoProcessing';
 import {ObjectManagers} from '../model/ObjectManagers';
 import {RequestParams} from '../middlewares/RequestParams';
@@ -87,8 +86,6 @@ export class PublicRouter {
           id: req.session.context.user.id,
           name: req.session.context.user.name,
           role: req.session.context.user.role,
-          usedSharingKey: req.session.context.user.usedSharingKey,
-          preventDownload: req.session.context.user.preventDownload,
           projectionKey: req.session.context.user.projectionKey,
         };
 
@@ -328,8 +325,6 @@ export class PublicRouter {
         '/',
         '/login',
         '/gallery{*rest}',
-        '/share/:' + QueryParams.gallery.sharingKey_params,
-        '/shareLogin',
         '/admin',
         '/about',
         '/duplicates',
