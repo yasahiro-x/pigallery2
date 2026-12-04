@@ -80,8 +80,12 @@ export class MediaIcon {
     );
   }
 
+  /**
+   * The thumbnail size for a bounding box of the given CSS size.
+   * The thumbnail sizes are in device pixels: a high-DPI screen needs devicePixelRatio times more (#1169).
+   */
   getMediaSize(renderWidth: number, renderHeight: number): number {
-    const longerEdge = Math.max(renderWidth, renderHeight);
+    const longerEdge = Math.max(renderWidth, renderHeight) * (window.devicePixelRatio || 1);
     return Utils.findClosestinSorted(longerEdge, MediaIcon.sortedThumbnailSizes);
   }
 

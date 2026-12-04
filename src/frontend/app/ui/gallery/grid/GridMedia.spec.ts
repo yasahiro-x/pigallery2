@@ -3,6 +3,31 @@ import {PhotoDTO} from '../../../../../common/entities/PhotoDTO';
 
 describe('GridMedia', () => {
 
+  describe('thumbnail size (#1169)', () => {
+    const media = {
+      name: 'IMG_003.jpg',
+      directory: {name: 'photos', path: '/'},
+      metadata: {size: {width: 300, height: 200}},
+    } as PhotoDTO;
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('should pick the thumbnail by the CSS size on a normal screen', () => {
+      vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(1);
+      // thumbnail sizes: 320, 540, 1080, 2160
+      expect(new GridMedia(media, 300, 200, 0).getThumbnailSize()).toBe(320);
+    });
+
+    it('should pick a bigger thumbnail on a high-DPI screen, so it is sharp', () => {
+      vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(3);
+      // 300 CSS px are 900 device px
+      expect(new GridMedia(media, 300, 200, 0).getThumbnailSize()).toBe(1080);
+      expect(new GridMedia(media, 300, 200, 0).getThumbnailPath()).toMatch(/\/1080$/);
+    });
+  });
+
   describe('isLivePhoto', () => {
     it('should return true when liveVideoPath is set', () => {
       const media = {

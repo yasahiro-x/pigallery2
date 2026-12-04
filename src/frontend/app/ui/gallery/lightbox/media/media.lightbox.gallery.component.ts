@@ -319,7 +319,8 @@ export class GalleryLightboxMediaComponent {
     }
 
     const selectedSize = gridMedia.getMediaSize(window.innerWidth, window.innerHeight);
-    const minDisplaySize = Math.min(window.innerWidth, window.innerHeight);
+    // in device pixels, like the preview sizes
+    const minDisplaySize = Math.min(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1);
 
     // If the selected preview size is less than 50% of the minimum display dimension,
     // consider it inadequate for lightbox display (e.g., 240px on a 1080p screen)
