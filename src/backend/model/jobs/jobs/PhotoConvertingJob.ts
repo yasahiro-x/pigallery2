@@ -72,6 +72,11 @@ export class PhotoConvertingJob extends FileJob<{
     return [];
   }
 
+  // sharp uses one core per thumbnail: one file at a time left the other cores idle (#1184)
+  protected override get concurrency(): number {
+    return Config.Media.Photo.concurrentThumbnailGenerations;
+  }
+
   protected async shouldProcess(mPath: string): Promise<boolean> {
     for (const item of this.config.sizes ?? []) {
       if (!(await PhotoProcessing.convertedPhotoExist(mPath, item))) {

@@ -105,10 +105,21 @@ export abstract class FileJob<S extends { indexedOnly?: boolean } = { indexedOnl
       }
     }
 
-    const filePath = this.fileQueue.shift();
-    if (filePath === undefined) {
-      return true; // nothing loaded yet, the next step loads more or finishes
-    }
+    // a step processes as many files at once as the job can run in parallel
+    // (none, when nothing is loaded yet: the next step loads more or finishes)
+    const filePaths = this.fileQueue.splice(0, Math.max(1, this.concurrency));
+    await Promise.all(filePaths.map(f => this.processFileWithProgress(f)));
+    return true;
+  }
+
+  /**
+   * How many files the job processes at once.
+   */
+  protected get concurrency(): number {
+    return 1;
+  }
+
+  private async processFileWithProgress(filePath: string): Promise<void> {
     try {
       if ((await this.shouldProcess(filePath)) === true) {
         this.Progress.Processed++;
@@ -128,8 +139,6 @@ export abstract class FileJob<S extends { indexedOnly?: boolean } = { indexedOnl
         'Error during processing file:' + filePath + ', ' + String(e)
       );
     }
-
-    return true;
   }
 
   private async loadADirectoryFromDisk(directory: string): Promise<void> {

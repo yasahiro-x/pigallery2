@@ -94,6 +94,34 @@ describe('File processing jobs (#1315)', function (this: { timeout(ms: number): 
     expect(rerun.steps.skipped).to.equal(3);
   });
 
+  it('should generate several thumbnails at once, up to concurrentThumbnailGenerations #1184', async () => {
+    for (let i = 0; i < 8; i++) {
+      fs.copyFileSync(path.join(assets, 'two_ratings.jpg'), path.join(albumDir, `photo ${i}.jpg`));
+    }
+    Config.Media.Photo.concurrentThumbnailGenerations = 4;
+    let running = 0;
+    let maxRunning = 0;
+    const generateThumbnail = PhotoProcessing.generateThumbnail;
+    PhotoProcessing.generateThumbnail = async (...args: Parameters<typeof generateThumbnail>): Promise<string> => {
+      running++;
+      maxRunning = Math.max(maxRunning, running);
+      try {
+        return await generateThumbnail.apply(PhotoProcessing, args);
+      } finally {
+        running--;
+      }
+    };
+    try {
+      const progress = await runAndWait(photoConverting, {sizes: [Config.Media.Photo.thumbnailSizes[0]], indexedOnly: false});
+
+      expect(progress.state).to.equal(JobProgressStates.finished);
+      expect(progress.steps.processed).to.equal(11);
+      expect(maxRunning).to.equal(4);
+    } finally {
+      PhotoProcessing.generateThumbnail = generateThumbnail;
+    }
+  });
+
   it('should convert the videos in the temp folder', async () => {
     const video = path.join(albumDir, 'video.mp4');
     const converted = VideoProcessing.generateConvertedFilePath(video);
