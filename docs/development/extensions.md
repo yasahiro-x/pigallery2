@@ -163,10 +163,10 @@ export const cleanUp = async (extension: IExtensionObject<MyConfig>): Promise<vo
 
 Two things decide what a user may do and see:
 
-- **Roles** (`UserRoles`): `LimitedGuest` (1, a sharing link), `Guest` (2), `User` (3), `Admin` (4), `Developer` (5).
+- **Roles** (`UserRoles`): `LimitedGuest` (1), `Guest` (2), `User` (3), `Admin` (4), `Developer` (5).
   Every route and action has a lowest role (`minRole`).
 - **What the user may see**: the media left after the user's allow and block lists (*Allowed/Blocked query* and
-  *Allowed/Blocked directories* in the settings) and, for a sharing link, the shared folder or search.
+  *Allowed/Blocked directories* in the settings).
   The app calls this the user's *projection*.
 
 The app hands you an `ExtensionSession` (`session`) with every request. Pass it to `extension.gallery`, which only
@@ -229,8 +229,7 @@ The browser only gets the actions that the user's role may see (never your handl
 Without a `form`, a click runs the handler right away. With one, the popup shows:
 
 - `fields`: existing metadata of the media, with their own inputs: text and numbers, one input per property for
-  `cameraData`, `positionData` and `size`, and one per item for `keywords` and `faces` (keywords can be added and removed;
-  faces keep their region on the photo, so they can only be renamed).
+  `cameraData`, `positionData` and `size`, and one per item for `keywords` (they can be added and removed).
 - `customFields`: your own `string`, `number` or `boolean` fields, with `defaultValue`, `required` (a boolean must be checked),
   and `keepValue` (remember the last value for the next popup of the same action, e.g. to tag many photos).
 
@@ -290,12 +289,10 @@ All methods take the `session` of the request and only return what that user may
 | `getMedia(session, path)` | One media by its path relative to the media folder, e.g. `2024/trip/photo.jpg`. |
 | `getMediaList(session, paths)` | Media by path, in the same order (at most 1000). |
 | `getDirectory(session, path)` | A folder with its media and sub-folders, as the user sees it (`''` for the root). |
-| `getPersons(session)` | The persons with a face the user may see, with their face count. |
 | `getAlbums(session)` | The albums the user may see. |
 | `getMediaRepository(session)` | A repository: `find(where, {skip, take})`, `save(media)`, `delete(media)`. |
 
-The repository only touches media the user may see. `save` writes the `metadata` of existing media (persons follow
-`metadata.faces`), `delete` removes media from the DB only (the next indexing adds them back).
+The repository only touches media the user may see. `save` writes the `metadata` of existing media, `delete` removes media from the DB only (the next indexing adds them back).
 Every call takes at most 1000 media and fails as a whole if one of them is hidden or missing.
 
 ## Events: `extension.events`

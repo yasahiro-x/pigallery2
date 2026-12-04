@@ -1,8 +1,7 @@
 # Fail2Ban (Optional)
 
 [Fail2Ban](https://github.com/fail2ban/fail2ban) reads logs and bans IPs that fail too often, e.g. password guessing on the login page.
-PiGallery2 logs every failed login with the client's IP, so Fail2Ban can ban brute force attempts on the login page
-and on password protected sharing links.
+PiGallery2 logs every failed login with the client's IP, so Fail2Ban can ban brute force attempts on the login page.
 
 This guide works for any setup. With Portainer and Nginx Proxy Manager, the
 [Fail2Ban section of the Portainer & NPM guide](advanced-docker-npm-portainer.md#6-fail2ban-optional) is the short version.
@@ -20,11 +19,10 @@ A failed login is logged as a warning, so the default log level (`info`) shows i
 ```
 11/20/2026, 9:18:03 PM[WARN_] AuthenticationMWs Failed login from IP `203.0.113.7` for user:"admin", bad password
 11/20/2026, 9:18:04 PM[WARN_] AuthenticationMWs Failed login from IP `203.0.113.7` for user:"bob", the user does not exist
-11/20/2026, 9:18:05 PM[WARN_] AuthenticationMWs Failed login from IP `203.0.113.7` with sharing:"abc123", bad password
 11/20/2026, 9:18:06 PM[WARN_] AuthenticationMWs Failed login from IP `203.0.113.7` no user or password provided
 ```
 
-The part up to the IP is stable, so filter on that. The user name and the sharing key are JSON-quoted (newlines are escaped),
+The part up to the IP is stable, so filter on that. The user name is JSON-quoted (newlines are escaped),
 so a client can't write a log line of its own. On the console the date follows the server's locale and the level is coloured;
 Fail2Ban doesn't need either (see the `systemd` backend below). The [log file](#b-log-file) has an ISO date and no colours:
 
@@ -117,7 +115,7 @@ Create the filter, `/etc/fail2ban/filter.d/pigallery2.conf`:
 ```ini
 [Definition]
 # the first "Failed login from IP" on the line; the user name comes after the IP
-failregex = ^.*?\bAuthenticationMWs Failed login from IP `<ADDR>`(?: for user:| with sharing:| no user or password provided)
+failregex = ^.*?\bAuthenticationMWs Failed login from IP `<ADDR>`(?: for user:| no user or password provided)
 ignoreregex =
 
 [Init]

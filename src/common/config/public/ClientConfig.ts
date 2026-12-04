@@ -312,7 +312,7 @@ export class SVGIconConfig {
       name: $localize`SVG Items`,
       priority: ConfigPriority.advanced
     },
-    description: $localize`Content elements (paths, circles, rects) of the SVG icon. Icons used on the map: fontawesome.com/icons.`,
+    description: $localize`Content elements (paths, circles, rects) of the SVG icon. Icons: fontawesome.com/icons.`,
   })
   items: string = '';
 
@@ -1226,7 +1226,7 @@ export class ClientMetaFileConfig {
       uiResetNeeded: {db: true},
       priority: ConfigPriority.advanced
     },
-    description: $localize`Reads *.md files in a directory and shows the next to the map.`
+    description: $localize`Reads *.md files in a directory and shows them above the photos.`
   })
   markdown: boolean = true;
 

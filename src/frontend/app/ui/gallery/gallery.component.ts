@@ -22,7 +22,6 @@ import {PhotoFrameBuilderGalleryComponent} from './photo-frame-builder/photo-fra
 import {GalleryNavigatorComponent} from './navigator/navigator.gallery.component';
 import {DirectoriesComponent} from './directories/directories.component';
 import {GalleryBlogComponent} from './blog/blog.gallery.component';
-import {ReloadAfterUpgradeComponent} from '../../model/lazy-loading';
 import {ContentWrapperWithError} from '../../../../common/entities/ContentWrapper';
 import {SearchQueryUtils} from '../../../../common/SearchQueryUtils';
 import {UploaderService} from './uploader/uploader.service';
@@ -51,7 +50,6 @@ import {SearchQueryParserService} from './search/search-query-parser.service';
     GalleryNavigatorComponent,
     DirectoriesComponent,
     GalleryBlogComponent,
-    ReloadAfterUpgradeComponent,
     GalleryGridComponent,
     UploaderComponent,
     EmptyStateComponent,

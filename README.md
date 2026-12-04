@@ -21,7 +21,7 @@ Point it at your photo folder and browse it as it is: PiGallery2 never modifies 
 - **🔒 Read-only**: your photos are never modified.
   - Optional uploads (off by default) only add new files, never overwrite.
 
-Map, search, sharing, albums, faces, uploads and more: see the [full feature list](https://bpatrik.github.io/pigallery2/features).
+Search, albums, uploads and more: see the [full feature list](https://bpatrik.github.io/pigallery2/features).
 
 ## 🏁 Getting started
 

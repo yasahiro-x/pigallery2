@@ -184,7 +184,6 @@ gzip_types
     application/javascript
     application/json
     application/manifest+json
-    application/gpx+xml
     application/xml
     image/svg+xml
     image/x-icon;
@@ -192,10 +191,10 @@ gzip_types
 # Browsers don't guess the type of a file (e.g. don't run an uploaded file as a script).
 add_header X-Content-Type-Options "nosniff" always;
 
-# Login of users and of password protected sharings: limited strictly to slow down password guessing.
+# Login of users: limited strictly to slow down password guessing.
 # Case-insensitive (~*), as PiGallery2 also accepts e.g. /pgapi/USER/login.
 # NOTE: change '/pgapi' here too if you changed Server.apiPath or Server.urlBase.
-location ~* ^/pgapi/(user|share)/login/?$ {
+location ~* ^/pgapi/user/login/?$ {
     limit_req zone=pigallery2_login burst=10 nodelay;
     proxy_pass http://pigallery2:80;
     proxy_http_version 1.1;
@@ -290,7 +289,7 @@ services:
         cat > /data/filter.d/pigallery2.conf <<'END'
         [Definition]
         # the first "Failed login from IP" of the line; the user name comes after the IP
-        failregex = ^.*?\bAuthenticationMWs Failed login from IP `<ADDR>`(?: for user:| with sharing:| no user or password provided)
+        failregex = ^.*?\bAuthenticationMWs Failed login from IP `<ADDR>`(?: for user:| no user or password provided)
         ignoreregex =
         [Init]
         journalmatch = CONTAINER_TAG=pigallery2
