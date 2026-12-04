@@ -109,4 +109,17 @@ describe('File processing jobs (#1315)', function (this: { timeout(ms: number): 
     expect(progress.steps.processed).to.equal(1);
     expect(progress.logs.map(l => l.comment).join('\n')).to.not.contain('beach.jpg');
   });
+
+  it('should not convert WebM videos, browsers play them', async () => {
+    // the job decides by the extension, it doesn't read the file
+    const webm = path.join(albumDir, 'clip.webm');
+    fs.copyFileSync(path.join(assets, 'video.mp4'), webm);
+
+    const progress = await runAndWait(videoConverting, {indexedOnly: false});
+
+    expect(progress.state).to.equal(JobProgressStates.finished);
+    expect(fs.existsSync(VideoProcessing.generateConvertedFilePath(webm))).to.be.false;
+    expect(progress.steps.processed).to.equal(1); // video.mp4
+    expect(progress.steps.skipped).to.equal(1);
+  });
 });

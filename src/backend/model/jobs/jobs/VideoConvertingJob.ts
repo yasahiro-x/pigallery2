@@ -3,6 +3,7 @@ import {DefaultsJobs} from '../../../../common/entities/job/JobDTO';
 import {FileJob} from './FileJob';
 import {VideoProcessing} from '../../fileaccess/fileprocessing/VideoProcessing';
 import {Logger} from '../../../Logger';
+import * as path from 'node:path';
 
 export class VideoConvertingJob extends FileJob {
   public readonly Name = DefaultsJobs[DefaultsJobs['Video Converting']];
@@ -21,6 +22,10 @@ export class VideoConvertingJob extends FileJob {
   }
 
   protected async shouldProcess(mPath: string): Promise<boolean> {
+    // browsers play WebM: transcoding it would only cost hours of CPU on a big library
+    if (path.extname(mPath).toLowerCase() === '.webm') {
+      return false;
+    }
     return !(await VideoProcessing.convertedVideoExist(mPath));
   }
 

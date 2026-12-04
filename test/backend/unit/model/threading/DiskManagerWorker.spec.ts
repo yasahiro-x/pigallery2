@@ -94,6 +94,41 @@ describe('DiskMangerWorker', () => {
     });
   });
 
+  describe('a folder with many files', () => {
+    const dir = path.join(TestHelper.TMP_DIR, 'disk_manager_many_files');
+
+    afterEach(() => {
+      fs.rmSync(dir, {recursive: true, force: true});
+    });
+
+    it('should keep the folder order, use the sidecars and skip other files', async () => {
+      fs.mkdirSync(path.join(dir, 'sub'), {recursive: true});
+      const sidecarAssets = path.join(__dirname, '/../../../assets/sidecar');
+      for (let i = 0; i < 20; i++) {
+        fs.copyFileSync(path.join(__dirname, '/../../../assets/test_png.png'), path.join(dir, `photo ${i}.png`));
+      }
+      fs.copyFileSync(path.join(sidecarAssets, 'no_metadata.jpg'), path.join(dir, 'with sidecar.jpg'));
+      fs.copyFileSync(path.join(sidecarAssets, 'no_metadata.jpg.xmp'), path.join(dir, 'with sidecar.jpg.xmp'));
+      fs.copyFileSync(path.join(__dirname, '/../../../assets/webp/exif.webp'), path.join(dir, 'sub', 'cover.webp'));
+      for (const junk of ['notes.txt', 'library.db', 'download.webp.part']) {
+        fs.writeFileSync(path.join(dir, junk), 'not a photo');
+      }
+      Config.Media.folder = dir;
+      ProjectPath.ImageFolder = dir;
+
+      const scanned = await DiskManager.scanDirectory('/');
+
+      const mediaOnDisk = fs.readdirSync(dir).filter(f => f.endsWith('.png') || f.endsWith('.jpg'));
+      expect(scanned.media.map(m => m.name)).to.deep.equal(mediaOnDisk);
+      expect(scanned.cache?.cover?.name).to.equal(mediaOnDisk[0]);
+      const withSidecar = scanned.media.find(m => m.name === 'with sidecar.jpg');
+      expect(withSidecar?.metadata.keywords).to.deep.equal(
+        require(path.join(sidecarAssets, 'no_metadata.json')).keywords);
+      expect(scanned.directories.map(d => d.name)).to.deep.equal(['sub']);
+      expect(scanned.directories[0].cache?.cover?.name).to.equal('cover.webp');
+    });
+  });
+
   describe('a file that is gone by the time it is read', () => {
     const dir = path.join(TestHelper.TMP_DIR, 'disk_manager_gone_file');
 

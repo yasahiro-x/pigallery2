@@ -59,6 +59,26 @@ describe('Utils', () => {
     expect(Utils.equalsFilter({a: 0}, {a: 0})).to.be.equal(true);
   });
 
+  describe('mapWithConcurrency', () => {
+    it('should keep the order and run at most limit at a time', async () => {
+      let running = 0;
+      let maxRunning = 0;
+      const result = await Utils.mapWithConcurrency([30, 10, 20, 0, 5], 2, async (ms, i) => {
+        running++;
+        maxRunning = Math.max(maxRunning, running);
+        await Utils.wait(ms);
+        running--;
+        return i + ':' + ms;
+      });
+      expect(result).to.deep.equal(['0:30', '1:10', '2:20', '3:0', '4:5']);
+      expect(maxRunning).to.equal(2);
+    });
+
+    it('should handle an empty list', async () => {
+      expect(await Utils.mapWithConcurrency([], 4, async () => 1)).to.deep.equal([]);
+    });
+  });
+
   describe('sortableFilename', () => {
     it('should trim extensions', () => {
       expect(Utils.sortableFilename("10.jpg")).to.be.equal("10")

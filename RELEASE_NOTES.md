@@ -15,6 +15,9 @@ Write for users, keep it short, link issues and PRs in full: [#1234](https://git
 - JPEG XL (`.jxl`) photos are supported, if the libvips of your install can read them (PiGallery2 checks this at startup) [#1135](https://github.com/bpatrik/pigallery2/issues/1135)
 
 ## Under the hood
+- Faster indexing of big folders (rewrite fork): several files of a folder are read at once, other files (e.g. `.txt`, `.db`, unfinished `.part` downloads) are skipped without touching the disk, and WebP photos are read once instead of three times
+- The Video Converting job skips WebM videos (rewrite fork): browsers play them as they are
+- The SQLite database uses WAL mode (rewrite fork), so browsing doesn't wait for indexing. Keep the database folder on a local disk: WAL doesn't work on network shares (NFS, SMB)
 
 ## Further changes
 - Extensions can declare the app versions they support (`"engines": {"pigallery2": ">=4.0.0-0 <5"}` in their `package.json`). The app doesn't load an extension on another version and says why in the log and in the extension's settings, where "Load on any app version" loads it anyway. An extension without a range loads as before. Switching an extension on or off in its settings now applies on save, without a restart [#1318](https://github.com/bpatrik/pigallery2/issues/1318)

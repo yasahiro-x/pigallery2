@@ -88,9 +88,9 @@ export interface IExtensionEvents {
      */
     MetadataLoader: {
       // input: file path
-      loadVideoMetadata: IExtensionEvent<[string], VideoMetadata>,
+      loadVideoMetadata: IExtensionEvent<[fullPath: string, dirEntries?: ReadonlySet<string>], VideoMetadata>,
       // input: file path
-      loadPhotoMetadata: IExtensionEvent<[string], PhotoMetadata>
+      loadPhotoMetadata: IExtensionEvent<[fullPath: string, dirEntries?: ReadonlySet<string>], PhotoMetadata>
     },
     /**
      * Scans the storage for a given directory and returns the list of child directories,

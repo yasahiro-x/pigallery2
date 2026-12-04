@@ -1,4 +1,5 @@
-import {promises as fsp, Stats} from 'node:fs';
+import {Dirent, promises as fsp, Stats} from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import {DirectoryCacheDTO, DirectoryPathDTO, ParentDirectoryDTO, SubDirectoryDTO,} from '../../../common/entities/DirectoryDTO';
 import {PhotoDTO} from '../../../common/entities/PhotoDTO';
@@ -28,6 +29,9 @@ const UNSET = null as unknown as never;
 declare const global: { gc: () => void };
 
 export class DiskManager {
+  // files read at once while scanning a directory
+  private static readonly SCAN_CONCURRENCY = Math.min(8, Math.max(2, os.availableParallelism()));
+
   public static calcLastModified(stat: Stats): number {
     return Math.max(stat.ctime.getTime(), stat.mtime.getTime());
   }
@@ -189,81 +193,114 @@ export class DiskManager {
     ) {
       return directory;
     }
-    const list = await fsp.readdir(absoluteDirectoryName);
-    let count = 0;
+    const entries = await fsp.readdir(absoluteDirectoryName, {withFileTypes: true});
+    // the sidecar lookup of the media uses this instead of a file system call per candidate
+    const dirEntries = new Set(entries.map(e => e.name));
 
-    for (const file of list) {
-      count++;
-
-      if (count % 1000 === 0) {
-        if (global.gc) {
-          Logger.silly(LOG_TAG, 'Triggering gc after scanning ', count, ' files in dir: ', relativeDirectoryName);
-          global.gc();
-        }
-      }
-      const fullFilePath = path.normalize(
-        path.join(absoluteDirectoryName, file)
-      );
-      let fileStat: Stats;
-      try {
-        fileStat = await fsp.stat(fullFilePath);
-      } catch (e) {
-        // e.g. deleted since readdir listed it, or a dangling symlink
-        Logger.warn(LOG_TAG, 'Cannot read file, skipping: ' + fullFilePath + ', reason: ' + String(e));
+    // sorting the entries out needs no file system call, except for symlinks
+    const toScan: { kind: 'dir' | 'photo' | 'video' | 'metaFile', name: string, fullPath: string }[] = [];
+    for (const entry of entries) {
+      const file = entry.name;
+      const fullFilePath = path.normalize(path.join(absoluteDirectoryName, file));
+      const isDirectory = await DiskManager.isDirectory(entry, fullFilePath);
+      if (isDirectory === null) {
         continue;
       }
-      if (fileStat.isDirectory()) {
-        try {
-          if (
-            settings.noDirectory === true ||
-            settings.coverOnly === true ||
-            (await DiskManager.excludeDir({
-              name: file,
-              parentDirRelativeName: relativeDirectoryName,
-              parentDirAbsoluteName: absoluteDirectoryName
-            }))
-          ) {
-            continue;
-          }
-
-          // create cover directory
-          const d = (await DiskManager.scanDirectory(
-            path.join(relativeDirectoryName, file),
-            {
-              coverOnly: true,
-            }
-          )) as SubDirectoryDTO;
-
-          directory.directories.push(d);
-        } catch (err) {
-          NotificationManager.warning(
-            'Unknown directory reading error, skipping: ' + path.join(relativeDirectoryName, file),
-            String(err)
-          );
-          console.error(err);
+      if (isDirectory) {
+        if (settings.noDirectory !== true && settings.coverOnly !== true) {
+          toScan.push({kind: 'dir', name: file, fullPath: fullFilePath});
         }
       } else if (DiskManager.excludeFile(file)) {
         continue;
       } else if (PhotoProcessing.isPhoto(fullFilePath)) {
+        if (settings.noPhoto === true) {
+          continue;
+        }
+        toScan.push({kind: 'photo', name: file, fullPath: fullFilePath});
+        if (settings.coverOnly === true) {
+          // the first photo is the cover
+          break;
+        }
+      } else if (VideoProcessing.isVideo(fullFilePath)) {
+        if (Config.Media.Video.enabled !== false && settings.noVideo !== true && settings.coverOnly !== true) {
+          toScan.push({kind: 'video', name: file, fullPath: fullFilePath});
+        }
+      } else if (DiskManager.isMetaFile(fullFilePath)) {
+        if (DiskManager.isEnabledMetaFile(fullFilePath) && settings.noMetaFile !== true && settings.coverOnly !== true) {
+          toScan.push({kind: 'metaFile', name: file, fullPath: fullFilePath});
+        }
+      }
+      // anything else (e.g. .txt, .db, unfinished .part downloads) is ignored without touching the disk
+    }
+
+    // reading the metadata waits mostly on the disk and on sharp/ffprobe: read several files at once
+    let count = 0;
+    const scanned = await Utils.mapWithConcurrency(toScan, DiskManager.SCAN_CONCURRENCY,
+      async ({kind, name, fullPath}): Promise<SubDirectoryDTO | PhotoDTO | VideoDTO | FileDTO | null> => {
+        if (++count % 1000 === 0 && global.gc) {
+          Logger.silly(LOG_TAG, 'Triggering gc after scanning ', count, ' files in dir: ', relativeDirectoryName);
+          global.gc();
+        }
         try {
-          if (settings.noPhoto === true) {
-            continue;
+          switch (kind) {
+            case 'dir':
+              if (await DiskManager.excludeDir({
+                name,
+                parentDirRelativeName: relativeDirectoryName,
+                parentDirAbsoluteName: absoluteDirectoryName
+              })) {
+                return null;
+              }
+              // create cover directory
+              return await DiskManager.scanDirectory(
+                path.join(relativeDirectoryName, name),
+                {coverOnly: true}
+              );
+            case 'photo':
+            case 'video': {
+              // the id is set when the media is saved to the DB
+              const media: Omit<PhotoDTO | VideoDTO, 'id'> = {
+                name,
+                directory: UNSET,
+                metadata:
+                  settings.noMetadata === true
+                    ? UNSET
+                    : kind === 'photo'
+                      ? await MetadataLoader.loadPhotoMetadata(fullPath, dirEntries)
+                      : await MetadataLoader.loadVideoMetadata(fullPath, dirEntries),
+              };
+              return media as PhotoDTO | VideoDTO;
+            }
+            case 'metaFile':
+              return {name, directory: UNSET} as Omit<FileDTO, 'id'> as FileDTO;
           }
+        } catch (e) {
+          if (kind === 'dir') {
+            NotificationManager.warning(
+              'Unknown directory reading error, skipping: ' + path.join(relativeDirectoryName, name),
+              String(e)
+            );
+            console.error(e);
+          } else {
+            Logger.warn(LOG_TAG, 'Media loading error, skipping: ' + fullPath + ', reason: ' + String(e));
+          }
+          return null;
+        }
+      });
 
-          // the id is set when the photo is saved to the DB
-          const scannedPhoto: Omit<PhotoDTO, 'id'> = {
-            name: file,
-            directory: UNSET,
-            metadata:
-              settings.noMetadata === true
-                ? UNSET
-                : await MetadataLoader.loadPhotoMetadata(fullFilePath),
-          };
-          const photo = scannedPhoto as PhotoDTO;
-
+    toScan.forEach(({kind}, i) => {
+      const item = scanned[i];
+      if (item === null) {
+        return;
+      }
+      switch (kind) {
+        case 'dir':
+          directory.directories.push(item as SubDirectoryDTO);
+          break;
+        case 'photo':
           if (!cache.cover) {
             cache.cover = {
-              ...Utils.clone(photo),
+              ...Utils.clone(item as PhotoDTO),
               directory: {
                 path: directory.path,
                 name: directory.name,
@@ -273,71 +310,16 @@ export class DiskManager {
           // add the cover photo to the list of media, so it will be saved to the DB
           // and can be queried to populate covers,
           // otherwise we do not return media list that is only partial
-          directory.media.push(photo);
-
-          if (settings.coverOnly === true) {
-            break;
-          }
-        } catch (e) {
-          Logger.warn(LOG_TAG,
-            'Media loading error, skipping: ' +
-            fullFilePath +
-            ', reason: ' +
-            String(e)
-          );
-        }
-      } else if (VideoProcessing.isVideo(fullFilePath)) {
-        try {
-          if (
-            Config.Media.Video.enabled === false ||
-            settings.noVideo === true ||
-            settings.coverOnly === true
-          ) {
-            continue;
-          }
-          const video: Omit<VideoDTO, 'id'> = {
-            name: file,
-            directory: UNSET,
-            metadata:
-              settings.noMetadata === true
-                ? UNSET
-                : await MetadataLoader.loadVideoMetadata(fullFilePath),
-          };
-          directory.media.push(video as VideoDTO);
-        } catch (e) {
-          Logger.warn(LOG_TAG,
-            'Media loading error, skipping: ' +
-            fullFilePath +
-            ', reason: ' +
-            String(e)
-          );
-        }
-      } else if (DiskManager.isMetaFile(fullFilePath)) {
-
-        try {
-          if (
-            !DiskManager.isEnabledMetaFile(fullFilePath) ||
-            settings.noMetaFile === true ||
-            settings.coverOnly === true
-          ) {
-            continue;
-          }
-
-          const metaFile: Omit<FileDTO, 'id'> = {
-            name: file,
-            directory: UNSET,
-          };
-          directory.metaFile.push(metaFile as FileDTO);
-        } catch (e) {
-          Logger.warn(LOG_TAG,
-            'Metafile loading error, skipping: ' +
-            fullFilePath +
-            ', reason: ' +
-            String(e)
-          );
-        }
+          directory.media.push(item as PhotoDTO);
+          break;
+        case 'video':
+          directory.media.push(item as VideoDTO);
+          break;
+        case 'metaFile':
+          directory.metaFile.push(item as FileDTO);
+          break;
       }
-    }
+    });
 
     cache.mediaCount = directory.media.length;
     // TODO: cache is now calculated purely though DB after indexing of the directory is done.
@@ -365,6 +347,25 @@ export class DiskManager {
     return directory;
   }
 
+
+  /**
+   * Whether a folder entry is a directory: null if it can't be read (e.g. a dangling symlink, or deleted since the listing).
+   * Only symlinks and file systems that don't tell the type of the entries need a stat.
+   */
+  private static async isDirectory(entry: Dirent, fullPath: string): Promise<boolean | null> {
+    if (entry.isDirectory()) {
+      return true;
+    }
+    if (entry.isFile()) {
+      return false;
+    }
+    try {
+      return (await fsp.stat(fullPath)).isDirectory();
+    } catch (e) {
+      Logger.warn(LOG_TAG, 'Cannot read file, skipping: ' + fullPath + ', reason: ' + String(e));
+      return null;
+    }
+  }
 
   private static isMetaFile(fullPath: string): boolean {
     return SupportedFormats.WithDots.MetaFiles.indexOf(path.extname(fullPath).toLowerCase()) !== -1;

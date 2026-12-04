@@ -1,4 +1,4 @@
-import * as fs from 'node:fs';
+import {promises as fsp} from 'node:fs';
 
 import {PhotoMetadata} from '../../../common/entities/PhotoDTO';
 import {VideoMetadata} from '../../../common/entities/VideoDTO';
@@ -76,8 +76,27 @@ export class MetadataLoader {
     return !!exif && Array.isArray(exif['errors']) && Object.keys(exif).every(k => k === 'errors');
   }
 
+  /**
+   * The xmp sidecars of a media file that exist.
+   * @param dirEntries the file names in the folder of the media, if known: saves a file system lookup per candidate
+   */
+  private static async findSidecars(fullPath: string, dirEntries?: ReadonlySet<string>): Promise<string[]> {
+    const fullPathWithoutExt = path.join(path.parse(fullPath).dir, path.parse(fullPath).name);
+    const candidates = [
+      fullPath + '.xmp',
+      fullPath + '.XMP',
+      fullPathWithoutExt + '.xmp',
+      fullPathWithoutExt + '.XMP',
+    ];
+    if (dirEntries) {
+      return candidates.filter(c => dirEntries.has(path.basename(c)));
+    }
+    const exists = await Promise.all(candidates.map(c => fsp.access(c).then(() => true, () => false)));
+    return candidates.filter((c, i) => exists[i]);
+  }
+
   @ExtensionDecorator(e => e.gallery.MetadataLoader.loadVideoMetadata)
-  public static async loadVideoMetadata(fullPath: string): Promise<VideoMetadata> {
+  public static async loadVideoMetadata(fullPath: string, dirEntries?: ReadonlySet<string>): Promise<VideoMetadata> {
     const metadata: VideoMetadata = {
       size: {
         width: 1,
@@ -91,7 +110,7 @@ export class MetadataLoader {
     };
 
     try {
-      const stat = fs.statSync(fullPath);
+      const stat = await fsp.stat(fullPath);
       metadata.fileSize = stat.size;
       metadata.creationDate = stat.mtime.getTime(); //Default date is file system time of last modification
     } catch (err) {
@@ -191,21 +210,11 @@ export class MetadataLoader {
 
       try {
         // search for sidecar and merge metadata
-        const fullPathWithoutExt = path.join(path.parse(fullPath).dir, path.parse(fullPath).name);
-        const sidecarPaths = [
-          fullPath + '.xmp',
-          fullPath + '.XMP',
-          fullPathWithoutExt + '.xmp',
-          fullPathWithoutExt + '.XMP',
-        ];
-
-        for (const sidecarPath of sidecarPaths) {
-          if (fs.existsSync(sidecarPath)) {
-            const sidecarData: ExifData = await exifr.sidecar(sidecarPath);
-            if (sidecarData !== undefined) {
-              // sidecar should not change the video dimension
-              MetadataLoader.mapMetadata(metadata, sidecarData, false);
-            }
+        for (const sidecarPath of await MetadataLoader.findSidecars(fullPath, dirEntries)) {
+          const sidecarData: ExifData = await exifr.sidecar(sidecarPath);
+          if (sidecarData !== undefined) {
+            // sidecar should not change the video dimension
+            MetadataLoader.mapMetadata(metadata, sidecarData, false);
           }
         }
       } catch (err) {
@@ -221,8 +230,54 @@ export class MetadataLoader {
     return metadata;
   }
 
+  /**
+   * Reads the EXIF (and the size, if asked) with sharp.
+   */
+  private static async loadWithSharp(fullPath: string, metadata: PhotoMetadata, withSize: boolean): Promise<void> {
+    try {
+      const m = await sharp(fullPath, {failOnError: false}).metadata();
+      if (withSize) {
+        metadata.size = {width: m.width || 0, height: m.height || 0};
+      }
+      if (m.exif) {
+        MetadataLoader.mapMetadata(metadata, this.mapExifReader(exifReader(m.exif)), true);
+      }
+    } catch {
+      // ignoring errors
+    }
+  }
+
+  /**
+   * Reads the embedded metadata with exifr; falls back to sharp's EXIF reader.
+   */
+  private static async loadWithExifr(fullPath: string, metadata: PhotoMetadata, exifrOptions: Record<string, boolean>): Promise<void> {
+    try {
+      let exif = await MetadataLoader.parseExif(fullPath, exifrOptions);
+      if (MetadataLoader.isOnlyErrors(exif)) {
+        // exifr reads files in chunks and fails on segments that start right before the end of the first chunk,
+        // losing all metadata (https://github.com/MikeKovarik/exifr/issues/141). Reading the whole file works.
+        // (options.chunked is documented, but missing from exifr's typings)
+        const wholeFile: Record<string, boolean> = {...exifrOptions, chunked: false};
+        exif = await MetadataLoader.parseExif(fullPath, wholeFile);
+        if (MetadataLoader.isOnlyErrors(exif)) {
+          // let the sharp fallback below try it
+          throw new Error('exifr could not parse ' + fullPath);
+        }
+      }
+      MetadataLoader.mapMetadata(metadata, exif, true);
+      if (exif?.makerNote) {
+        const contentId = MetadataLoader.parseAppleMakerNoteContentId(exif.makerNote);
+        if (contentId) {
+          metadata.contentIdentifier = contentId;
+        }
+      }
+    } catch {
+      await MetadataLoader.loadWithSharp(fullPath, metadata, false);
+    }
+  }
+
   @ExtensionDecorator(e => e.gallery.MetadataLoader.loadPhotoMetadata)
-  public static async loadPhotoMetadata(fullPath: string): Promise<PhotoMetadata> {
+  public static async loadPhotoMetadata(fullPath: string, dirEntries?: ReadonlySet<string>): Promise<PhotoMetadata> {
     const metadata: PhotoMetadata = {
       size: {width: 0, height: 0},
       creationDate: 0,
@@ -244,79 +299,47 @@ export class MetadataLoader {
     };
     try {
       try {
-        const stat = fs.statSync(fullPath);
+        const stat = await fsp.stat(fullPath);
         metadata.fileSize = stat.size;
         metadata.creationDate = stat.mtime.getTime();
       } catch {
         // ignoring errors
       }
-      try {
-        //read the actual image size, don't rely on tags for this
-        const info = await imageSizeFromFile(fullPath);
-        metadata.size = {width: info.width, height: info.height};
-      } catch {
-        //in case of failure, set dimensions to 0 so they may be read via tags
-        metadata.size = {width: 0, height: 0};
-      } finally {
-        if (isNaN(metadata.size.width) || metadata.size.width == null) {
-          metadata.size.width = 0;
-        }
-        if (isNaN(metadata.size.height) || metadata.size.height == null) {
-          metadata.size.height = 0;
+      // exifr can't read WebP: sharp reads its size and EXIF at once (instead of 3 reads of the file)
+      const isWebP = path.extname(fullPath).toLowerCase() === '.webp';
+      if (!isWebP) {
+        try {
+          //read the actual image size, don't rely on tags for this
+          const info = await imageSizeFromFile(fullPath);
+          metadata.size = {width: info.width, height: info.height};
+        } catch {
+          //in case of failure, set dimensions to 0 so they may be read via tags
+          metadata.size = {width: 0, height: 0};
+        } finally {
+          if (isNaN(metadata.size.width) || metadata.size.width == null) {
+            metadata.size.width = 0;
+          }
+          if (isNaN(metadata.size.height) || metadata.size.height == null) {
+            metadata.size.height = 0;
+          }
         }
       }
-
       try {
-        try {
-          let exif = await MetadataLoader.parseExif(fullPath, exifrOptions);
-          if (MetadataLoader.isOnlyErrors(exif)) {
-            // exifr reads files in chunks and fails on segments that start right before the end of the first chunk,
-            // losing all metadata (https://github.com/MikeKovarik/exifr/issues/141). Reading the whole file works.
-            // (options.chunked is documented, but missing from exifr's typings)
-            const wholeFile: Record<string, boolean> = {...exifrOptions, chunked: false};
-            exif = await MetadataLoader.parseExif(fullPath, wholeFile);
-            if (MetadataLoader.isOnlyErrors(exif)) {
-              // let the sharp fallback below try it
-              throw new Error('exifr could not parse ' + fullPath);
-            }
-          }
-          MetadataLoader.mapMetadata(metadata, exif, true);
-          if (exif?.makerNote) {
-            const contentId = MetadataLoader.parseAppleMakerNoteContentId(exif.makerNote);
-            if (contentId) {
-              metadata.contentIdentifier = contentId;
-            }
-          }
-        } catch {
-          try {
-            const m = await sharp(fullPath, {failOnError: false}).metadata();
-            if (m.exif) {
-              MetadataLoader.mapMetadata(metadata, this.mapExifReader(exifReader(m.exif)), true);
-            }
-          } catch {
-            // ignoring errors
-          }
+        if (isWebP) {
+          await MetadataLoader.loadWithSharp(fullPath, metadata, true);
+        } else {
+          await MetadataLoader.loadWithExifr(fullPath, metadata, exifrOptions);
         }
 
         try {
           // search for sidecar and merge metadata
-          const fullPathWithoutExt = path.join(path.parse(fullPath).dir, path.parse(fullPath).name);
-          const sidecarPaths = [
-            fullPath + '.xmp',
-            fullPath + '.XMP',
-            fullPathWithoutExt + '.xmp',
-            fullPathWithoutExt + '.XMP',
-          ];
-
-          for (const sidecarPath of sidecarPaths) {
-            if (fs.existsSync(sidecarPath)) {
-              const sidecarData: ExifData = await exifr.sidecar(sidecarPath, exifrOptions);
-              if (sidecarData !== undefined) {
-                //note that since side cars are loaded last, data loaded here overwrites embedded metadata (in Pigallery2, not in the actual files)
-                // sidecar should not change the image dimension
-                MetadataLoader.mapMetadata(metadata, sidecarData, false);
-                break;
-              }
+          for (const sidecarPath of await MetadataLoader.findSidecars(fullPath, dirEntries)) {
+            const sidecarData: ExifData = await exifr.sidecar(sidecarPath, exifrOptions);
+            if (sidecarData !== undefined) {
+              //note that since side cars are loaded last, data loaded here overwrites embedded metadata (in Pigallery2, not in the actual files)
+              // sidecar should not change the image dimension
+              MetadataLoader.mapMetadata(metadata, sidecarData, false);
+              break;
             }
           }
         } catch (err) {

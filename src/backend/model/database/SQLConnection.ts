@@ -31,6 +31,7 @@ type Writeable<T> = { -readonly [P in keyof T]: T[P] };
 // the part of better-sqlite3's Database that is used here
 interface BetterSqlite3Db {
   function(name: string, options: { deterministic: boolean }, fn: (text: string | null) => string | null): void;
+  pragma(source: string): unknown;
 }
 
 export class SQLConnection {
@@ -341,7 +342,13 @@ export class SQLConnection {
         // for the accent- and case-insensitive search (#1309)
         prepareDatabase: (db: BetterSqlite3Db): void => {
           db.function('fold', {deterministic: true}, foldText);
+          // WAL already makes a commit cheap: sync to the disk only at checkpoints (the DB is a cache of the photo folder)
+          db.pragma('synchronous = NORMAL');
+          // 32 MB page cache (the default is 2 MB), for big libraries
+          db.pragma('cache_size = -32000');
         },
+        // readers (browsing) and the writer (indexing) don't block each other
+        enableWAL: true,
       };
     } else {
       throw new Error('Unsupported database type: ' + String(config.type));

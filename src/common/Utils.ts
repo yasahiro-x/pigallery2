@@ -18,6 +18,22 @@ export class Utils {
     return R;
   }
 
+  /**
+   * Like Promise.all(items.map(fn)), but runs at most `limit` of fn at a time. Keeps the order of the items.
+   */
+  static async mapWithConcurrency<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
+    const results = new Array<R>(items.length);
+    let next = 0;
+    const worker = async (): Promise<void> => {
+      while (next < items.length) {
+        const i = next++;
+        results[i] = await fn(items[i], i);
+      }
+    };
+    await Promise.all(Array.from({length: Math.min(Math.max(1, limit), items.length)}, worker));
+    return results;
+  }
+
   static wait(time: number): Promise<unknown> {
     return new Promise((resolve): void => {
       setTimeout(resolve, time);

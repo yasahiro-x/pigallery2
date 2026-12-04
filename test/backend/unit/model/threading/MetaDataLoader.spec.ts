@@ -59,6 +59,16 @@ describe('MetadataLoader', () => {
     expect(Utils.clone(data)).to.be.deep.equal(expected);
   });
 
+  it('should load webp with exif and orientation', async () => {
+    const data = await MetadataLoader.loadPhotoMetadata(path.join(__dirname, '/../../../assets/webp/exif.webp'));
+    expect(Utils.clone(data)).to.be.deep.equal({
+      size: {width: 20, height: 40}, // 40x20, rotated by its orientation (6)
+      creationDate: 1614834367000,
+      fileSize: 834,
+      cameraData: {make: 'Test'}
+    });
+  });
+
   it('should load image with metadata saved by digikam', async () => {
     const data = await MetadataLoader.loadPhotoMetadata(path.join(__dirname, '/../../../assets/title_caption/digikam.jpg'));
     const expected = require(path.join(__dirname, '/../../../assets/title_caption/digikam.json'));
@@ -292,6 +302,23 @@ describe('MetadataLoader', () => {
       const data = await MetadataLoader.loadPhotoMetadata(path.join(__dirname, '/../../../assets/sidecar/no_metadata.jpg'));
       const expected = require(path.join(__dirname, '/../../../assets/sidecar/no_metadata.json'));
       expect(Utils.clone(data)).to.be.deep.equal(expected);
+    });
+
+    it('should look up the sidecar of a photo in the given folder listing', async () => {
+      const photo = path.join(__dirname, '/../../../assets/sidecar/no_metadata.jpg');
+      const withSidecar = await MetadataLoader.loadPhotoMetadata(photo, new Set(['no_metadata.jpg', 'no_metadata.jpg.xmp']));
+      expect(Utils.clone(withSidecar)).to.be.deep.equal(require(path.join(__dirname, '/../../../assets/sidecar/no_metadata.json')));
+      // the listing says there is no sidecar, so the disk is not checked
+      const withoutSidecar = await MetadataLoader.loadPhotoMetadata(photo, new Set(['no_metadata.jpg']));
+      expect(withoutSidecar.keywords).to.equal(undefined);
+    });
+
+    it('should look up the sidecar of a video in the given folder listing', async () => {
+      const video = path.join(__dirname, '/../../../assets/sidecar/bunny_1sec_v2.mp4');
+      const withSidecar = await MetadataLoader.loadVideoMetadata(video, new Set(['bunny_1sec_v2.mp4', 'bunny_1sec_v2.xmp']));
+      expect(Utils.clone(withSidecar)).to.be.deep.equal(require(path.join(__dirname, '/../../../assets/sidecar/bunny_1sec.json')));
+      const withoutSidecar = await MetadataLoader.loadVideoMetadata(video, new Set(['bunny_1sec_v2.mp4']));
+      expect(withoutSidecar.keywords).to.equal(undefined);
     });
 
     it('should retrieve one keyword from sidecar file for photo', async () => {
