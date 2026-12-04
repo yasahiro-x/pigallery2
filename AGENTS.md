@@ -3,6 +3,21 @@
 Guidance for AI coding agents (Claude Code, Junie, Codex, Cursor, Copilot, ...) working on PiGallery2.
 Human contributors: see the [contribution guide](docs/development/contributing.md) and [extension docs](docs/development/extensions.md).
 
+## This fork
+
+This checkout is `yasahiro-x/pigallery2` (`origin`), a fork of `bpatrik/pigallery2` (`upstream`).
+Work happens on the `rewrite` branch; the tag `baseline-upstream` marks the upstream commit it started from.
+Its goal is a minimal, faster gallery on the same stack and frameworks.
+
+- Removed on purpose, don't add them back: sharing links, maps (Leaflet, geocoding, `.gpx` files, the `km-from:`
+  distance search) and faces (the Faces page, face boxes, `person:` / `person-count` search, person thumbnails).
+- Kept: GPS coordinates (shown as text) and the place-name (`position:`) search. Face names written as keywords
+  in the photos stay searchable as keywords.
+- Removed enum members keep the numeric values of the others (search query types, error codes), so saved searches
+  and `.pg2conf` files keep working.
+- Mark fork changes in `RELEASE_NOTES.md` with "(rewrite fork)".
+- The "maintainer" in the rest of this file is the upstream maintainer, Patrik J. Braun.
+
 ## Project overview
 
 PiGallery2 is a fast, directory-first, read-only photo gallery for low-resource servers (e.g. Raspberry Pi).
@@ -57,8 +72,8 @@ Only if none of these work, suggest opening an issue to discuss it with the main
   - `routes/` – HTTP API declarations (`routes/admin/` for admin endpoints).
   - `middlewares/` – thin validation/transformation; auth in `middlewares/user/AuthenticationMWs.ts`.
   - `model/database/` – business logic managers (`GalleryManager`, `IndexingManager`, `SearchManager`, `AlbumManager`,
-    `PersonManager`, `CoverManager`, `ProjectedCacheManager`, `SQLConnection`, ...).
-  - `model/database/enitites/` – TypeORM entities, incl. `album/` and `person/` subfolders
+    `CoverManager`, `ProjectedCacheManager`, `SQLConnection`, ...).
+  - `model/database/enitites/` – TypeORM entities, incl. the `album/` subfolder
     (the folder name typo is legacy; don't rename it).
   - `model/fileaccess/` – disk scanning (`DiskManager`), metadata loading, `fileprocessing/` (photo/video conversion).
   - `model/jobs/` – scheduled jobs (indexing, thumbnail generation, cover filling, ...).
@@ -100,25 +115,25 @@ Use reasonable deadlines: usually nothing should run for more than 3 minutes, so
 - Frontend dev build (watch): `npm run run-dev`; one-off: `npx ng build --configuration=dev --watch=false`. Run the server: `npm start`.
 - E2E (Playwright, `test/playwright`): needs a frontend build in `dist`. `npm run test-e2e` (`playwright test`) starts the e2e server (`npm run start-e2e-server`) itself
   (port 8080, resets `test/e2e`). Locally it reuses a server that already runs on 8080, so stop your own server first or the tests
-  run against your DB. `E2E_PORT=8091 npm run test-e2e` runs it on another port (e.g. in parallel git worktrees). Single file: `npm run test-e2e -- share`; debugging: `npm run test-e2e-ui` (UI mode), or `--trace on` + `npx playwright show-trace`.
-  It covers login (wrong password, deep links, logout, a session that ends while the app is open), gallery (filters, blog, map, lightbox, video, URL deep links),
-  folder navigation, search, faces, albums, sharing (incl. its expiry and who may share), zip downloads, the photo frame, the random link, the admin page (settings, jobs, users), extension actions and error paths.
+  run against your DB. `E2E_PORT=8091 npm run test-e2e` runs it on another port (e.g. in parallel git worktrees). Single file: `npm run test-e2e -- albums`; debugging: `npm run test-e2e-ui` (UI mode), or `--trace on` + `npx playwright show-trace`.
+  It covers login (wrong password, deep links, logout, a session that ends while the app is open), gallery (filters, blog, lightbox, video, URL deep links),
+  folder navigation, search, albums, zip downloads, the photo frame, the random link, the admin page (settings, jobs, users), extension actions and error paths.
   The e2e server loads the plain-JS extension of `test/playwright/fixtures/extensions` (its buttons only show in `media/extension actions`).
   The `mobile` project (Pixel 7, real touch events; `swipe()`, `pinch()`, `doubleTap()` of `helpers.ts`) runs `lightbox.spec.ts` and `navigation.spec.ts`;
   `mobile-sanity` runs the sanity tests tagged `@sanity` on the same phone. Set a desktop viewport with `test.use(desktopViewport(...))`
-  (a phone keeps its own), and use helpers that handle the phone navbar (tabs and Share are in the menu: `expectNavbar`, `clickNavbarTab`).
+  (a phone keeps its own), and use helpers that handle the phone navbar (tabs are in the menu: `expectNavbar`, `clickNavbarTab`).
   - The lightbox controls, and so its keyboard shortcuts, only exist once the opening animation ended: wait for
     `app-lightbox-controls #rightArrow` before pressing a key, or the key is lost.
   - `global-setup.ts` indexes all folders, creates a normal user and saves both sessions. Tests start logged in as admin;
     `test.use(asNormalUser)` / `test.use(notLoggedIn)` from `helpers.ts` start as the normal user / a guest.
   - Tests run in parallel against one server, so non-idempotent tests must be isolated: don't depend on data that other tests change
-    (e.g. sharings of the same folder), give data a test adds a unique name and delete it afterwards (see `albums.spec.ts`).
+    (e.g. albums of the same search), give data a test adds a unique name and delete it afterwards (see `albums.spec.ts`).
     Server-wide changes (config, jobs) belong in `global-setup.ts`, or in `admin-config.spec.ts`: its `admin-config` project runs after the others.
   - Every screen has a sanity test (`... should look right`, tagged `@sanity`): one `test()` per screen and role with `expect.soft()` checks
     of what a person notices right away, incl. `expectNoHorizontalScroll()` (on the screen and with the lightbox open).
     Extend it rather than adding a new test that opens the same screen.
   - Wait for conditions (`expect(...)`, `page.waitForResponse()`), not fixed timeouts. Mark tests of not yet implemented behaviour
-    with `test.fail()` (Vitest: `it.fails()`; mocha: `expectToFail('#<issue>', check)` of `test/backend/KnownFailures.ts`, see `SharingRouter.spec.ts`).
+    with `test.fail()` (Vitest: `it.fails()`; mocha: `expectToFail('#<issue>', check)` of `test/backend/KnownFailures.ts`).
     CI counts them as "Known failures" in the job summaries.
   - The e2e server serves `test/playwright/media`: the test photos and edge cases (accented folder name, broken image,
     empty folder, timestamps, duplicates). Add test-only files there. `demo/images` is the public demo page and the docs
@@ -183,19 +198,19 @@ MySQL needs a running MariaDB (see "MySQL / MariaDB tests" in the contribution g
   (`ExtensionResourceTracker`; a new sub-API tracks its registrations there too). What the extension creates itself (timers, child processes,
   changes through `_app`) is the extension author's job in `cleanUp`.
 
-- **Projection-aware caching**: directory/album/person/search results are cached per user projection
-  (allow/deny lists + sharing context) via `ProjectedCacheManager` and `Projected*CacheEntity`.
+- **Projection-aware caching**: directory/album/search results are cached per user projection
+  (allow/deny lists) via `ProjectedCacheManager` and `Projected*CacheEntity`.
   `SessionContext` carries the projection and its `projectionKey` hash. Changes that affect what a user may see must keep these caches correct.
 - **Indexing**: filesystem scanning and reindexing (`IndexingManager`, `DiskManager`, `ReIndexingSensitivity` config) are
   performance-critical on slow disks.
 - **Sessions**: the session lives in the signed `cookie-session` cookie. `req.session.stamp` (see `SessionManager.getSessionStamp`)
-  ties it to its user or sharing DB row, and `AuthenticationMWs` ends the session once that row changes. Only `AuthenticationMWs`
-  starts, restores or ends sessions. Call `SessionManager.invalidateSessionCache()` after every write to users or sharings.
+  ties it to its user DB row, and `AuthenticationMWs` ends the session once that row changes. Only `AuthenticationMWs`
+  starts, restores or ends sessions. Call `SessionManager.invalidateSessionCache()` after every write to users.
   An illegal move (`NOT_AUTHORISED`, HTTP 403) logs the user out in the frontend (`error.interceptor.ts`); a wrong password does not.
 - **Albums** are saved searches: an album links to its search (`/search/<query>`), not to an album URL.
   The link of a deleted album keeps working as a plain search; that's intended.
 - **Request flow**: see "Case-study: Listing a directory" in the contribution guide.
-- **Roles** (`UserRoles`): in practice LimitedGuest (sharing links), User and Admin. Guest is rarely used; Developer only
+- **Roles** (`UserRoles`): in practice User and Admin. LimitedGuest and Guest are rarely used; Developer only
   exists when set by hand in the DB (e.g. for more detailed errors). Nobody can grant a role above their own (settings
   role options, `SettingsMWs`, `UserMWs`) or change a user above it (`UserRequestConstrainsMWs.notAboveOwnRole`). A role setting that is already above the own role
   (e.g. Developer set by a Developer or in the config file) still shows on the settings page, so an Admin can lower it. Role settings that a router passes to `AuthenticationMWs.authorise()` are read
@@ -260,7 +275,7 @@ Pitfalls seen so far:
   don't sink time into it: fix the bug and say why there's no test.
 - New UI strings must use Angular i18n (`i18n` attributes / `$localize`); `npm run merge-new-translation` updates the `.xlf` files.
 - Support non-ASCII text everywhere: accented and other Unicode characters in file/folder names, paths, URLs,
-  metadata (keywords, captions, person names) and search, on both SQLite and MySQL.
+  metadata (keywords, captions) and search, on both SQLite and MySQL.
   Search and sorting should handle accents sensibly (e.g. locale-aware `localeCompare`).
 - Translation-friendly UI: translate whole sentences with placeholders instead of concatenating pieces
   (word order and suffixes differ between languages), expect much longer words than in English without breaking the layout,
