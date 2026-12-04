@@ -1,9 +1,9 @@
 import * as path from 'node:path';
-import * as fs from 'node:fs';
+import {promises as fsp} from 'node:fs';
 import {NextFunction, Request, Response} from 'express';
 import {ErrorCodes, ErrorDTO} from '../../../common/entities/Error';
 import {ContentWrapper} from '../../../common/entities/ContentWrapper';
-import {DirectoryPathDTO, ParentDirectoryDTO, SubDirectoryDTO,} from '../../../common/entities/DirectoryDTO';
+import {DirectoryPathDTO} from '../../../common/entities/DirectoryDTO';
 import {ProjectPath} from '../../ProjectPath';
 import {Config} from '../../../common/config/private/Config';
 import {ThumbnailSourceType} from '../../model/fileaccess/PhotoWorker';
@@ -13,15 +13,12 @@ import {ServerTime} from '../ServerTimingMWs';
 import {RequestParams} from '../RequestParams';
 
 export class ThumbnailGeneratorMWs {
-  private static ThumbnailMapEntries =
-    Config.Media.Photo.generateThumbnailMapEntries();
-
   @ServerTime('2.th', 'Thumbnail decoration')
-  public static addThumbnailInformation(
+  public static async addThumbnailInformation(
     req: Request,
     res: Response,
     next: NextFunction
-  ): void {
+  ): Promise<void> {
     if (!req.resultPipe) {
       return next();
     }
@@ -32,15 +29,17 @@ export class ThumbnailGeneratorMWs {
         return next();
       }
 
-      // regenerate in case the list change since startup
-      ThumbnailGeneratorMWs.ThumbnailMapEntries =
-        Config.Media.Photo.generateThumbnailMapEntries();
-      if (cw.directory) {
-        ThumbnailGeneratorMWs.addThInfoTODir(cw.directory);
+      const items: { photo: MediaDTO, directory: DirectoryPathDTO }[] = [];
+      const dir = cw.directory;
+      if (dir) {
+        dir.media?.forEach(photo => items.push({photo, directory: dir}));
+        if (dir.cache?.cover) {
+          // the cover can be in a subfolder
+          items.push({photo: dir.cache.cover, directory: dir.cache.cover.directory ?? dir});
+        }
       }
-      if (cw.searchResult && cw.searchResult.media) {
-        ThumbnailGeneratorMWs.addThInfoToPhotos(cw.searchResult.media);
-      }
+      cw.searchResult?.media?.forEach(photo => items.push({photo, directory: photo.directory}));
+      await ThumbnailGeneratorMWs.addThInfoToPhotos(items);
     } catch (error) {
       console.error(error);
       return next(
@@ -134,44 +133,33 @@ export class ThumbnailGeneratorMWs {
     };
   }
 
-  private static addThInfoTODir(
-    directory: ParentDirectoryDTO | SubDirectoryDTO
-  ): void {
-    if (typeof directory.media !== 'undefined') {
-      ThumbnailGeneratorMWs.addThInfoToPhotos(directory.media, directory);
-    }
-    if (directory.cache?.cover) {
-      ThumbnailGeneratorMWs.addThInfoToAPhoto(directory.cache.cover, directory);
-    }
-  }
-
-  private static addThInfoToPhotos(photos: MediaDTO[], directory?: DirectoryPathDTO): void {
-    for (let i = 0; i < photos.length; ++i) {
-      this.addThInfoToAPhoto(photos[i], directory ? directory : photos[i].directory);
-    }
-  }
-
-  private static addThInfoToAPhoto(photo: MediaDTO, directory: DirectoryPathDTO): void {
-    const fullMediaPath = path.join(
-      ProjectPath.ImageFolder,
-      directory.path,
-      directory.name,
-      photo.name
-    );
-    for (let i = 0; i < ThumbnailGeneratorMWs.ThumbnailMapEntries.length; ++i) {
-      const entry = ThumbnailGeneratorMWs.ThumbnailMapEntries[i];
-      const thPath = PhotoProcessing.generateConvertedPath(
-        fullMediaPath,
-        entry.size
-      );
-      if (fs.existsSync(thPath) !== true) {
-        if (typeof photo.missingThumbnails === 'undefined') {
-          photo.missingThumbnails = 0;
-        }
-        // this is a bitwise operation
-        photo.missingThumbnails += entry.bit;
+  /**
+   * Sets the missingThumbnails bits. Reads each thumbnail folder once, asynchronously,
+   * instead of checking every thumbnail size of every photo with a blocking existsSync.
+   */
+  private static async addThInfoToPhotos(items: { photo: MediaDTO, directory: DirectoryPathDTO }[]): Promise<void> {
+    const entries = Config.Media.Photo.generateThumbnailMapEntries();
+    const folders = new Map<string, Promise<Set<string>>>();
+    const readFolder = (folder: string): Promise<Set<string>> => {
+      let files = folders.get(folder);
+      if (!files) {
+        // a missing folder only means that no thumbnail was generated there yet
+        files = fsp.readdir(folder).then(f => new Set(f), (): Set<string> => new Set());
+        folders.set(folder, files);
       }
-    }
+      return files;
+    };
+
+    await Promise.all(items.map(async ({photo, directory}) => {
+      const fullMediaPath = path.join(ProjectPath.ImageFolder, directory.path, directory.name, photo.name);
+      const paths = entries.map(e => PhotoProcessing.generateConvertedPath(fullMediaPath, e.size));
+      const existing = await readFolder(path.dirname(paths[0]));
+      for (let i = 0; i < entries.length; ++i) {
+        if (!existing.has(path.basename(paths[i]))) {
+          photo.missingThumbnails = (photo.missingThumbnails ?? 0) + entries[i].bit;
+        }
+      }
+    }));
   }
 }
 
