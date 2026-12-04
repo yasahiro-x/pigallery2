@@ -69,6 +69,12 @@ describe('MetadataLoader', () => {
     });
   });
 
+  it('should read the size of a webp that is too big for sharp from its header', async () => {
+    // the header says 40x18267: taller than webp allows (16383), so sharp can't read it
+    const data = await MetadataLoader.loadPhotoMetadata(path.join(__dirname, '/../../../assets/webp/too_tall.webp'));
+    expect(data.size).to.deep.equal({width: 40, height: 18267});
+  });
+
   it('should load image with metadata saved by digikam', async () => {
     const data = await MetadataLoader.loadPhotoMetadata(path.join(__dirname, '/../../../assets/title_caption/digikam.jpg'));
     const expected = require(path.join(__dirname, '/../../../assets/title_caption/digikam.json'));

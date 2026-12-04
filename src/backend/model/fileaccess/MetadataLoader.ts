@@ -231,6 +231,26 @@ export class MetadataLoader {
   }
 
   /**
+   * Reads the actual image size from the header of the file, doesn't rely on tags for this.
+   * On failure, the size is 0, so it may be read from the tags.
+   */
+  private static async readSizeFromHeader(fullPath: string, metadata: PhotoMetadata): Promise<void> {
+    try {
+      const info = await imageSizeFromFile(fullPath);
+      metadata.size = {width: info.width, height: info.height};
+    } catch {
+      metadata.size = {width: 0, height: 0};
+    } finally {
+      if (isNaN(metadata.size.width) || metadata.size.width == null) {
+        metadata.size.width = 0;
+      }
+      if (isNaN(metadata.size.height) || metadata.size.height == null) {
+        metadata.size.height = 0;
+      }
+    }
+  }
+
+  /**
    * Reads the EXIF (and the size, if asked) with sharp.
    */
   private static async loadWithSharp(fullPath: string, metadata: PhotoMetadata, withSize: boolean): Promise<void> {
@@ -308,25 +328,15 @@ export class MetadataLoader {
       // exifr can't read WebP: sharp reads its size and EXIF at once (instead of 3 reads of the file)
       const isWebP = path.extname(fullPath).toLowerCase() === '.webp';
       if (!isWebP) {
-        try {
-          //read the actual image size, don't rely on tags for this
-          const info = await imageSizeFromFile(fullPath);
-          metadata.size = {width: info.width, height: info.height};
-        } catch {
-          //in case of failure, set dimensions to 0 so they may be read via tags
-          metadata.size = {width: 0, height: 0};
-        } finally {
-          if (isNaN(metadata.size.width) || metadata.size.width == null) {
-            metadata.size.width = 0;
-          }
-          if (isNaN(metadata.size.height) || metadata.size.height == null) {
-            metadata.size.height = 0;
-          }
-        }
+        await MetadataLoader.readSizeFromHeader(fullPath, metadata);
       }
       try {
         if (isWebP) {
           await MetadataLoader.loadWithSharp(fullPath, metadata, true);
+          if (!metadata.size.width || !metadata.size.height) {
+            // e.g. taller than webp allows (16383 px): sharp can't read it, but its header tells the size
+            await MetadataLoader.readSizeFromHeader(fullPath, metadata);
+          }
         } else {
           await MetadataLoader.loadWithExifr(fullPath, metadata, exifrOptions);
         }
