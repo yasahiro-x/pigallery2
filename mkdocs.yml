@@ -1,5 +1,5 @@
 site_name: PiGallery2 (rewrite fork)
-site_description: A fast, directory-first, self-hosted photo gallery for low-resource servers like the Raspberry Pi.
+site_description: A fast, directory-first, self-hosted photo gallery for home servers like a NAS.
 site_url: https://yasahiro-x.github.io/pigallery2/
 repo_url: https://github.com/yasahiro-x/pigallery2
 repo_name: yasahiro-x/pigallery2

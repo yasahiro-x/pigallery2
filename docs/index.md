@@ -6,7 +6,7 @@ hide:
 
 # PiGallery2 (rewrite fork)
 
-A **fast**, directory-first, self-hosted photo gallery, built for low-resource servers like the Raspberry Pi.
+A **fast**, directory-first, self-hosted photo gallery, built for home servers like a NAS.
 Point it at your photo folder and browse it as it is: PiGallery2 never modifies your photos (admins can delete one from the lightbox).
 
 This is a fork of [bpatrik/pigallery2](https://github.com/bpatrik/pigallery2): a smaller, faster gallery on the same stack, without sharing links, uploads, downloads, maps and faces.

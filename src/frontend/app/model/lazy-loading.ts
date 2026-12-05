@@ -8,7 +8,7 @@ import {UserRoles} from '../../../common/entities/UserDTO';
 /**
  * Preloads the lazy routes marked with `data: {preload: true}` once a guest or higher user is logged in.
  * Limited guests can't open these pages, so they don't get them.
- * Admin is left out on purpose: most users never open it, and the Pi should not serve it to everyone.
+ * Admin is left out on purpose: most users never open it, and the server should not serve it to everyone.
  */
 @Injectable({providedIn: 'root'})
 export class PreloadMarkedRoutes implements PreloadingStrategy {

@@ -110,13 +110,13 @@
         </context-group>
         <target>Accent-insensitive search</target>
       </trans-unit>
-      <trans-unit id="6105061748772488313" datatype="html">
-        <source>Slows down the database significantly: every text search and autocomplete becomes several times slower, which is noticeable on a large gallery or a Raspberry Pi.</source>
+      <trans-unit id="2418908299299071622" datatype="html">
+        <source>Slows down the database significantly: every text search and autocomplete becomes several times slower, which is noticeable on a large gallery or a NAS.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/common/config/private/PrivateConfig.ts</context>
           <context context-type="linenumber">123</context>
         </context-group>
-        <target>Slows down the database significantly: every text search and autocomplete becomes several times slower, which is noticeable on a large gallery or a Raspberry Pi.</target>
+        <target>Slows down the database significantly: every text search and autocomplete becomes several times slower, which is noticeable on a large gallery or a NAS.</target>
       </trans-unit>
       <trans-unit id="8734030467791833531" datatype="html">
         <source>Search and autocomplete ignore the accents and the case of every letter (e.g. "padme" finds "Padmé"), like on MySQL. Without it SQLite ignores only the case of the English letters. Warning: it slows down the database significantly, text searches become several times slower.</source>
@@ -3857,13 +3857,13 @@
         </context-group>
         <target>Back to the gallery</target>
       </trans-unit>
-      <trans-unit id="890523246758747303" datatype="html">
-        <source>A fast, directory-first photo gallery for low-resource servers like a Raspberry Pi. Free and open source.</source>
+      <trans-unit id="5675501407868978506" datatype="html">
+        <source>A fast, directory-first photo gallery for home servers like a NAS. Free and open source.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/frontend/app/ui/about/about.component.html</context>
           <context context-type="linenumber">17,18</context>
         </context-group>
-        <target>A fast, directory-first photo gallery for low-resource servers like a Raspberry Pi. Free and open source.</target>
+        <target>A fast, directory-first photo gallery for home servers like a NAS. Free and open source.</target>
       </trans-unit>
       <trans-unit id="4895326106573044490" datatype="html">
         <source>Documentation</source>
@@ -6217,8 +6217,7 @@
           <context context-type="sourcefile">src/frontend/app/ui/settings/template/settings-entry/settings-entry.component.html</context>
           <context context-type="linenumber">2,5</context>
         </context-group>
-        <target> It seems that you are running the application in a Docker container. This setting should not be changed in docker. Make sure, that you know what you are doing.
-</target>
+        <target> It seems that you are running the application in a Docker container. This setting should not be changed in docker. Make sure, that you know what you are doing. </target>
       </trans-unit>
       <trans-unit id="4948407374074297419" datatype="html">
         <source>Add new</source>

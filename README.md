@@ -2,7 +2,7 @@
 [![CI](https://github.com/yasahiro-x/pigallery2/actions/workflows/ci.yml/badge.svg?branch=rewrite)](https://github.com/yasahiro-x/pigallery2/actions/workflows/ci.yml)
 [![Docker image](https://github.com/yasahiro-x/pigallery2/actions/workflows/docker-fork.yml/badge.svg)](https://github.com/yasahiro-x/pigallery2/actions/workflows/docker-fork.yml)
 
-A fast, directory-first, self-hosted photo gallery, built for low-resource servers like the Raspberry Pi.
+A fast, directory-first, self-hosted photo gallery, built for home servers like a NAS.
 Point it at your photo folder and browse it as it is: PiGallery2 never modifies your photos (admins can delete one from the lightbox).
 
 This is a fork of [bpatrik/pigallery2](https://github.com/bpatrik/pigallery2) on the `rewrite` branch:
@@ -14,7 +14,7 @@ GPS coordinates (as text), the place-name search and face names written as keywo
 
 ## 🚀 Key features
 
-- **⚡ Fast**: optimized for low-end hardware.
+- **⚡ Fast**: light on the server, so a NAS runs it next to everything else.
 - **✔️ Simple**: point it to your photos and you are ready.
 - **📁 Directory-first**: shows your folder structure as it is.
 - **🔒 Read-only**: your photos are never modified; only admins can delete one.

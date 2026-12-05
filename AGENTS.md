@@ -20,7 +20,7 @@ Its goal is a minimal, faster gallery on the same stack and frameworks.
 
 ## Project overview
 
-PiGallery2 is a fast, directory-first, read-only photo gallery for low-resource servers (e.g. Raspberry Pi).
+PiGallery2 is a fast, directory-first, read-only photo gallery for home servers (e.g. a NAS: a low-power x86 CPU, a few GB of RAM, spinning disks).
 Existing photos are never modified (this fork lets admins delete a photo from the lightbox).
 
 - Language: TypeScript everywhere; `tsc` emits `.js` next to each `.ts` file (git-ignored).
@@ -31,7 +31,7 @@ Existing photos are never modified (this fork lets admins delete a photo from th
 
 ## Priorities
 
-- **Weak backend, reasonable frontend.** Always assume the server is a Raspberry Pi class device (slow disk, little CPU and RAM),
+- **Weak backend, reasonable frontend.** Always assume the server is a home NAS (low-power x86 CPU, a few GB of RAM shared with other services, slow spinning disks),
   while the browser is a normal phone/desktop. Push work to the client when it makes sense; keep server queries lean.
 - **Dev velocity matters.** This is a single-maintainer project. Prefer simple, direct solutions over abstractions,
   backward-compatibility shims or migration code.

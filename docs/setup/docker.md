@@ -9,12 +9,12 @@ CI builds the image of this fork on every push to the `rewrite` branch and publi
 
 **Note**: Some changes need a database rebuild (done automatically on startup) or config changes; see [RELEASE_NOTES.md](https://github.com/yasahiro-x/pigallery2/blob/rewrite/RELEASE_NOTES.md).
 
-Only `amd64` images are built. On a 64-bit Raspberry Pi (`arm64`), [build the image yourself](#build-the-docker-image-on-your-own).
+Only `amd64` images are built. On an `arm64` server, [build the image yourself](#build-the-docker-image-on-your-own).
 
 It contains all necessary dependencies, auto-restarts on reboot, supports HTTPS, and is easy to upgrade.
 
 ## 0. Install Docker (recommended)
-Official installation guide [here](https://docs.docker.com/install/), but this will most likely do the trick on a Raspberry Pi ([source](https://dev.to/rohansawant/installing-docker-and-docker-compose-on-the-raspberry-pi-in-5-simple-steps-3mgl)): 
+Official installation guide [here](https://docs.docker.com/install/), but on most Linux servers this does the trick: 
 ```bash
 curl -sSL https://get.docker.com | sh
 ``` 
@@ -51,7 +51,7 @@ Then get your certificate:
 ```bash
 certbot certonly --standalone -d yourdomain.com
 ```
-**Note:** if you get an error like `Problem binding to port 80: Could not bind to IPv4 or IPv6.` then a service is running on port 80. If it's a fresh raspberry install, it's potentially nginx, you can disable it with `sudo systemctl disable nginx` [details here](https://askubuntu.com/questions/177041/nginx-disable-autostart).
+**Note:** if you get an error like `Problem binding to port 80: Could not bind to IPv4 or IPv6.` then a service is running on port 80. If it's nginx (or your NAS's own web UI on port 80), you can disable it with `sudo systemctl disable nginx` [details here](https://askubuntu.com/questions/177041/nginx-disable-autostart).
 
 ### I.1.b Start Docker Compose
 In the folder that has `docker-compose.yml`:
