@@ -21,6 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     # a hanging build would otherwise take 6 hours
     timeout-minutes: 60
+    env:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -63,3 +65,16 @@ jobs:
           tags: |
             ${{ steps.image.outputs.name }}:rewrite
             ${{ steps.image.outputs.name }}:rewrite-${{ github.sha }}
+
+      # runs only when every step above succeeded; skipped without the DISCORD_WEBHOOK_URL repository secret
+      - name: Notify Discord
+        if: env.DISCORD_WEBHOOK_URL != ''
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          IMAGE: ${{ steps.image.outputs.name }}:rewrite
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        # jq builds the JSON, so quotes in the commit message can't break it
+        run: |
+          jq -n --arg msg "${COMMIT_MESSAGE%%$'\n'*}" --arg sha "${GITHUB_SHA::7}" --arg image "$IMAGE" --arg run "$RUN_URL" \
+            '{content: "✅ Build succeeded: `\($sha)` \($msg)\nImage: `\($image)`\n\($run)"}' |
+            curl -fsS -H 'Content-Type: application/json' -d @- "$DISCORD_WEBHOOK_URL"
