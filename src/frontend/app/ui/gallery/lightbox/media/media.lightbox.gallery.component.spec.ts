@@ -24,7 +24,7 @@ function makeGridMedia(overrides: Partial<PhotoDTO> = {}): GridMedia {
   } as any;
   const gridMedia = new GridMedia(media, 100, 100, 0);
   gridMedia.getThumbnailPath = () => 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
-  gridMedia.getBestSizedMediaPath = () => 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+  gridMedia.getSizedMediaPath = () => 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
   gridMedia.getOriginalMediaPath = () => 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
   gridMedia.getLiveVideoPath = () => `data:video/mp4;base64,AAAA#${media.liveVideoPath ?? ''}`;
   return gridMedia;
@@ -131,9 +131,9 @@ describe('GalleryLightboxMediaComponent - Live Photo', () => {
   });
   it('should start over when the media changes, so the previous photo never shows for the new one', () => {
     const first = makeGridMedia({name: 'first.jpg'} as any);
-    first.getBestSizedMediaPath = () => 'data:image/gif;base64,Zmlyc3Q=';
+    first.getSizedMediaPath = () => 'data:image/gif;base64,Zmlyc3Q=';
     const second = makeGridMedia({name: 'second.jpg'} as any);
-    second.getBestSizedMediaPath = () => 'data:image/gif;base64,c2Vjb25k';
+    second.getSizedMediaPath = () => 'data:image/gif;base64,c2Vjb25k';
     fixture.componentRef.setInput('gridMedia', first);
     fixture.componentRef.setInput('loadMedia', true);
     fixture.detectChanges();
@@ -159,7 +159,7 @@ describe('GalleryLightboxMediaComponent - Live Photo', () => {
 
   it('should load the original photo when zoomed in', () => {
     const gridMedia = makeGridMedia();
-    gridMedia.getBestSizedMediaPath = () => 'best';
+    gridMedia.getSizedMediaPath = () => 'best';
     gridMedia.getOriginalMediaPath = () => 'original';
     fixture.componentRef.setInput('gridMedia', gridMedia);
     fixture.componentRef.setInput('loadMedia', true);
@@ -173,7 +173,7 @@ describe('GalleryLightboxMediaComponent - Live Photo', () => {
 
   it('should show the largest thumbnail when the browser cannot show the original', () => {
     const gridMedia = makeGridMedia();
-    gridMedia.getBestSizedMediaPath = () => 'best';
+    gridMedia.getSizedMediaPath = () => 'best';
     gridMedia.getOriginalMediaPath = () => 'original';
     gridMedia.getLargestThumbnailPath = () => 'largest';
     fixture.componentRef.setInput('gridMedia', gridMedia);
@@ -194,11 +194,55 @@ describe('GalleryLightboxMediaComponent - Live Photo', () => {
 
     // the next photo starts with its own preview again
     const next = makeGridMedia({name: 'next.avif'});
-    next.getBestSizedMediaPath = () => 'next-best';
+    next.getSizedMediaPath = () => 'next-best';
     next.getOriginalMediaPath = () => 'next-original';
     fixture.componentRef.setInput('zoom', 1);
     fixture.componentRef.setInput('gridMedia', next);
     expect(component.photoSrc()).toBe('next-best');
+  });
+
+  describe('preview size for the viewport (sizes 320, 540, 1080, 2160)', () => {
+    const original = {w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio};
+    const setViewport = (w: number, h: number, dpr: number): void => {
+      Object.defineProperty(window, 'innerWidth', {value: w, configurable: true, writable: true});
+      Object.defineProperty(window, 'innerHeight', {value: h, configurable: true, writable: true});
+      Object.defineProperty(window, 'devicePixelRatio', {value: dpr, configurable: true, writable: true});
+    };
+    afterEach(() => setViewport(original.w, original.h, original.dpr));
+
+    const srcFor = (width: number, height: number): string | null => {
+      const gridMedia = makeGridMedia({metadata: {size: {width, height}, creationDate: 0, fileSize: 1}} as any);
+      gridMedia.getSizedMediaPath = (size: number) => `size-${size}`;
+      gridMedia.getOriginalMediaPath = () => 'original';
+      fixture.componentRef.setInput('gridMedia', gridMedia);
+      fixture.componentRef.setInput('loadMedia', true);
+      return component.photoSrc();
+    };
+
+    it('should load the original when the photo shows larger than the largest thumbnail', () => {
+      setViewport(2000, 1500, 2); // 6000x4000 shows at 4000x2667 device pixels
+      expect(srcFor(6000, 4000)).toBe('original');
+    });
+
+    it('should load the thumbnail when it covers the shown size', () => {
+      setViewport(3000, 2500, 1); // 6000x4000 shows at 3000x2000
+      expect(srcFor(6000, 4000)).toBe('size-2160');
+    });
+
+    it('should load the thumbnail when the photo itself is not larger than it', () => {
+      setViewport(4000, 3000, 2);
+      expect(srcFor(3000, 2000)).toBe('size-2160');
+    });
+
+    it('should load the next larger size, not the closest smaller one', () => {
+      setViewport(1500, 1300, 1); // a square photo shows at 1300x1300
+      expect(srcFor(3000, 3000)).toBe('size-2160');
+    });
+
+    it('should load the smallest size that covers the shown photo', () => {
+      setViewport(1920, 1080, 1); // 6000x4000 shows at 1620x1080
+      expect(srcFor(6000, 4000)).toBe('size-1080');
+    });
   });
 
   it('should compute the image transform from the zoom and the drag', () => {

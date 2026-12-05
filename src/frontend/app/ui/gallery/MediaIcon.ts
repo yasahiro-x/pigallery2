@@ -94,7 +94,23 @@ export class MediaIcon {
    * @param renderHeight bounding box height
    */
   getBestSizedMediaPath(renderWidth: number, renderHeight: number): string {
-    const size = this.getMediaSize(renderWidth, renderHeight);
+    return this.getSizedMediaPath(this.getMediaSize(renderWidth, renderHeight));
+  }
+
+  /**
+   * The smallest preview size with at least as many pixels as the photo shows with when it's fitted into the box
+   * (in CSS pixels), or null if none has that many. A preview size is the length of the photo's shorter side.
+   */
+  getCoveringMediaSize(boxWidth: number, boxHeight: number): number | null {
+    const {width, height} = this.media.metadata.size;
+    const dpr = window.devicePixelRatio || 1;
+    // never more than the original has
+    const scale = Math.min(1, boxWidth * dpr / width, boxHeight * dpr / height);
+    const shown = Math.round(Math.min(width, height) * scale);
+    return MediaIcon.sortedThumbnailSizes.find((size): boolean => size >= shown) ?? null;
+  }
+
+  getSizedMediaPath(size: number): string {
     return Config.Server.getApiUrl(
       '/gallery/content/',
       this.getRelativePath(),
@@ -103,11 +119,7 @@ export class MediaIcon {
   }
 
   getLargestThumbnailPath(): string {
-    return Config.Server.getApiUrl(
-      '/gallery/content/',
-      this.getRelativePath(),
-      MediaIcon.sortedThumbnailSizes[MediaIcon.sortedThumbnailSizes.length - 1].toString()
-    );
+    return this.getSizedMediaPath(MediaIcon.sortedThumbnailSizes[MediaIcon.sortedThumbnailSizes.length - 1]);
   }
 
   /**

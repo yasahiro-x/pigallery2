@@ -104,12 +104,7 @@ export class GalleryLightboxMediaComponent {
         if (prev.src !== null) {
           return prev;
         }
-        // Check if the preview size is adequate for lightbox display
-        // If not, load the original instead of a tiny preview
-        if (this.isPreviewAdequateForLightbox(gridMedia)) {
-          return {src: gridMedia.getBestSizedMediaPath(window.innerWidth, window.innerHeight), isBestFit: true};
-        }
-        return {src: gridMedia.getOriginalMediaPath(), isBestFit: false};
+        return this.fittingPhoto(gridMedia);
       }
       // on zoom load high res photo
       if (prev.isBestFit === true || prev.src === null) {
@@ -264,8 +259,7 @@ export class GalleryLightboxMediaComponent {
     // TODO:handle error
     this.renderedMediaLoaded.set(true);
     console.error(
-      'Error: cannot load media for lightbox url: ' +
-      this.gridMedia()?.getBestSizedMediaPath(window.innerWidth, window.innerHeight)
+      'Error: cannot load media for lightbox url: ' + this.photoSrc()
     );
     this.loadNextPhoto();
   }
@@ -316,27 +310,24 @@ export class GalleryLightboxMediaComponent {
       console.error('Cant preload:' + image.src);
       done();
     };
-    image.src = nextGridMedia.getBestSizedMediaPath(window.innerWidth, window.innerHeight);
+    image.src = this.fittingPhoto(nextGridMedia).src;
     if (image.complete) {
       done();
     }
   }
 
   /**
-   * Checks if the available preview size is adequate for lightbox display.
-   * Returns false if the preview would be significantly smaller than the lightbox area.
+   * The smallest preview that is at least as sharp as the screen shows the photo;
+   * the original if no preview is (or the largest preview, if loadFullImageIfPreviewTooSmall is off).
    */
-  private isPreviewAdequateForLightbox(gridMedia: GridMedia): boolean {
-    if (!Config.Gallery.Lightbox.loadFullImageIfPreviewTooSmall) {
-      return true;
+  private fittingPhoto(gridMedia: GridMedia): { src: string, isBestFit: boolean } {
+    const size = gridMedia.getCoveringMediaSize(window.innerWidth, window.innerHeight);
+    if (size !== null) {
+      return {src: gridMedia.getSizedMediaPath(size), isBestFit: true};
     }
-
-    const selectedSize = gridMedia.getMediaSize(window.innerWidth, window.innerHeight);
-    // in device pixels, like the preview sizes
-    const minDisplaySize = Math.min(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1);
-
-    // If the selected preview size is less than 50% of the minimum display dimension,
-    // consider it inadequate for lightbox display (e.g., 240px on a 1080p screen)
-    return selectedSize >= minDisplaySize * 0.5;
+    if (!Config.Gallery.Lightbox.loadFullImageIfPreviewTooSmall) {
+      return {src: gridMedia.getLargestThumbnailPath(), isBestFit: true};
+    }
+    return {src: gridMedia.getOriginalMediaPath(), isBestFit: false};
   }
 }

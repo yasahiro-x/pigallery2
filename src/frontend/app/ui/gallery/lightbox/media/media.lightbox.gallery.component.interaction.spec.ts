@@ -27,7 +27,7 @@ function makeGridMedia(overrides: Partial<PhotoDTO> = {}): GridMedia {
   } as any;
   const gridMedia = new GridMedia(media, 100, 100, 0);
   gridMedia.getThumbnailPath = () => 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
-  gridMedia.getBestSizedMediaPath = () => 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+  gridMedia.getSizedMediaPath = () => 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
   gridMedia.getOriginalMediaPath = () => 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
   gridMedia.getLiveVideoPath = () => 'data:video/mp4;base64,AAAA';
   return gridMedia;
