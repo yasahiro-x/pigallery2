@@ -18,7 +18,7 @@ Write for users, keep it short, link issues and PRs in full: [#1234](https://git
 
 ## Under the hood
 - Faster indexing of big folders (rewrite fork): several files of a folder are read at once, other files (e.g. `.txt`, `.db`, unfinished `.part` downloads) are skipped without touching the disk, and WebP photos are read once instead of three times
-- The Photo Converting job makes several thumbnails at once (rewrite fork; one per CPU core but one, or `Media.Photo.concurrentThumbnailGenerationsLimit`); it used a single core before [#1184](https://github.com/bpatrik/pigallery2/issues/1184)
+- The Photo Converting job makes several thumbnails at once (rewrite fork; one per CPU core but one, or `Media.Photo.concurrentThumbnailGenerationsLimit`); it used a single core before [#1184](https://github.com/bpatrik/pigallery2/issues/1184). A slow file (a big photo, a video) no longer holds back the others, and thumbnails are encoded with less effort: faster, for files a few percent bigger
 - The Video Converting job skips WebM videos (rewrite fork): browsers play them as they are
 - Big folders and search results open about 3x faster (rewrite fork): the server reads each thumbnail folder once instead of checking every thumbnail size of every photo on the disk, and packs the result in one pass
 - The lightbox shows the largest thumbnail when the browser can't show the original photo (e.g. HEIC or TIFF outside Safari) instead of an empty screen (rewrite fork)

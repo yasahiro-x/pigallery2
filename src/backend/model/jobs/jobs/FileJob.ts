@@ -23,6 +23,7 @@ export abstract class FileJob<S extends { indexedOnly?: boolean } = { indexedOnl
   public readonly ConfigTemplate: DynamicConfig[] = [];
   directoryQueue: string[] = [];
   fileQueue: string[] = [];
+  private readonly inProgress = new Set<Promise<void>>();
   DBProcessing = {
     mediaLoaded: 0,
     hasMoreMedia: true,
@@ -49,6 +50,8 @@ export abstract class FileJob<S extends { indexedOnly?: boolean } = { indexedOnl
   }
 
   protected async init(): Promise<void> {
+    // a stopped run may still have files in progress
+    await Promise.all(this.inProgress);
     this.directoryQueue = [];
     this.fileQueue = [];
     this.DBProcessing = {
@@ -77,6 +80,10 @@ export abstract class FileJob<S extends { indexedOnly?: boolean } = { indexedOnl
       ((this.directoryQueue.length === 0 && !this.config.indexedOnly) ||
         (this.config.indexedOnly &&
           this.DBProcessing.hasMoreMedia === false))) {
+      if (this.inProgress.size > 0) {
+        await Promise.race(this.inProgress);
+        return true;
+      }
       return false;
     }
 
@@ -105,10 +112,16 @@ export abstract class FileJob<S extends { indexedOnly?: boolean } = { indexedOnl
       }
     }
 
-    // a step processes as many files at once as the job can run in parallel
-    // (none, when nothing is loaded yet: the next step loads more or finishes)
-    const filePaths = this.fileQueue.splice(0, Math.max(1, this.concurrency));
-    await Promise.all(filePaths.map(f => this.processFileWithProgress(f)));
+    // keeps as many files in progress as the job can run in parallel, and a step ends when one of them is done:
+    // a slow file (a big photo, a video) does not hold back the others
+    while (this.fileQueue.length > 0 && this.inProgress.size < Math.max(1, this.concurrency)) {
+      const processing: Promise<void> = this.processFileWithProgress(this.fileQueue.shift()!)
+        .finally(() => this.inProgress.delete(processing));
+      this.inProgress.add(processing);
+    }
+    if (this.inProgress.size > 0) {
+      await Promise.race(this.inProgress);
+    }
     return true;
   }
 

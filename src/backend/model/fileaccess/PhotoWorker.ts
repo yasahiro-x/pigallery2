@@ -163,7 +163,8 @@ export class ImageRendererFactory {
     let processedImg: sharp.Sharp;
     if ((input as MediaRendererInput).mediaPath) {
       processedImg = image.webp({
-        effort: 6,
+        // sharp's default: 6 (the slowest) took much more CPU for files only a few percent smaller
+        effort: 4,
         quality: input.quality,
         smartSubsample: (input as MediaRendererInput).smartSubsample
       });

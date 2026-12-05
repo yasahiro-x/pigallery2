@@ -78,6 +78,39 @@ class BrokenFileJob extends FileJob {
   }
 }
 
+// a file job that processes two files at once, and whose 'a-slow.jpg' takes until the test lets it finish
+class SlowFileJob extends FileJob {
+  public readonly Name = 'Slow file test job';
+  public readonly processed: string[] = [];
+  public finishSlow: () => void = () => undefined;
+  private readonly slowDone = new Promise<void>(resolve => this.finishSlow = resolve);
+
+  constructor() {
+    super({noMetaFile: true, noVideo: true});
+  }
+
+  private readonly supported = true;
+
+  public get Supported(): boolean {
+    return this.supported;
+  }
+
+  protected override get concurrency(): number {
+    return 2;
+  }
+
+  protected async shouldProcess(): Promise<boolean> {
+    return true;
+  }
+
+  protected async processFile(filePath: string): Promise<void> {
+    if (path.basename(filePath) === 'a-slow.jpg') {
+      await this.slowDone;
+    }
+    this.processed.push(path.basename(filePath));
+  }
+}
+
 describe('JobManager (#1315)', () => {
   before(TestHelper.resetConfig);
 
@@ -171,6 +204,31 @@ describe('JobManager (#1315)', () => {
     const progress = progressOf(brokenFileJob.Name);
     expect(progress.state).to.equal(JobProgressStates.finished);
     expect(progress.logs.map(l => l.comment).join('\n')).to.match(/Error during processing file:.*broken\.jpg.*Unsupported image/);
+  });
+
+  it('should keep processing the other files while a slow one is in progress', async () => {
+    const slowFileJob = new SlowFileJob();
+    JobRepository.Instance.register(slowFileJob);
+    try {
+      for (const name of ['a-slow.jpg', 'b.jpg', 'c.jpg', 'd.jpg']) {
+        fs.writeFileSync(path.join(imageDir, name), '');
+      }
+      await jobManager.run(slowFileJob.Name, {indexedOnly: false}, true, false);
+      const start = Date.now();
+      while (slowFileJob.processed.length < 3 && Date.now() - start < 5000) {
+        await new Promise(resolve => setTimeout(resolve, 5));
+      }
+      expect(slowFileJob.processed.sort(), 'while a-slow.jpg is in progress').to.deep.equal(['b.jpg', 'c.jpg', 'd.jpg']);
+      expect(slowFileJob.InProgress, 'waits for the slow file').to.be.true;
+
+      slowFileJob.finishSlow();
+      await waitForJob(slowFileJob.Name);
+      expect(slowFileJob.processed).to.have.length(4);
+      expect(progressOf(slowFileJob.Name).state).to.equal(JobProgressStates.finished);
+    } finally {
+      slowFileJob.finishSlow();
+      delete JobRepository.Instance.availableJobs[slowFileJob.Name];
+    }
   });
 
   it('should index the other folders when indexing a folder fails and log the failed one', async () => {
