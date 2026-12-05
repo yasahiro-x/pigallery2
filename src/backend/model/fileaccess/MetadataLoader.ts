@@ -80,7 +80,7 @@ export class MetadataLoader {
    * The xmp sidecars of a media file that exist.
    * @param dirEntries the file names in the folder of the media, if known: saves a file system lookup per candidate
    */
-  private static async findSidecars(fullPath: string, dirEntries?: ReadonlySet<string>): Promise<string[]> {
+  public static async findSidecars(fullPath: string, dirEntries?: ReadonlySet<string>): Promise<string[]> {
     const fullPathWithoutExt = path.join(path.parse(fullPath).dir, path.parse(fullPath).name);
     const candidates = [
       fullPath + '.xmp',

@@ -12,6 +12,7 @@ Write for users, keep it short, link issues and PRs in full: [#1234](https://git
 - The failed login log lines quote the user name (`for user:"admin"`), so a user name can't fake a log line. Fail2Ban filters that match up to the IP keep working [#519](https://github.com/bpatrik/pigallery2/issues/519)
 
 ## Main new features
+- Admins can delete a photo or video from the lightbox (rewrite fork): the trash can next to the info button deletes the file from the disk, with its thumbnails, its `.xmp` sidecar and its database entry, after a confirmation. On a read-only photo folder (e.g. a read-only Docker volume) it shows an error and changes nothing
 - JPEG XL (`.jxl`) photos are supported, if the libvips of your install can read them (PiGallery2 checks this at startup) [#1135](https://github.com/bpatrik/pigallery2/issues/1135)
 
 ## Under the hood

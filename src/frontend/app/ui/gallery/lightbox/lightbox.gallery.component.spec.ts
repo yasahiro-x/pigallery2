@@ -19,6 +19,8 @@ import {NgIcon, provideIcons} from '@ng-icons/core';
 import {By} from '@angular/platform-browser';
 import {appIcons} from '../../../icons';
 import {Location} from '@angular/common';
+import {NetworkService} from '../../../model/network/network.service';
+import {ContentLoaderService} from '../contentLoader.service';
 
 // Mock classes
 class MockFullScreenService {
@@ -72,6 +74,8 @@ class MockQueryService {
 }
 
 class MockAuthenticationService {
+  readonly isAdmin = signal(false);
+
   canSearch() {
     return true;
   }
@@ -85,6 +89,16 @@ class MockPiTitleService {
 
 class MockNotificationService {
   info = vi.fn();
+
+  error = vi.fn();
+}
+
+class MockNetworkService {
+  deleteJson = vi.fn((_url: string): Promise<string> => Promise.resolve('ok'));
+}
+
+class MockContentLoaderService {
+  reloadCurrentContent = vi.fn((): Promise<void> => Promise.resolve());
 }
 
 // Finishes on the next timer tick, so fake-timer tests don't wait for the 200 ms animation
@@ -187,6 +201,8 @@ describe('GalleryLightboxComponent', () => {
         {provide: PiTitleService, useClass: MockPiTitleService},
         {provide: AuthenticationService, useClass: MockAuthenticationService},
         {provide: NotificationService, useClass: MockNotificationService},
+        {provide: NetworkService, useClass: MockNetworkService},
+        {provide: ContentLoaderService, useClass: MockContentLoaderService},
       ]
     }).compileComponents();
 
@@ -529,6 +545,49 @@ describe('GalleryLightboxComponent', () => {
     expect(photoParam()).toBe('photo2.jpg');
     expect(component.zoom()).toBe(1);
     expect(component.drag()).toEqual({x: 0, y: 0});
+  });
+
+describe('delete (rewrite fork)', () => {
+    let network: MockNetworkService;
+    let contentLoader: MockContentLoaderService;
+
+    beforeEach(() => {
+      network = TestBed.inject(NetworkService) as unknown as MockNetworkService;
+      contentLoader = TestBed.inject(ContentLoaderService) as unknown as MockContentLoaderService;
+    });
+
+    it('should delete the shown photo, show the next one and reload the content', async () => {
+      await openPhoto('photo2.jpg');
+
+      await component.deleteActiveMedia();
+      await settle();
+
+      expect(network.deleteJson).toHaveBeenCalledWith(expect.stringMatching(/^\/gallery\/content\/.*photo2\.jpg$/));
+      expect(photoParam()).toBe('photo3.jpg');
+      expect(contentLoader.reloadCurrentContent).toHaveBeenCalledTimes(1);
+    });
+
+    it('should close after deleting the last photo', async () => {
+      await openPhoto('photo3.jpg', {[QueryParams.gallery.lightbox.loopSlideshow]: 'false'});
+
+      await component.deleteActiveMedia();
+      await settle();
+
+      expect(photoParam()).toBeUndefined();
+      expect(contentLoader.reloadCurrentContent).toHaveBeenCalledTimes(1);
+    });
+
+    it('should stay on the photo and tell why when the server can not delete it', async () => {
+      await openPhoto('photo2.jpg');
+      network.deleteJson.mockRejectedValueOnce({code: 4, message: 'read-only file system'});
+
+      await component.deleteActiveMedia();
+      await settle();
+
+      expect(notifications.error).toHaveBeenCalledWith('read-only file system', expect.any(String));
+      expect(photoParam()).toBe('photo2.jpg');
+      expect(contentLoader.reloadCurrentContent).not.toHaveBeenCalled();
+    });
   });
 
   it('should reveal the open photo in the grid on close', async () => {

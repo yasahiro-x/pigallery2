@@ -15,6 +15,7 @@ import {
   ionPlayOutline,
   ionAddOutline,
   ionRemoveOutline,
+  ionTrashOutline,
 } from '@ng-icons/ionicons';
 import {ControlsLightboxComponent} from './controls.lightbox.gallery.component';
 import {LightboxService} from '../lightbox.service';
@@ -28,6 +29,7 @@ import {GalleryLightboxMediaComponent} from '../media/media.lightbox.gallery.com
 import {NotificationService} from '../../../../model/notification.service';
 import {By} from '@angular/platform-browser';
 import {BsDropdownDirective} from 'ngx-bootstrap/dropdown';
+import {BsModalService} from 'ngx-bootstrap/modal';
 
 class MockLightboxService {
   readonly controllersDimmed = signal(false);
@@ -63,6 +65,7 @@ class MockFullScreenService {
 }
 
 class MockAuthenticationService {
+  readonly isAdmin = signal(false);
 
   canSearch() {
     return false;
@@ -89,6 +92,7 @@ describe('ControlsLightboxComponent - cursor visibility', () => {
           ionPauseOutline,
           ionAddOutline,
           ionRemoveOutline,
+          ionTrashOutline,
         }),
       ],
       providers: [
@@ -182,6 +186,7 @@ describe('ControlsLightboxComponent', () => {
           ionPauseOutline,
           ionAddOutline,
           ionRemoveOutline,
+          ionTrashOutline,
         }),
       ],
       providers: [
@@ -370,6 +375,51 @@ describe('ControlsLightboxComponent', () => {
       await vi.waitFor(() => expect(notification.warning).toHaveBeenCalledWith('This file is not available anymore.'));
       expect(click.defaultPrevented, 'the unchecked download of the link itself').toBe(true);
       expect(clicked).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('delete', () => {
+    const modalButton = (selector: string): HTMLElement | null => document.querySelector('modal-container ' + selector);
+
+    afterEach(() => {
+      TestBed.inject(BsModalService).hide();
+    });
+
+    it('should not show the delete button to a non-admin', () => {
+      create();
+      expect(query('#delete-media')).toBeNull();
+    });
+
+    it('should delete only after the confirmation', () => {
+      (TestBed.inject(AuthenticationService) as unknown as MockAuthenticationService).isAdmin.set(true);
+      create();
+      const deleted = vi.fn<() => void>();
+      const closed = vi.fn<() => void>();
+      component.deleteMedia.subscribe(deleted);
+      component.closed.subscribe(closed);
+
+      query('#delete-media')!.click();
+      fixture.detectChanges();
+      expect(document.querySelector('modal-container .modal-body')!.textContent).toContain('autumn hike.jpg');
+      expect(deleted).not.toHaveBeenCalled();
+      // Escape closes the dialog, not the lightbox
+      key('Escape');
+      expect(closed).not.toHaveBeenCalled();
+
+      modalButton('.btn-danger')!.click();
+      expect(deleted).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not delete when cancelled', () => {
+      (TestBed.inject(AuthenticationService) as unknown as MockAuthenticationService).isAdmin.set(true);
+      create();
+      const deleted = vi.fn<() => void>();
+      component.deleteMedia.subscribe(deleted);
+
+      query('#delete-media')!.click();
+      fixture.detectChanges();
+      modalButton('.btn-secondary')!.click();
+      expect(deleted).not.toHaveBeenCalled();
     });
   });
 

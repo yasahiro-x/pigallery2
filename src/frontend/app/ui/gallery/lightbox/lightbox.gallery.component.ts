@@ -21,6 +21,9 @@ import {InfoPanelLightboxComponent} from './infopanel/info-panel.lightbox.galler
 import {LightboxService} from './lightbox.service';
 import {ReloadAfterUpgradeComponent} from '../../../model/lazy-loading';
 import {Location} from '@angular/common';
+import {NetworkService} from '../../../model/network/network.service';
+import {ContentLoaderService} from '../contentLoader.service';
+import {errorMessage} from '../../../../../common/entities/Error';
 
 export enum LightboxStates {
   Open = 1,
@@ -74,6 +77,8 @@ export class GalleryLightboxComponent implements OnDestroy {
   private lightboxService = inject(LightboxService);
   private notificationService = inject(NotificationService);
   private location = inject(Location);
+  private networkService = inject(NetworkService);
+  private contentLoader = inject(ContentLoaderService);
 
   readonly grid = input<LightboxGrid>();
   readonly mediaElement = viewChild.required<GalleryLightboxMediaComponent>('photo');
@@ -231,6 +236,32 @@ export class GalleryLightboxComponent implements OnDestroy {
     }
     // going back pauses the slideshow; in the same navigation, so the URL keeps both changes
     this.navigateToMedia(prev, {[QueryParams.gallery.lightbox.playback]: null});
+  }
+
+  /**
+   * Deletes the shown media from the server, then shows the next one (or closes) and reloads the grid without it.
+   */
+  public async deleteActiveMedia(): Promise<void> {
+    const active = this.activePhoto();
+    if (!active) {
+      return;
+    }
+    try {
+      await this.networkService.deleteJson<string>('/gallery/content/' + active.getRelativePath());
+    } catch (e) {
+      this.notificationService.error(errorMessage(e), $localize`Could not delete the file`);
+      return;
+    }
+    // the user may have moved on while the server worked
+    if (this.activePhoto() === active) {
+      const next = this.nextMedia();
+      if (next) {
+        this.navigateToMedia(next);
+      } else {
+        this.hide();
+      }
+    }
+    await this.contentLoader.reloadCurrentContent();
   }
 
   public hide(): void {

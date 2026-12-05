@@ -1,5 +1,5 @@
 import {LightBoxTitleTexts} from '../../../../../../common/config/Enums';
-import {Component, ElementRef, LOCALE_ID, OnDestroy, computed, effect, inject, input, model, output, signal, untracked, viewChild} from '@angular/core';
+import {Component, ElementRef, LOCALE_ID, OnDestroy, TemplateRef, computed, effect, inject, input, model, output, signal, untracked, viewChild} from '@angular/core';
 import {MediaDTOUtils} from '../../../../../../common/entities/MediaDTO';
 import {FullScreenService} from '../../fullscreen.service';
 import {GridMedia} from '../../grid/GridMedia';
@@ -18,6 +18,7 @@ import {BsDropdownDirective, BsDropdownMenuDirective, BsDropdownToggleDirective}
 import {FormsModule} from '@angular/forms';
 import {GestureDirective, PanEvent, PinchEvent, TapEvent} from '../../../utils/gesture/gesture.directive';
 import {NotificationService} from '../../../../model/notification.service';
+import {BsModalRef, BsModalService} from 'ngx-bootstrap/modal';
 
 
 @Component({
@@ -43,6 +44,8 @@ export class ControlsLightboxComponent implements OnDestroy {
   private authService = inject(AuthenticationService);
   private locale = inject(LOCALE_ID);
   private notification = inject(NotificationService);
+  private modalService = inject(BsModalService);
+  private deleteModalRef: BsModalRef | null = null;
 
   readonly MAX_ZOOM = 10;
   readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
@@ -51,6 +54,10 @@ export class ControlsLightboxComponent implements OnDestroy {
   readonly toggleFullScreen = output();
   readonly nextPhoto = output();
   readonly previousPhoto = output();
+  // the user confirmed deleting the active media
+  readonly deleteMedia = output();
+  // only admins may delete media (the server checks it too)
+  readonly canDelete = this.authService.isAdmin;
   // prevLoops / nextLoops: the previous / next photo is the last / first one (first / last photo with loop on)
   readonly navigation = input<{ hasPrev: boolean, hasNext: boolean, prevLoops?: boolean, nextLoops?: boolean }>({hasPrev: true, hasNext: true});
   readonly nextButton = computed((): { icon: string, title: string } => this.navigation().nextLoops ?
@@ -100,6 +107,7 @@ export class ControlsLightboxComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.stopSlideShow();
+    this.hideDeleteModal();
 
     if (this.visibilityTimer != null) {
       clearTimeout(this.visibilityTimer);
@@ -212,7 +220,26 @@ export class ControlsLightboxComponent implements OnDestroy {
     this.setZoom(this.zoom() - this.zoom() / 10);
   }
 
+  askDelete(confirm: TemplateRef<unknown>): void {
+    this.pauseClicked();
+    this.deleteModalRef = this.modalService.show(confirm, {class: 'lightbox-modal'});
+  }
+
+  hideDeleteModal(): void {
+    this.deleteModalRef?.hide();
+    this.deleteModalRef = null;
+  }
+
+  confirmDelete(): void {
+    this.hideDeleteModal();
+    this.deleteMedia.emit();
+  }
+
   onKeyPress(event: KeyboardEvent): void {
+    // the keys belong to the open dialog (e.g. Escape closes only the dialog)
+    if (this.modalService.getModalsCount() > 0) {
+      return;
+    }
     const activePhoto = this.activePhoto();
     switch (event.key) {
       case 'ArrowLeft':

@@ -7,7 +7,7 @@ import {ObjectManagers} from './ObjectManagers';
 import {DiskManager} from './fileaccess/DiskManager';
 import {Config} from '../../common/config/private/Config';
 import {PG2ConfMap} from '../../common/PG2ConfMap';
-import {FolderNotWritable} from '../exceptions/FolderNotWritable';
+import {FolderNotWritable, NOT_WRITABLE} from '../exceptions/FolderNotWritable';
 import {DirectoryNotFound} from '../exceptions/DirectoryNotFound';
 
 export interface UploadError {
@@ -17,9 +17,6 @@ export interface UploadError {
 
 // saved by multer to the temp folder; tooLarge: above Upload.maxFileSizeMB, nothing is saved then
 export type UploadedFile = Express.Multer.File & { tooLarge?: boolean };
-
-// the disk refuses to write to the folder: every file would fail the same way
-const NOT_WRITABLE = ['EACCES', 'EPERM', 'EROFS'];
 
 export class UploadManager {
 

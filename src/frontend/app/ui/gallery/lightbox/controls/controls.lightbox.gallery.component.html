@@ -21,6 +21,14 @@
         <ng-icon name="ionInformationOutline" />
       </div>
 
+      @if (canDelete()) {
+        <div role="button" tabindex="-1" id="delete-media" class="highlight control-button"
+          (click)="askDelete(deleteConfirm)"
+          title="Delete" i18n-title>
+          <ng-icon size="0.85em" name="ionTrashOutline" />
+        </div>
+      }
+
       @if (fullScreenService.fullScreenEnabled()) {
         <div role="button" tabindex="-1"
           class="highlight control-button"
@@ -247,3 +255,15 @@
 
 
               </div>
+
+<ng-template #deleteConfirm>
+  <div class="modal-header">
+    <h5 class="modal-title" i18n>Delete file</h5>
+    <button type="button" class="btn-close" (click)="hideDeleteModal()" aria-label="Close" i18n-aria-label></button>
+  </div>
+  <div class="modal-body" i18n>Delete "{{ activePhoto()?.media?.name }}" from the disk? Its thumbnails are deleted too. This can't be undone.</div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-secondary" (click)="hideDeleteModal()" i18n>Cancel</button>
+    <button type="button" class="btn btn-danger" (click)="confirmDelete()" i18n>Delete</button>
+  </div>
+</ng-template>

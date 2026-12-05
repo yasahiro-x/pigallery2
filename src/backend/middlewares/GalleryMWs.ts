@@ -2,7 +2,8 @@ import * as path from 'node:path';
 import {promises as fsp} from 'node:fs';
 import {ZipArchive} from 'archiver';
 import {NextFunction, Request, Response} from 'express';
-import {ErrorCodes, ErrorDTO} from '../../common/entities/Error';
+import {ErrorCodes, ErrorDTO, errorMessage} from '../../common/entities/Error';
+import {FolderNotWritable} from '../exceptions/FolderNotWritable';
 import {ParentDirectoryDTO,} from '../../common/entities/DirectoryDTO';
 import {ObjectManagers} from '../model/ObjectManagers';
 import {DirectoryAccessTypes} from '../model/DirectoryAccess';
@@ -321,6 +322,19 @@ export class GalleryMWs {
 
     req.resultPipe = ContentWrapperUtils.pack(cw);
 
+    return next();
+  }
+
+  public static async deleteMedia(req: Request, res: Response, next: NextFunction): Promise<void> {
+    const mediaPath = RequestParams.getRequired(req, 'mediaPath');
+    try {
+      if (!await ObjectManagers.getInstance().GalleryManager.deleteMedia(RequestSession.getContext(req), mediaPath)) {
+        return next(new ErrorDTO(ErrorCodes.PATH_ERROR, 'no such media: ' + mediaPath));
+      }
+    } catch (e) {
+      return next(new ErrorDTO(e instanceof FolderNotWritable ? ErrorCodes.PERMISSION_DENIED : ErrorCodes.GENERAL_ERROR,
+        'Could not delete ' + mediaPath + ': ' + errorMessage(e)));
+    }
     return next();
   }
 

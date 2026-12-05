@@ -132,3 +132,12 @@ This is mostly btn-dark + border fix
 
 
 body {overflow-y: scroll;}
+
+/* a dialog opened from the lightbox (z-index 1100) shows above it */
+.modal:has(.lightbox-modal) {
+  z-index: 1110;
+}
+
+body:has(.lightbox-modal) .modal-backdrop {
+  z-index: 1105;
+}

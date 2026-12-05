@@ -17,6 +17,10 @@ import {DiskManager} from '../fileaccess/DiskManager';
 import {SessionContext} from '../SessionContext';
 import {FileEntity} from './enitites/FileEntity';
 import {Utils} from '../../../common/Utils';
+import {MetadataLoader} from '../fileaccess/MetadataLoader';
+import {PhotoProcessing} from '../fileaccess/fileprocessing/PhotoProcessing';
+import {VideoProcessing} from '../fileaccess/fileprocessing/VideoProcessing';
+import {FolderNotWritable, NOT_WRITABLE} from '../../exceptions/FolderNotWritable';
 
 const LOG_TAG = '[GalleryManager]';
 
@@ -356,6 +360,60 @@ export class GalleryManager {
       qb.andWhere(session.projectionQuery);
     }
     return await qb.getOne();
+  }
+
+  /**
+   * Deletes a media file with its converted files (thumbnails, icon, converted video), its xmp sidecars and its DB row.
+   * The disk goes first: a gallery that can't be written (e.g. a read-only docker mount) fails before the DB changes.
+   * @return false if the media is not indexed
+   */
+  async deleteMedia(session: SessionContext, mediaPath: string): Promise<boolean> {
+    const fullPath = ProjectPath.resolveInImageFolder(mediaPath);
+    const media = fullPath ? await this.getMedia(session, mediaPath) : null;
+    if (!fullPath || !media) {
+      return false;
+    }
+    const fullDirPath = path.dirname(fullPath);
+    const dirModifiedBefore = DiskManager.calcLastModified(await fs.promises.stat(fullDirPath));
+
+    // sidecars named like the file without its extension may belong to another file of the same name (e.g. a live photo)
+    const baseName = path.parse(fullPath).name;
+    const sameBaseName = (await fs.promises.readdir(fullDirPath))
+      .some(f => f !== media.name && path.parse(f).name === baseName && !/\.xmp$/i.test(f));
+    const sidecars = (await MetadataLoader.findSidecars(fullPath))
+      .filter(s => !sameBaseName || path.basename(s).startsWith(media.name + '.'));
+
+    try {
+      await fs.promises.rm(fullPath, {force: true});
+      for (const s of sidecars) {
+        await fs.promises.rm(s, {force: true});
+      }
+    } catch (e) {
+      if (NOT_WRITABLE.includes((e as NodeJS.ErrnoException).code ?? '')) {
+        throw new FolderNotWritable('Cannot delete ' + mediaPath + ': ' + (e as Error).message);
+      }
+      throw e;
+    }
+
+    const converted = Config.Media.Photo.generateThumbnailMapEntries()
+      .map(t => PhotoProcessing.generateConvertedPath(fullPath, t.size));
+    if (VideoProcessing.isVideo(fullPath)) {
+      converted.push(VideoProcessing.generateConvertedFilePath(fullPath));
+    }
+    // leftovers are only disk space: the temp folder cleaning job removes them later
+    await Promise.all(converted.map(c => fs.promises.rm(c, {force: true})
+      .catch(e => Logger.warn(LOG_TAG, 'Could not delete converted file ' + c, e))));
+
+    const connection = await SQLConnection.getConnection();
+    await connection.getRepository(MediaEntity).delete(media.id);
+    // if the DB was up to date with the folder, it still is: no need to reindex it
+    if (media.directory.lastModified === dirModifiedBefore) {
+      await connection.getRepository(DirectoryEntity).update(media.directory.id, {
+        lastModified: DiskManager.calcLastModified(await fs.promises.stat(fullDirPath))
+      });
+    }
+    await ObjectManagers.getInstance().onDataChange(DiskManager.getDTOFromPath(path.dirname(mediaPath)));
+    return true;
   }
 
   /**

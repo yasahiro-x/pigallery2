@@ -20,6 +20,7 @@ export class GalleryRouter {
     this.addGetImage(app);
     this.addGetVideo(app);
     this.addGetMetaFile(app);
+    this.addDeleteMedia(app);
     this.addRandom(app);
     this.addDirectoryList(app);
     this.addDirectoryZip(app);
@@ -106,6 +107,25 @@ export class GalleryRouter {
       GalleryMWs.loadFile,
       ServerTimingMWs.addServerTiming,
       RenderingMWs.renderFile
+    );
+  }
+
+  protected static addDeleteMedia(app: Express): void {
+    app.delete(
+      [
+        GalleryRouter.mediaRoute([...SupportedFormats.Photos, ...SupportedFormats.Videos]),
+      ],
+      // common part
+      AuthenticationMWs.authenticate,
+      AuthenticationMWs.authorise(UserRoles.Admin),
+      AuthenticationMWs.normalizePathParam('mediaPath'),
+      AuthenticationMWs.authoriseMedia('mediaPath'),
+      VersionMWs.injectGalleryVersion,
+
+      // specific part
+      GalleryMWs.deleteMedia,
+      ServerTimingMWs.addServerTiming,
+      RenderingMWs.renderOK
     );
   }
 
