@@ -86,14 +86,19 @@ export class GalleryLightboxMediaComponent {
   readonly muted = linkedSignal({source: this.mediaKey, computation: (): boolean => false});
   readonly videoVolume = linkedSignal({source: this.mediaKey, computation: (): number => 1});
   readonly videoProgress = linkedSignal({source: this.mediaKey, computation: (): number => 0});
+  // the browser could not show the original (e.g. a HEIC or TIFF), so the largest thumbnail replaces it
+  private readonly originalFailed = linkedSignal({source: this.mediaKey, computation: (): boolean => false});
   // the photo url: the best fitting preview once loading is allowed, the original on zoom
-  private readonly photo = linkedSignal<{ key: string | null, gridMedia: GridMedia | null, load: boolean, zoomed: boolean }, { src: string | null, isBestFit: boolean | null }>({
-    source: () => ({key: this.mediaKey(), gridMedia: this.gridMedia(), load: this.loadMedia(), zoomed: this.zoom() !== 1}),
+  private readonly photo = linkedSignal<{ key: string | null, gridMedia: GridMedia | null, load: boolean, zoomed: boolean, originalFailed: boolean }, { src: string | null, isBestFit: boolean | null }>({
+    source: () => ({key: this.mediaKey(), gridMedia: this.gridMedia(), load: this.loadMedia(), zoomed: this.zoom() !== 1, originalFailed: this.originalFailed()}),
     computation: (source, previous) => {
       const prev = previous?.source.key === source.key ? previous.value : {src: null, isBestFit: null};
       const gridMedia = source.gridMedia;
       if (!gridMedia || !source.load || !gridMedia.isPhoto()) {
         return prev;
+      }
+      if (source.originalFailed) {
+        return {src: gridMedia.getLargestThumbnailPath(), isBestFit: true};
       }
       if (!source.zoomed || Config.Gallery.Lightbox.loadFullImageOnZoom === false) {
         if (prev.src !== null) {
@@ -263,6 +268,14 @@ export class GalleryLightboxMediaComponent {
       this.gridMedia()?.getBestSizedMediaPath(window.innerWidth, window.innerHeight)
     );
     this.loadNextPhoto();
+  }
+
+  onPhotoError(): void {
+    if (this.photo().isBestFit === false && !this.originalFailed()) {
+      this.originalFailed.set(true);
+      return;
+    }
+    this.onImageError();
   }
 
   onImageLoad(): void {

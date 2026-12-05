@@ -102,6 +102,14 @@ export class MediaIcon {
     );
   }
 
+  getLargestThumbnailPath(): string {
+    return Config.Server.getApiUrl(
+      '/gallery/content/',
+      this.getRelativePath(),
+      MediaIcon.sortedThumbnailSizes[MediaIcon.sortedThumbnailSizes.length - 1].toString()
+    );
+  }
+
   /**
    * Uses the converted video if the original is not available
    */

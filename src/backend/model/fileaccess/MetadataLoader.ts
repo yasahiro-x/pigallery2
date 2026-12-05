@@ -251,17 +251,26 @@ export class MetadataLoader {
   }
 
   /**
-   * Reads the EXIF (and the size, if asked) with sharp.
+   * Reads the EXIF and XMP (and the size, if asked) with sharp, for files exifr can't read (WebP, AVIF).
    */
-  private static async loadWithSharp(fullPath: string, metadata: PhotoMetadata, withSize: boolean): Promise<void> {
+  private static async loadWithSharp(fullPath: string, metadata: PhotoMetadata, withSize: boolean, exifrOptions: Record<string, boolean>): Promise<void> {
     try {
       const m = await sharp(fullPath, {failOnError: false}).metadata();
       if (withSize) {
         metadata.size = {width: m.width || 0, height: m.height || 0};
       }
+      let data: ExifData = {};
       if (m.exif) {
-        MetadataLoader.mapMetadata(metadata, this.mapExifReader(exifReader(m.exif)), true);
+        // exifr reads the EXIF block that sharp found: it decodes UTF-8 text (e.g. the camera model), exif-reader returns it as a Buffer
+        const tiff = m.exif.subarray(0, 6).toString('latin1') === 'Exif\0\0' ? m.exif.subarray(6) : m.exif;
+        const exif: ExifData = await exifr.parse(tiff, exifrOptions).catch((): undefined => undefined);
+        data = exif && !MetadataLoader.isOnlyErrors(exif) ? exif : this.mapExifReader(exifReader(m.exif));
       }
+      if (m.xmp) {
+        // keywords, rating, places
+        data = {...(await exifr.sidecar(m.xmp, exifrOptions, 'xmp').catch((): undefined => undefined)), ...data};
+      }
+      MetadataLoader.mapMetadata(metadata, data, true);
     } catch {
       // ignoring errors
     }
@@ -292,7 +301,7 @@ export class MetadataLoader {
         }
       }
     } catch {
-      await MetadataLoader.loadWithSharp(fullPath, metadata, false);
+      await MetadataLoader.loadWithSharp(fullPath, metadata, false, exifrOptions);
     }
   }
 
@@ -332,7 +341,7 @@ export class MetadataLoader {
       }
       try {
         if (isWebP) {
-          await MetadataLoader.loadWithSharp(fullPath, metadata, true);
+          await MetadataLoader.loadWithSharp(fullPath, metadata, true, exifrOptions);
           if (!metadata.size.width || !metadata.size.height) {
             // e.g. taller than webp allows (16383 px): sharp can't read it, but its header tells the size
             await MetadataLoader.readSizeFromHeader(fullPath, metadata);

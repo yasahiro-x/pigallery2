@@ -69,6 +69,22 @@ describe('MetadataLoader', () => {
     });
   });
 
+  it('should load avif with exif and xmp', async () => {
+    // converted by sharp from `test image öüóőúéáű-.,.jpg`, keeping its EXIF and XMP (AVIF has no IPTC)
+    const data = await MetadataLoader.loadPhotoMetadata(path.join(__dirname, '/../../../assets/avif/metadata.avif'));
+    const expected = require(path.join(__dirname, '/../../../assets/test image öüóőúéáű-.,.json'));
+    expect(Utils.clone(data)).to.be.deep.equal({
+      ...expected,
+      fileSize: 17171,
+      positionData: {
+        ...expected.positionData,
+        // the IPTC fields of the jpg are cut at 32 bytes, the XMP ones are not
+        city: 'test city őúéáűóöí-.,)(=/%!+"\'',
+        state: 'test state őúéáűóöí-.,)(=/%!+"\''
+      }
+    });
+  });
+
   it('should read the size of a webp that is too big for sharp from its header', async () => {
     // the header says 40x18267: taller than webp allows (16383), so sharp can't read it
     const data = await MetadataLoader.loadPhotoMetadata(path.join(__dirname, '/../../../assets/webp/too_tall.webp'));

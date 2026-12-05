@@ -171,6 +171,36 @@ describe('GalleryLightboxMediaComponent - Live Photo', () => {
     expect(component.photoSrc()).toBe('original');
   });
 
+  it('should show the largest thumbnail when the browser cannot show the original', () => {
+    const gridMedia = makeGridMedia();
+    gridMedia.getBestSizedMediaPath = () => 'best';
+    gridMedia.getOriginalMediaPath = () => 'original';
+    gridMedia.getLargestThumbnailPath = () => 'largest';
+    fixture.componentRef.setInput('gridMedia', gridMedia);
+    fixture.componentRef.setInput('loadMedia', true);
+    fixture.componentRef.setInput('zoom', 2);
+    expect(component.photoSrc()).toBe('original');
+
+    component.onPhotoError();
+    expect(component.photoSrc()).toBe('largest');
+    // zooming again must not retry the original
+    fixture.componentRef.setInput('zoom', 1);
+    fixture.componentRef.setInput('zoom', 3);
+    expect(component.photoSrc()).toBe('largest');
+
+    // a failing thumbnail is not replaced
+    component.onPhotoError();
+    expect(component.photoSrc()).toBe('largest');
+
+    // the next photo starts with its own preview again
+    const next = makeGridMedia({name: 'next.avif'});
+    next.getBestSizedMediaPath = () => 'next-best';
+    next.getOriginalMediaPath = () => 'next-original';
+    fixture.componentRef.setInput('zoom', 1);
+    fixture.componentRef.setInput('gridMedia', next);
+    expect(component.photoSrc()).toBe('next-best');
+  });
+
   it('should compute the image transform from the zoom and the drag', () => {
     expect(component.imageTransform()).toBe('scale(1) translate(calc(-50% + 0px), calc(-50% + 0px))');
 

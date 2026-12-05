@@ -19,6 +19,8 @@ Write for users, keep it short, link issues and PRs in full: [#1234](https://git
 - The Photo Converting job makes several thumbnails at once (rewrite fork; one per CPU core but one, or `Media.Photo.concurrentThumbnailGenerationsLimit`); it used a single core before [#1184](https://github.com/bpatrik/pigallery2/issues/1184)
 - The Video Converting job skips WebM videos (rewrite fork): browsers play them as they are
 - Big folders and search results open about 3x faster (rewrite fork): the server reads each thumbnail folder once instead of checking every thumbnail size of every photo on the disk, and packs the result in one pass
+- The lightbox shows the largest thumbnail when the browser can't show the original photo (e.g. HEIC or TIFF outside Safari) instead of an empty screen (rewrite fork)
+- AVIF and WebP photos: their keywords, rating, places and ISO are indexed now, and non-English camera names are read correctly (rewrite fork). Run the Indexing job to update photos that are already indexed
 - Random order (the random link, random album covers) is about 5x faster on big galleries (rewrite fork)
 - The SQLite database uses WAL mode (rewrite fork), so browsing doesn't wait for indexing. Keep the database folder on a local disk: WAL doesn't work on network shares (NFS, SMB)
 
