@@ -139,24 +139,28 @@ export class ThumbnailGeneratorMWs {
    */
   private static async addThInfoToPhotos(items: { photo: MediaDTO, directory: DirectoryPathDTO }[]): Promise<void> {
     const entries = Config.Media.Photo.generateThumbnailMapEntries();
-    const folders = new Map<string, Promise<Set<string>>>();
-    const readFolder = (folder: string): Promise<Set<string>> => {
-      let files = folders.get(folder);
-      if (!files) {
-        // a missing folder only means that no thumbnail was generated there yet
-        files = fsp.readdir(folder).then(f => new Set(f), (): Set<string> => new Set());
-        folders.set(folder, files);
+    // path.join/relative are slow when called for every photo, so it runs once per folder
+    const byFolder = new Map<string, MediaDTO[]>();
+    for (const {photo, directory} of items) {
+      const key = directory.path + '\n' + directory.name;
+      let photos = byFolder.get(key);
+      if (!photos) {
+        photos = [];
+        byFolder.set(key, photos);
       }
-      return files;
-    };
+      photos.push(photo);
+    }
 
-    await Promise.all(items.map(async ({photo, directory}) => {
-      const fullMediaPath = path.join(ProjectPath.ImageFolder, directory.path, directory.name, photo.name);
-      const paths = entries.map(e => PhotoProcessing.generateConvertedPath(fullMediaPath, e.size));
-      const existing = await readFolder(path.dirname(paths[0]));
-      for (let i = 0; i < entries.length; ++i) {
-        if (!existing.has(path.basename(paths[i]))) {
-          photo.missingThumbnails = (photo.missingThumbnails ?? 0) + entries[i].bit;
+    await Promise.all([...byFolder.entries()].map(async ([key, photos]) => {
+      const [dirPath, dirName] = key.split('\n');
+      // a missing folder only means that no thumbnail was generated there yet
+      const existing = new Set(await fsp.readdir(path.join(ProjectPath.TranscodedFolder, dirPath, dirName))
+        .catch((): string[] => []));
+      for (const photo of photos) {
+        for (const entry of entries) {
+          if (!existing.has(PhotoProcessing.generateConvertedFileName(photo.name, entry.size))) {
+            photo.missingThumbnails = (photo.missingThumbnails ?? 0) + entry.bit;
+          }
         }
       }
     }));

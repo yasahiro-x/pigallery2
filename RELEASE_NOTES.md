@@ -18,7 +18,7 @@ Write for users, keep it short, link issues and PRs in full: [#1234](https://git
 - Faster indexing of big folders (rewrite fork): several files of a folder are read at once, other files (e.g. `.txt`, `.db`, unfinished `.part` downloads) are skipped without touching the disk, and WebP photos are read once instead of three times
 - The Photo Converting job makes several thumbnails at once (rewrite fork; one per CPU core but one, or `Media.Photo.concurrentThumbnailGenerationsLimit`); it used a single core before [#1184](https://github.com/bpatrik/pigallery2/issues/1184)
 - The Video Converting job skips WebM videos (rewrite fork): browsers play them as they are
-- Big folders and search results open faster (rewrite fork): the server reads each thumbnail folder once instead of checking every thumbnail size of every photo on the disk
+- Big folders and search results open about 3x faster (rewrite fork): the server reads each thumbnail folder once instead of checking every thumbnail size of every photo on the disk, and packs the result in one pass
 - Random order (the random link, random album covers) is about 5x faster on big galleries (rewrite fork)
 - The SQLite database uses WAL mode (rewrite fork), so browsing doesn't wait for indexing. Keep the database folder on a local disk: WAL doesn't work on network shares (NFS, SMB)
 

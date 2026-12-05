@@ -44,16 +44,22 @@ export class PhotoProcessing {
   }
 
   public static generateConvertedPath(mediaPath: string, size: number): string {
-    const file = path.basename(mediaPath);
-    const animated = Config.Media.Photo.animateGif && path.extname(mediaPath).toLowerCase() == '.gif';
     return path.join(
       ProjectPath.TranscodedFolder,
       ProjectPath.getRelativePathToImages(path.dirname(mediaPath)),
-      file + '_' + size + 'q' + Config.Media.Photo.quality +
+      PhotoProcessing.generateConvertedFileName(path.basename(mediaPath), size)
+    );
+  }
+
+  /**
+   * The file name part of generateConvertedPath. Cheap, so listings can call it for every photo and size.
+   */
+  public static generateConvertedFileName(fileName: string, size: number): string {
+    const animated = Config.Media.Photo.animateGif && fileName.toLowerCase().endsWith('.gif');
+    return fileName + '_' + size + 'q' + Config.Media.Photo.quality +
       (animated ? 'anim' : '') +
       (Config.Media.Photo.smartSubsample ? 'cs' : '') +
-      PhotoProcessing.CONVERTED_EXTENSION
-    );
+      PhotoProcessing.CONVERTED_EXTENSION;
   }
 
   /**

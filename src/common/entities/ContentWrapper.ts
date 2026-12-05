@@ -552,7 +552,7 @@ export class ContentWrapperUtils {
         delete metadata.positionData;
         ContentWrapperUtils.mapify(cw, m, isSearchResult);
       }
-      Utils.removeNullOrEmptyObj(m);
+      // packDirectory removes the empty fields of the media with the rest of the directory
     }
   }
 
