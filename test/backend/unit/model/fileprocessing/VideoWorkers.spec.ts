@@ -78,6 +78,13 @@ describe('Video workers (ffmpeg)', () => {
       expect([meta.width, meta.height]).to.deep.equal([22, 30]);
     });
 
+    it('should render a video that does not store its duration (e.g. a browser recorded WebM)', async () => {
+      const i = input('video_no_duration.webm', 30, false);
+      await render(i);
+      const meta = await sharp(i.outPath).metadata();
+      expect([meta.width, meta.height]).to.deep.equal([40, 30]);
+    });
+
     it('should reject for a missing file', async () => {
       const i = input('not_existing.mp4', 32, true);
       await expectRejection(render(i));

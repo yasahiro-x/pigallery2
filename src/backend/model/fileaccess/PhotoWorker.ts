@@ -81,10 +81,8 @@ export class VideoRendererFactory {
       if (!width || !height || isNaN(width) || isNaN(height)) {
         throw new Error(`[FFmpeg] Can not read video dimension. Found: ${width}x${height}`);
       }
-      const duration = parseFloat(data.format.duration ?? '');
-      if (isNaN(duration)) {
-        throw new Error('[FFmpeg] Can not read video duration: ' + input.mediaPath);
-      }
+      // 'N/A' for WebMs that browsers and screen recorders write without a duration: take the first frame then
+      const duration = parseFloat(data.format.duration ?? '') || 0;
 
       let scale: string;
       if (input.makeSquare === false) {
