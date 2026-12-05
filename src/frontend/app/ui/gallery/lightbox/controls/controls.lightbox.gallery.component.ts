@@ -17,7 +17,6 @@ import {NgIconComponent} from '@ng-icons/core';
 import {BsDropdownDirective, BsDropdownMenuDirective, BsDropdownToggleDirective} from 'ngx-bootstrap/dropdown';
 import {FormsModule} from '@angular/forms';
 import {GestureDirective, PanEvent, PinchEvent, TapEvent} from '../../../utils/gesture/gesture.directive';
-import {NotificationService} from '../../../../model/notification.service';
 import {BsModalRef, BsModalService} from 'ngx-bootstrap/modal';
 
 
@@ -43,7 +42,6 @@ export class ControlsLightboxComponent implements OnDestroy {
   fullScreenService = inject(FullScreenService);
   private authService = inject(AuthenticationService);
   private locale = inject(LOCALE_ID);
-  private notification = inject(NotificationService);
   private modalService = inject(BsModalService);
   private deleteModalRef: BsModalRef | null = null;
 
@@ -82,7 +80,6 @@ export class ControlsLightboxComponent implements OnDestroy {
   readonly bottomLeftSubtitle = computed((): string | null => this.getText(this.lightboxService.bottomLeftSubtitle()));
   readonly isPhoto = computed((): boolean => !!this.activePhoto()?.isPhoto());
   readonly isVideo = computed((): boolean => !!this.activePhoto()?.isVideo());
-  readonly originalMediaPath = computed((): string | null => this.activePhoto()?.getOriginalMediaPath() ?? null);
 
   private ctx: CanvasRenderingContext2D | null = null;
   private visibilityTimer: number | null = null;
@@ -274,12 +271,6 @@ export class ControlsLightboxComponent implements OnDestroy {
       case 'L':
         this.lightboxService.setLoopVideos(!this.lightboxService.loopVideos());
         break;
-      case 'd':
-      case 'D':
-        if (event.shiftKey) {
-          void this.downloadOriginal();
-        }
-        break;
       case 'Escape': // escape
         this.closed.emit();
         break;
@@ -289,34 +280,6 @@ export class ControlsLightboxComponent implements OnDestroy {
         }
         break;
     }
-  }
-
-  /**
-   * Downloads the original file. A file deleted from the disk stays in the DB until the next reindexing:
-   * it is checked first, so the user gets a message instead of a failed download (#1311).
-   */
-  public async downloadOriginal(event?: Event): Promise<void> {
-    event?.preventDefault();
-    const activePhoto = this.activePhoto();
-    if (!activePhoto) {
-      return;
-    }
-    const url = activePhoto.getOriginalMediaPath();
-    try {
-      if ((await fetch(url, {method: 'HEAD'})).status === 404) {
-        this.notification.warning($localize`This file is not available anymore.`);
-        return;
-      }
-    } catch {
-      // offline: the browser shows its own error for the download
-    }
-    const link = document.createElement('a');
-    link.setAttribute('type', 'hidden');
-    link.href = url;
-    link.download = activePhoto.media.name;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
   }
 
   private runSlideShow(): void {

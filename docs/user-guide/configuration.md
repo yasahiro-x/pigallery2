@@ -70,7 +70,6 @@ App CLI options:
   --Gallery-enableDirectorySortingByDate                                    If enabled, directories will be sorted by date, like photos, otherwise by name. Directory date is the last modification time of that directory not the creation date of the oldest photo. (default: false)
   --Gallery-ignoreTimestampOffset                                           If enabled, timestamp offsets are ignored, meaning that the local times of pictures are used for searching, sorting and grouping. If disabled, global time is used and pictures with no timestamp are assumed to be in UTC (offset +00:00). (default: true)
   --Gallery-enableOnScrollThumbnailPrioritising                             Those thumbnails will be rendered first that are in view. (default: true)
-  --Gallery-NavBar-enableDownloadZip                                        Enable zipped download of the listed directory or search results. (default: true)
   --Gallery-NavBar-enableDirectoryFlattening                                Adds a button to flatten the file structure, by listing the content of all subdirectories. (Won't work if the gallery has multiple folders with the same path.) (default: false)
   --Gallery-NavBar-defaultGidSize                                           Default grid size that is used to render photos and videos. (default: 'medium')
   --Gallery-NavBar-showItemCount                                            Shows the number photos and videos on the navigation bar. (default: true)
@@ -156,11 +155,6 @@ App CLI options:
   --Extensions-repositoryUrl                                                Repository url that points to a list of extensions in .md format. (default: 'https://raw.githubusercontent.com/bpatrik/pigallery2/master/extension/REPOSITORY.md')
   --Extensions-folder                                                       Folder where the app stores all extensions. Individual extensions live in their own sub-folders. (default: 'extensions')
   --Extensions-cleanUpUnusedTables                                          Automatically removes all tables from the DB that are not used anymore. (default: true)
-  --Upload-enabled                                                           (default: false)
-  --Upload-minimumRole                                                      Minimum user role to enable file upload. (default: 'Admin')
-  --Upload-enforcedDirectoryConfig                                          Only enable upload in folder where an ".uploader.pg2conf" is present in the folder. (default: false)
-  --Upload-maxFileSizeMB                                                    Larger files are not uploaded. A reverse proxy in front of the gallery has its own limit (e.g. client_max_body_size of nginx): set it at least this high. (default: 500)
-  --Upload-blockedExtensions                                                Files with these extensions cannot be uploaded, even if they are supported. *.pg2conf files control sorting, saved searches and upload permission of a folder, *.svg files can contain scripts. (default: ["pg2conf","svg"])
   --Database-type                                                           SQLite is recommended. MySQL needs version 8.0 or newer, MariaDB 10.6 or newer. (default: 'sqlite')
   --Database-dbFolder                                                       All file-based data will be stored here (sqlite database, job history data). (default: 'db')
   --Database-sqlite-DBFileName                                              Sqlite will save the db with this filename. (default: 'sqlite.db')
@@ -235,7 +229,6 @@ Environmental variables:
   Gallery-enableDirectorySortingByDate                                  If enabled, directories will be sorted by date, like photos, otherwise by name. Directory date is the last modification time of that directory not the creation date of the oldest photo. (default: false)
   Gallery-ignoreTimestampOffset                                         If enabled, timestamp offsets are ignored, meaning that the local times of pictures are used for searching, sorting and grouping. If disabled, global time is used and pictures with no timestamp are assumed to be in UTC (offset +00:00). (default: true)
   Gallery-enableOnScrollThumbnailPrioritising                           Those thumbnails will be rendered first that are in view. (default: true)
-  Gallery-NavBar-enableDownloadZip                                      Enable zipped download of the listed directory or search results. (default: true)
   Gallery-NavBar-enableDirectoryFlattening                              Adds a button to flatten the file structure, by listing the content of all subdirectories. (Won't work if the gallery has multiple folders with the same path.) (default: false)
   Gallery-NavBar-defaultGidSize                                         Default grid size that is used to render photos and videos. (default: 'medium')
   Gallery-NavBar-showItemCount                                          Shows the number photos and videos on the navigation bar. (default: true)
@@ -321,11 +314,6 @@ Environmental variables:
   Extensions-repositoryUrl                                              Repository url that points to a list of extensions in .md format. (default: 'https://raw.githubusercontent.com/bpatrik/pigallery2/master/extension/REPOSITORY.md')
   Extensions-folder                                                     Folder where the app stores all extensions. Individual extensions live in their own sub-folders. (default: 'extensions')
   Extensions-cleanUpUnusedTables                                        Automatically removes all tables from the DB that are not used anymore. (default: true)
-  Upload-enabled                                                         (default: false)
-  Upload-minimumRole                                                    Minimum user role to enable file upload. (default: 'Admin')
-  Upload-enforcedDirectoryConfig                                        Only enable upload in folder where an ".uploader.pg2conf" is present in the folder. (default: false)
-  Upload-maxFileSizeMB                                                  Larger files are not uploaded. A reverse proxy in front of the gallery has its own limit (e.g. client_max_body_size of nginx): set it at least this high. (default: 500)
-  Upload-blockedExtensions                                              Files with these extensions cannot be uploaded, even if they are supported. *.pg2conf files control sorting, saved searches and upload permission of a folder, *.svg files can contain scripts. (default: ["pg2conf","svg"])
   Database-type                                                         SQLite is recommended. MySQL needs version 8.0 or newer, MariaDB 10.6 or newer. (default: 'sqlite')
   Database-dbFolder                                                     All file-based data will be stored here (sqlite database, job history data). (default: 'db')
   Database-sqlite-DBFileName                                            Sqlite will save the db with this filename. (default: 'sqlite.db')
@@ -469,8 +457,6 @@ Environmental variables:
         "//[enableOnScrollThumbnailPrioritising]": "Those thumbnails will be rendered first that are in view.",
         "enableOnScrollThumbnailPrioritising": true,
         "NavBar": {
-            "//[enableDownloadZip]": "Enable zipped download of the listed directory or search results.",
-            "enableDownloadZip": true,
             "//[enableDirectoryFlattening]": "Adds a button to flatten the file structure, by listing the content of all subdirectories. (Won't work if the gallery has multiple folders with the same path.)",
             "enableDirectoryFlattening": false,
             "//[defaultGidSize]": "Default grid size that is used to render photos and videos.",
@@ -754,20 +740,6 @@ Environmental variables:
         "//[cleanUpUnusedTables]": "Automatically removes all tables from the DB that are not used anymore.",
         "cleanUpUnusedTables": true
     },
-    "Upload": {
-        "enabled": false,
-        "//[minimumRole]": "Minimum user role to enable file upload.",
-        "minimumRole": "Admin",
-        "//[enforcedDirectoryConfig]": "Only enable upload in folder where an \".uploader.pg2conf\" is present in the folder.",
-        "enforcedDirectoryConfig": false,
-        "//[maxFileSizeMB]": "Larger files are not uploaded. A reverse proxy in front of the gallery has its own limit (e.g. client_max_body_size of nginx): set it at least this high.",
-        "maxFileSizeMB": 500,
-        "//[blockedExtensions]": "Files with these extensions cannot be uploaded, even if they are supported. *.pg2conf files control sorting, saved searches and upload permission of a folder, *.svg files can contain scripts.",
-        "blockedExtensions": [
-            "pg2conf",
-            "svg"
-        ]
-    },
     "Database": {
         "//[type]": "SQLite is recommended. MySQL needs version 8.0 or newer, MariaDB 10.6 or newer.",
         "type": "sqlite",
@@ -932,7 +904,7 @@ Environmental variables:
 
 ## Supported Directory Configuration (`.pg2conf`) Files
 
-The following files can be placed in gallery directories to customize behavior (such as sorting, file upload permissions, and saved searches):
+The following files can be placed in gallery directories to customize behavior (such as sorting and saved searches):
 
 | File Name | Processing Side | Description |
 | --- | --- | --- |
@@ -945,5 +917,4 @@ The following files can be placed in gallery directories to customize behavior (
 | `.order_descending_name.pg2conf` | Client | Forces the directory contents to be sorted by name in descending order. |
 | `.order_descending_rating.pg2conf` | Client | Forces the directory contents to be sorted by rating in descending order. |
 | `.order_random.pg2conf` | Client | Forces the directory contents to be sorted in a random order. |
-| `.uploader.pg2conf` | Client | Whitelists the directory for file uploads. When enforced, users can only upload files to directories containing this file. |
 | `.saved_searches.pg2conf` | Server | Stores saved searches (logical albums) at the directory level. These searches survive database resets and are loaded during directory indexing. |

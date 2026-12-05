@@ -24,9 +24,7 @@ import {DirectoriesComponent} from './directories/directories.component';
 import {GalleryBlogComponent} from './blog/blog.gallery.component';
 import {ContentWrapperWithError} from '../../../../common/entities/ContentWrapper';
 import {SearchQueryUtils} from '../../../../common/SearchQueryUtils';
-import {UploaderService} from './uploader/uploader.service';
 import {GalleryService} from './gallery.service';
-import {UploaderComponent} from './uploader/uploader.gallery.component';
 import {NgIconComponent} from '@ng-icons/core';
 import {SpinnerComponent} from '../utils/spinner/spinner.component';
 import {LightboxService} from './lightbox/lightbox.service';
@@ -35,11 +33,6 @@ import {SearchQueryParserService} from './search/search-query-parser.service';
 
 @Component({
   selector: 'app-gallery',
-  host: {
-    '(dragover)': 'onDragOver($event)',
-    '(dragleave)': 'onDragLeave($event)',
-    '(drop)': 'onDrop($event)'
-  },
   templateUrl: './gallery.component.html',
   styleUrl: './gallery.component.css',
   imports: [
@@ -51,7 +44,6 @@ import {SearchQueryParserService} from './search/search-query-parser.service';
     DirectoriesComponent,
     GalleryBlogComponent,
     GalleryGridComponent,
-    UploaderComponent,
     EmptyStateComponent,
     NgIconComponent,
     SpinnerComponent
@@ -67,7 +59,6 @@ export class GalleryComponent implements OnInit, OnDestroy {
   private filterService = inject(FilterService);
   private sortingService = inject(GallerySortingService);
   private piTitleService = inject(PiTitleService);
-  uploaderService = inject(UploaderService);
   private searchQueryParser = inject(SearchQueryParserService);
   private lightboxService = inject(LightboxService);
 
@@ -84,7 +75,7 @@ export class GalleryComponent implements OnInit, OnDestroy {
     computation: (content, previous) => content ?? previous?.value
   });
   // a loaded folder or search result without anything in it (the filters are not taken into account)
-  public readonly emptyState = computed((): { icon: string, message: string, hint?: string, upload?: boolean } | null => {
+  public readonly emptyState = computed((): { icon: string, message: string, hint?: string } | null => {
     const content = this.contentLoader.content();
     if (content.error) {
       return null;
@@ -99,24 +90,15 @@ export class GalleryComponent implements OnInit, OnDestroy {
         hint: $localize`Check the spelling or try fewer words.`
       };
     }
-    // *.pg2conf files (e.g. the .uploader.pg2conf that allows uploading) are not shown, so they do not count as content
+    // *.pg2conf files (e.g. the sorting of the folder) are not shown, so they do not count as content
     const shownMetaFiles = content.directory?.metaFile?.filter((m) => !m.name.toLowerCase().endsWith('.pg2conf'));
     if (content.directory && content.directory.isPartial !== true && isEmpty(content.directory) && !shownMetaFiles?.length) {
-      if (this.uploaderService.canUpload()) {
-        return {
-          icon: 'ionFolderOpenOutline',
-          message: $localize`This folder is empty.`,
-          hint: $localize`Upload some photos: drop them here or use the button below.`,
-          upload: true
-        };
-      }
       return {icon: 'ionFolderOpenOutline', message: $localize`This folder is empty.`};
     }
     return null;
   });
   // a photo frame (a playing slideshow) with nothing to show (#1313)
   public readonly isEmptyFrame = computed((): boolean => this.lightboxService.playback() && this.emptyState() !== null);
-  public isUploadOver = false;
   private routeSubscription: Subscription | null = null;
 
   constructor() {
@@ -150,34 +132,6 @@ export class GalleryComponent implements OnInit, OnDestroy {
 
   retry(): void {
     this.contentLoader.reloadCurrentContent().catch(console.error);
-  }
-
-  onDragOver(event: DragEvent): void {
-    if (this.uploaderService.canUpload()) {
-      event.preventDefault();
-      event.stopPropagation();
-      this.isUploadOver = true;
-    }
-  }
-
-  onDragLeave(event: DragEvent): void {
-    if (this.uploaderService.canUpload()) {
-      event.preventDefault();
-      event.stopPropagation();
-      this.isUploadOver = false;
-    }
-  }
-
-  onDrop(event: DragEvent): void {
-    if (this.uploaderService.canUpload()) {
-      event.preventDefault();
-      event.stopPropagation();
-      this.isUploadOver = false;
-      const files = event.dataTransfer?.files;
-      if (files && files.length > 0) {
-        this.uploaderService.uploadFiles(files);
-      }
-    }
   }
 
   private onRoute = (params: Params): void => {

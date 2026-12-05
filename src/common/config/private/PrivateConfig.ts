@@ -9,7 +9,7 @@ import {
   PeriodicJobTrigger,
   ScheduledJobTrigger,
 } from '../../entities/job/JobScheduleDTO';
-import {ClientConfig, ClientMediaConfig, ClientPhotoConfig, ClientServiceConfig, ClientSortingConfig, ClientUploadConfig, ClientUserConfig, ClientUserOIDCConfig, ClientVideoConfig, TAGS} from '../public/ClientConfig';
+import {ClientConfig, ClientMediaConfig, ClientPhotoConfig, ClientServiceConfig, ClientSortingConfig, ClientUserConfig, ClientUserOIDCConfig, ClientVideoConfig, TAGS} from '../public/ClientConfig';
 import {ConfigProperty, SubConfigClass} from 'typeconfig/common';
 import {DefaultsJobs} from '../../entities/job/JobDTO';
 import {DirectorySearch, SearchQueryDTO, SearchQueryTypes, TextSearch, TextSearchQueryMatchTypes,} from '../../entities/SearchQueryDTO';
@@ -1223,10 +1223,6 @@ export class ServerEnvironmentConfig {
 }
 
 
-@SubConfigClass({softReadonly: true})
-export class ServerUploadConfig extends ClientUploadConfig {
-}
-
 @SubConfigClass<TAGS>({softReadonly: true})
 export class ServerConfig extends ClientConfig {
 
@@ -1333,15 +1329,6 @@ export class ServerConfig extends ClientConfig {
     }
   })
   override Extensions: ServerExtensionsConfig = new ServerExtensionsConfig();
-
-  @ConfigProperty({
-    type: ServerUploadConfig,
-    tags: {
-      name: $localize`Upload`,
-      uiIcon: 'ionCloudUploadOutline'
-    }
-  })
-  override Upload: ServerUploadConfig = new ServerUploadConfig();
 
   @ConfigProperty({
     type: ServerJobConfig,

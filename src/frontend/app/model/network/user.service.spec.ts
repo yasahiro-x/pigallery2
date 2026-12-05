@@ -5,7 +5,7 @@ import {UserService} from './user.service';
 import {LoginCredential} from '../../../../common/entities/LoginCredential';
 import {LoadingBarService} from '@ngx-loading-bar/core';
 import {VersionService} from '../version.service';
-import {provideHttpClient, withXhr} from '@angular/common/http';
+import {provideHttpClient} from '@angular/common/http';
 
 describe('UserService', (): void => {
   beforeEach((): void => {
@@ -16,7 +16,7 @@ describe('UserService', (): void => {
         UserService,
         LoadingBarService,
         NetworkService,
-        provideHttpClient(withXhr()),
+        provideHttpClient(),
         provideHttpClientTesting(),
     ]
 });

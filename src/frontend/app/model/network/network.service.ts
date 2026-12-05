@@ -1,12 +1,12 @@
 import { Injectable, inject } from '@angular/core';
-import {HttpClient, HttpEvent, HttpEventType, HttpResponse} from '@angular/common/http';
+import {HttpClient, HttpResponse} from '@angular/common/http';
 import {Message} from '../../../../common/entities/Message';
 import {LoadingBarService} from '@ngx-loading-bar/core';
 import {ErrorDTO} from '../../../../common/entities/Error';
 import {Config} from '../../../../common/config/public/Config';
 import {CustomHeaders} from '../../../../common/CustomHeaders';
 import {VersionService} from '../version.service';
-import {lastValueFrom, Observable, tap} from 'rxjs';
+import {lastValueFrom} from 'rxjs';
 
 @Injectable({providedIn: 'root'})
 export class NetworkService {
@@ -74,35 +74,6 @@ export class NetworkService {
 
   public postJson<T>(url: string, data = {}): Promise<T> {
     return this.callJson('post', url, data);
-  }
-
-  public postFormData<T>(url: string, data: FormData): Observable<HttpEvent<Message<T>>> {
-    this.loadingBarService.useRef().start();
-    return this.http.post<Message<T>>(this.apiBaseUrl + url, data, {
-      reportProgress: true,
-      observe: 'events',
-    }).pipe(tap({
-      next: (event) => {
-        if (event.type === HttpEventType.Response) {
-          this.loadingBarService.useRef().complete();
-          const dataVersion = event.headers.get(CustomHeaders.dataVersion);
-          if (dataVersion !== null) {
-            this.versionService.onNewVersion(dataVersion);
-          }
-          const appVersion = event.headers.get(CustomHeaders.appVersion);
-          if (appVersion !== null) {
-            this.versionService.onNewAppVersion(appVersion);
-          }
-        }
-      },
-      error: () => {
-        this.loadingBarService.useRef().complete();
-      },
-      // the upload was canceled
-      unsubscribe: () => {
-        this.loadingBarService.useRef().complete();
-      }
-    }));
   }
 
   public putJson<T>(url: string, data = {}): Promise<T> {

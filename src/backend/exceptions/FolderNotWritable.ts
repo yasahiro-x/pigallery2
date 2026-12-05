@@ -1,4 +1,4 @@
-// The upload may not save to the folder at all (e.g. upload is not enabled there, or the disk refuses it)
+// The folder can not be written (e.g. the disk refuses it), so its files can not be deleted
 export class FolderNotWritable extends Error {
 }
 

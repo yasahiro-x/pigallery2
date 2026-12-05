@@ -206,8 +206,6 @@ location ~* ^/pgapi/user/login/?$ {
 
 # API handles all methods (GET, POST, PUT, DELETE, etc.)
 location /pgapi {
-    # uploads: NPM allows 2000 MB bodies, this sends them on without storing the whole file first
-    proxy_request_buffering off;
     limit_req zone=pigallery2_api burst=500 nodelay;
     proxy_pass http://pigallery2:80;
     proxy_http_version 1.1;

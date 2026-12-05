@@ -206,7 +206,6 @@ export class RenderingMWs {
       case ErrorCodes.SEARCH_QUERY_TOO_LARGE:
       case ErrorCodes.SETTINGS_ERROR:
       case ErrorCodes.ALBUM_ERROR:
-      case ErrorCodes.UPLOAD_ERROR:
         return 400;
       default:
         return 500;

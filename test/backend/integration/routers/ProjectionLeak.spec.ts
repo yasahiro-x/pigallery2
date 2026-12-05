@@ -5,7 +5,6 @@ import * as fs from 'node:fs';
 import * as chai from 'chai';
 import {expect} from 'chai';
 import {default as chaiHttp, request} from 'chai-http';
-import AdmZip from 'adm-zip';
 import {DBTestHelper} from '../../DBTestHelper';
 import {TestHelper} from '../../../TestHelper';
 import {ProjectPath} from '../../../../src/backend/ProjectPath';
@@ -208,16 +207,6 @@ describe('Projection leak', (sqlHelper: DBTestHelper) => {
       }
     },
     {
-      name: 'zip',
-      leaks: async (u) => {
-        const res = await get(u, '/gallery/zip/' + q(hiddenQuery));
-        if (!(res.headers['content-type'] || '').includes('application/zip')) {
-          return [];
-        }
-        return new AdmZip(res.body).getEntries().map(e => e.entryName);
-      }
-    },
-    {
       name: 'random photo',
       leaks: async (u) => servedFile(await get(u, '/gallery/random/' + q(hiddenQuery)))
     },
@@ -264,9 +253,6 @@ describe('Projection leak', (sqlHelper: DBTestHelper) => {
       expect(hiddenInResult(await get(admin, '/search/' + q(visibleQuery)), ['visible.jpg']), 'the admin finds it').to.not.be.empty;
       expect(hiddenInResult(await get(limitedGuest, '/search/' + q(visibleQuery)), ['visible.jpg']), 'search').to.be.empty;
       expect(servedFile(await get(limitedGuest, '/gallery/random/' + q(visibleQuery))), 'random photo').to.be.empty;
-      const zip = await get(limitedGuest, '/gallery/zip/' + q(visibleQuery));
-      expect((zip.headers['content-type'] || '').includes('application/zip') ? new AdmZip(zip.body).getEntries().map(e => e.entryName) : [],
-        'zip').to.be.empty;
     });
   });
 });

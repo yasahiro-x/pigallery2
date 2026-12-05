@@ -146,7 +146,6 @@ Build your own extensions. Mostly server-side changes are supported with minimal
 - **Photo Frame**:
     - Automatically show and loop through photos of a given directory or search result. [#1060](https://github.com/bpatrik/pigallery2/issues/1060)
 - **Extensions**: Build your own extensions. See: [Extension Development](development/extensions.md)
-- **Upload support**: Drag and drop allowed with per-directory whitelist. [#1118](https://github.com/bpatrik/pigallery2/issues/1118) 
 - **Snappy Experience**: Indexes gallery to DB (SQLite, MySQL 8.0+ and MariaDB 10.6+ support).
 - **Internationalization**: Full translation support.
 - **Responsive Design**: Phone, tablet, and desktop support.

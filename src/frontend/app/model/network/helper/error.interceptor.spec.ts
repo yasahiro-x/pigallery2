@@ -1,7 +1,7 @@
 import type {Mocked} from 'vitest';
 import {signal} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
-import {HttpClient, provideHttpClient, withInterceptors, withXhr} from '@angular/common/http';
+import {HttpClient, provideHttpClient, withInterceptors} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {errorInterceptor} from './error.interceptor';
 import {AuthenticationService} from '../authentication.service';
@@ -27,7 +27,7 @@ describe('errorInterceptor', () => {
     toastService = {open: vi.fn((t: ToastOptions) => toasts.update(list => [...list, t])), toasts} as unknown as Mocked<ToastService>;
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(withXhr(), withInterceptors([errorInterceptor])),
+        provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
         {provide: AuthenticationService, useValue: authService},
         {provide: NavigationService, useValue: navigationService},
@@ -108,7 +108,7 @@ describe('errorInterceptor', () => {
     expect(toastService.open).not.toHaveBeenCalled();
   });
 
-  // an illegal move (e.g. a normal user calls the admin API or uploads without the right): log out, also on uploads
+  // an illegal move (e.g. a normal user calls the admin API): log out
   it('should log out on NOT_AUTHORISED', async () => {
     const result = request();
     httpMock.expectOne('/api/test').flush({error: {code: ErrorCodes.NOT_AUTHORISED}},

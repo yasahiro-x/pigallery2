@@ -23,7 +23,6 @@ export class GalleryRouter {
     this.addDeleteMedia(app);
     this.addRandom(app);
     this.addDirectoryList(app);
-    this.addDirectoryZip(app);
 
     this.addSearch(app);
     this.addAutoComplete(app);
@@ -59,20 +58,6 @@ export class GalleryRouter {
       GalleryMWs.cleanUpGalleryResults,
       ServerTimingMWs.addServerTiming,
       RenderingMWs.renderResult
-    );
-  }
-
-  protected static addDirectoryZip(app: Express): void {
-    app.get(
-      [Config.Server.apiPath + '/gallery/zip/{*searchQueryDTO}'],
-      // common part
-      AuthenticationMWs.authenticate,
-      AuthenticationMWs.authorise(UserRoles.LimitedGuest),
-
-      // specific part
-      GalleryMWs.parseSearchQuery,
-      ServerTimingMWs.addServerTiming,
-      GalleryMWs.zipDirectory
     );
   }
 

@@ -1,6 +1,5 @@
 import * as path from 'node:path';
 import {promises as fsp} from 'node:fs';
-import {ZipArchive} from 'archiver';
 import {NextFunction, Request, Response} from 'express';
 import {ErrorCodes, ErrorDTO, errorMessage} from '../../common/entities/Error';
 import {FolderNotWritable} from '../exceptions/FolderNotWritable';
@@ -14,7 +13,7 @@ import {MediaDTO, MediaDTOUtils} from '../../common/entities/MediaDTO';
 import {VideoDTO} from '../../common/entities/VideoDTO';
 import {QueryParams} from '../../common/QueryParams';
 import {VideoProcessing} from '../model/fileaccess/fileprocessing/VideoProcessing';
-import {SearchQueryDTO, SearchQueryTypes, TextSearch, TextSearchQueryMatchTypes,} from '../../common/entities/SearchQueryDTO';
+import {SearchQueryDTO, SearchQueryTypes} from '../../common/entities/SearchQueryDTO';
 import {SearchQueryUtils} from '../../common/SearchQueryUtils';
 import {SearchQueryTooLargeException} from '../exceptions/SearchQueryTooLargeException';
 import {ServerTime} from './ServerTimingMWs';
@@ -107,103 +106,6 @@ export class GalleryMWs {
         )
       );
     }
-  }
-
-  @ServerTime('1.zip', 'Zip Directory')
-  public static async zipDirectory(
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> {
-    if (Config.Gallery.NavBar.enableDownloadZip === false) {
-      return next();
-    }
-
-    if (Config.Search.enabled === false || !req.resultPipe) {
-      return next();
-    }
-
-    // Handle search-query-based zip
-    try {
-      const query = req.resultPipe as SearchQueryDTO;
-
-      // Get all media items from search
-      const searchResult = await ObjectManagers.getInstance().SearchManager.search(
-        RequestSession.getContext(req), query);
-
-      if (!searchResult.media || searchResult.media.length === 0) {
-        return next(new ErrorDTO(ErrorCodes.INPUT_ERROR, 'No media found for zip'));
-      }
-
-      res.set('Content-Type', 'application/zip');
-      // sets filename* too, so non-ASCII names survive
-      res.attachment(GalleryMWs.zipName(query));
-
-      const archive = new ZipArchive({
-        store: true, // disable compression
-      });
-
-      res.on('close', () => {
-        console.log('zip ' + archive.pointer() + ' bytes');
-      });
-
-      archive.on('error', (err: Error) => {
-        throw err;
-      });
-
-      archive.pipe(res);
-
-      // Track used filenames (case insensitive)
-      const usedNames = new Map<string, number>();
-
-      // Add each media file to the archive with unique names
-      for (const media of searchResult.media) {
-        const mediaPath = path.join(
-          ProjectPath.ImageFolder,
-          media.directory.path,
-          media.directory.name,
-          media.name
-        );
-
-        // Get file extension and base name
-        const ext = path.extname(media.name);
-        const baseName = path.basename(media.name, ext);
-        const lowerName = media.name.toLowerCase();
-
-        // Check if this name was used before
-        let uniqueName = media.name;
-        const usedCount = usedNames.get(lowerName);
-        if (usedCount !== undefined) {
-          const count = usedCount + 1;
-          usedNames.set(lowerName, count);
-          uniqueName = baseName + '_' + count + ext;
-        } else {
-          usedNames.set(lowerName, 1);
-        }
-
-        archive.file(mediaPath, {name: uniqueName});
-      }
-
-      await archive.finalize();
-      return next();
-    } catch (err) {
-      return next(
-        new ErrorDTO(ErrorCodes.GENERAL_ERROR, 'Error creating search results zip', err)
-      );
-    }
-  }
-
-  /**
-   * The zip of a folder (the navbar's exact directory query) is named after the folder, other searches are SearchResults.zip.
-   */
-  private static zipName(query: SearchQueryDTO): string {
-    const dirQuery = query as TextSearch;
-    if (query.type !== SearchQueryTypes.directory || dirQuery.matchType !== TextSearchQueryMatchTypes.exact_match || dirQuery.negate) {
-      return 'SearchResults.zip';
-    }
-    // './a/b', 'a/b' or '.' (the root)
-    const folder = dirQuery.value.split('/').filter(p => p !== '' && p !== '.').pop();
-    return (folder ?? Config.Server.applicationTitle) + '.zip';
   }
 
   @ServerTime('3.pack', 'pack result')

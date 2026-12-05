@@ -399,9 +399,6 @@ gulp.task('generate-man', async (cb): Promise<void> => {
 
   // Generate directory configurations man page section
   const getDesc = (filename: string, side: 'Client' | 'Server'): string => {
-    if (filename === '.uploader.pg2conf') {
-      return 'Whitelists the directory for file uploads. When enforced, users can only upload files to directories containing this file.';
-    }
     if (filename === '.saved_searches.pg2conf') {
       return 'Stores saved searches (logical albums) at the directory level. These searches survive database resets and are loaded during directory indexing.';
     }
@@ -420,7 +417,7 @@ gulp.task('generate-man', async (cb): Promise<void> => {
   };
 
   txt += '\n## Supported Directory Configuration (`.pg2conf`) Files\n\n';
-  txt += 'The following files can be placed in gallery directories to customize behavior (such as sorting, file upload permissions, and saved searches):\n\n';
+  txt += 'The following files can be placed in gallery directories to customize behavior (such as sorting and saved searches):\n\n';
   txt += '| File Name | Processing Side | Description |\n';
   txt += '| --- | --- | --- |\n';
 

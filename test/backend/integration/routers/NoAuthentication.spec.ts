@@ -5,14 +5,13 @@ import * as fs from 'node:fs';
 import * as chai from 'chai';
 import {expect} from 'chai';
 import {default as chaiHttp, request} from 'chai-http';
-import AdmZip from 'adm-zip';
 import {DBTestHelper} from '../../DBTestHelper';
 import {TestHelper} from '../../../TestHelper';
 import {ProjectPath} from '../../../../src/backend/ProjectPath';
 import {ObjectManagers} from '../../../../src/backend/model/ObjectManagers';
 import {UserRoles} from '../../../../src/common/entities/UserDTO';
 import {ErrorCodes} from '../../../../src/common/entities/Error';
-import {SearchQueryDTO, SearchQueryTypes, TextSearch, TextSearchQueryMatchTypes} from '../../../../src/common/entities/SearchQueryDTO';
+import {SearchQueryDTO, SearchQueryTypes, TextSearch} from '../../../../src/common/entities/SearchQueryDTO';
 import {ContentWrapperUtils, PackedContentWrapper} from '../../../../src/common/entities/ContentWrapper';
 import {DefaultsJobs} from '../../../../src/common/entities/job/JobDTO';
 
@@ -131,17 +130,6 @@ describe('Gallery without authentication', (sqlHelper: DBTestHelper) => {
       const thumbnail = await get('/gallery/content/' + enc(DIR + '/' + FILE) + '/240');
       thumbnail.status.should.equal(200);
       expect(thumbnail.headers['content-type']).to.contain('image/');
-    });
-
-    it('should download a folder as zip', async () => {
-      const res = await get('/gallery/zip/' + q({
-        type: SearchQueryTypes.directory,
-        matchType: TextSearchQueryMatchTypes.exact_match,
-        value: './' + DIR
-      } as TextSearch));
-      res.status.should.equal(200);
-      expect(res.headers['content-type']).to.equal('application/zip');
-      expect(new AdmZip(res.body).getEntries().map(e => e.entryName)).to.deep.equal([FILE]);
     });
 
     it('should not offer the login: answers 404 (as "skip login" of UserRouter.spec)', async () => {

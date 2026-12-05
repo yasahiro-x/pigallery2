@@ -6,7 +6,7 @@ import {AuthenticationService} from './authentication.service';
 import {NetworkService} from './network.service';
 import {VersionService} from '../version.service';
 import {NavigationService} from '../navigation.service';
-import {provideHttpClient, withInterceptors, withXhr} from '@angular/common/http';
+import {provideHttpClient, withInterceptors} from '@angular/common/http';
 import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
 import {errorInterceptor} from './helper/error.interceptor';
 
@@ -108,7 +108,7 @@ describe('AuthenticationService with the real network stack', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(withXhr(), withInterceptors([errorInterceptor])),
+        provideHttpClient(withInterceptors([errorInterceptor])),
         provideHttpClientTesting(),
         {provide: NavigationService, useClass: MockNavigationService},
       ],

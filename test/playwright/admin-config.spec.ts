@@ -42,7 +42,7 @@ test.describe('Admin config', () => {
 
   test.afterAll(async () => {
     // restore the settings the tests touch, also if a test failed halfway
-    for (const settingsPath of ['Upload', 'Media', 'Jobs']) {
+    for (const settingsPath of ['RandomPhoto', 'Media', 'Jobs']) {
       const res = await admin.put('/pgapi/settings', {data: {settingsPath, settings: original[settingsPath]}});
       await expectApiOk(res, 'restoring ' + settingsPath);
     }
@@ -51,25 +51,27 @@ test.describe('Admin config', () => {
 
   test('A toggled setting should stay toggled after save and reload', async ({page}) => {
     await openAdmin(page);
-    const toggle = page.locator('form#Upload').locator('[id="Upload.enabled"]');
-    const wasEnabled = original['Upload']['enabled'] as boolean;
+    // an Advanced setting: the mode is kept in a cookie, so it stays after the reload
+    await switchMode(page, 'Advanced');
+    const toggle = page.locator('form#RandomPhoto').locator('[id="RandomPhoto.enabled"]');
+    const wasEnabled = original['RandomPhoto']['enabled'] as boolean;
     await expect(toggle).toBeChecked({checked: wasEnabled});
 
     await toggle.click();
     const saved = page.waitForResponse(isSettingsSave);
-    await page.locator('form#Upload button.btn-success', {hasText: 'Save'}).click();
+    await page.locator('form#RandomPhoto button.btn-success', {hasText: 'Save'}).click();
     await expectApiOk(await saved, 'saving the settings');
 
     await openAdmin(page);
-    await expect(page.locator('form#Upload').locator('[id="Upload.enabled"]')).toBeChecked({checked: !wasEnabled});
-    expect((await getSettings(admin))['Upload']['enabled']).toBe(!wasEnabled);
+    await expect(page.locator('form#RandomPhoto').locator('[id="RandomPhoto.enabled"]')).toBeChecked({checked: !wasEnabled});
+    expect((await getSettings(admin))['RandomPhoto']['enabled']).toBe(!wasEnabled);
 
     // restore it the same way
-    await page.locator('form#Upload').locator('[id="Upload.enabled"]').click();
+    await page.locator('form#RandomPhoto').locator('[id="RandomPhoto.enabled"]').click();
     const restored = page.waitForResponse(isSettingsSave);
-    await page.locator('form#Upload button.btn-success', {hasText: 'Save'}).click();
+    await page.locator('form#RandomPhoto button.btn-success', {hasText: 'Save'}).click();
     await expectApiOk(await restored, 'restoring the setting');
-    expect((await getSettings(admin))['Upload']['enabled']).toBe(wasEnabled);
+    expect((await getSettings(admin))['RandomPhoto']['enabled']).toBe(wasEnabled);
   });
 
   test.describe('Invalid setting', () => {

@@ -13,7 +13,6 @@ import {IObjectManager} from './database/IObjectManager';
 import {ExtensionManager} from './extension/ExtensionManager';
 import {ProjectedCacheManager} from './database/ProjectedCacheManager';
 import {SessionManager} from './database/SessionManager';
-import { UploadManager } from './UploadManager';
 
 const LOG_TAG = '[ObjectManagers]';
 
@@ -33,7 +32,6 @@ export class ObjectManagers {
   private albumManager!: AlbumManager;
   private extensionManager!: ExtensionManager;
   private projectedCacheManager!: ProjectedCacheManager;
-  private uploadManager!: UploadManager;
   private sessionManager!: SessionManager;
   private initDone = false;
   private lastDayKey: string | null = null;
@@ -131,7 +129,6 @@ export class ObjectManagers {
     this.ExtensionManager = new ExtensionManager();
     this.ProjectedCacheManager = new ProjectedCacheManager();
     this.SessionManager = new SessionManager();
-    this.UploadManager = new UploadManager();
 
     for (const manager of ObjectManagers.getInstance().managers) {
       if (manager === ObjectManagers.getInstance().versionManager) {
@@ -242,18 +239,6 @@ export class ObjectManagers {
     }
     this.searchManager = value;
     this.managers.push(this.searchManager as IObjectManager);
-  }
-
-  get UploadManager(): UploadManager {
-    return this.uploadManager;
-  }
-
-  set UploadManager(value: UploadManager) {
-    if (this.uploadManager) {
-      this.managers.splice(this.managers.indexOf(this.uploadManager as IObjectManager), 1);
-    }
-    this.uploadManager = value;
-    this.managers.push(this.uploadManager as IObjectManager);
   }
 
   get JobManager(): JobManager {

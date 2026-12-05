@@ -20,7 +20,6 @@ import {GallerySearchComponent} from '../gallery/search/search.gallery.component
 import {NgIconComponent} from '@ng-icons/core';
 import {FormsModule} from '@angular/forms';
 import {GalleryService} from '../gallery/gallery.service';
-import {UploaderService} from '../gallery/uploader/uploader.service';
 import {SearchQueryUtils} from '../../../../common/SearchQueryUtils';
 import {NavigationService} from '../../model/navigation.service';
 
@@ -61,7 +60,6 @@ export class FrameComponent {
   private navigationService = inject(NavigationService);
   themeService = inject(ThemeService);
   galleryService = inject(GalleryService);
-  uploadService = inject(UploaderService);
 
   readonly showSearch = input(false);
   public readonly user = this.authService.user;

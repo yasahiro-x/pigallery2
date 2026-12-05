@@ -7,13 +7,12 @@ import * as chai from 'chai';
 import {expect} from 'chai';
 import * as http from 'node:http';
 import {AddressInfo} from 'node:net';
-import AdmZip from 'adm-zip';
 import {ProjectPath} from '../../../../src/backend/ProjectPath';
 import {DBTestHelper} from '../../DBTestHelper';
 import {TestHelper} from '../../../TestHelper';
 import {ErrorCodes} from '../../../../src/common/entities/Error';
 import {SupportedFormats} from '../../../../src/common/SupportedFormats';
-import {SearchQueryDTO, SearchQueryTypes, TextSearch, TextSearchQueryMatchTypes} from '../../../../src/common/entities/SearchQueryDTO';
+import {SearchQueryTypes, TextSearch, TextSearchQueryMatchTypes} from '../../../../src/common/entities/SearchQueryDTO';
 import {UserDTO, UserRoles} from '../../../../src/common/entities/UserDTO';
 import {ObjectManagers} from '../../../../src/backend/model/ObjectManagers';
 import {SQLConnection} from '../../../../src/backend/model/database/SQLConnection';
@@ -128,7 +127,6 @@ describe('Routing', () => {
     setUpMedia();
     Config.Users.authenticationRequired = authenticationRequired;
     Config.Media.Video.enabled = true;
-    Config.Upload.enabled = true;
     Config.Media.folder = mediaDir;
     Config.Media.tempFolder = path.join(tmpDir, 'temp');
     ProjectPath.reset();
@@ -337,7 +335,7 @@ describe('Routing', () => {
       });
     });
 
-    describe('search, autocomplete and zip', () => {
+    describe('search and autocomplete', () => {
       before(async () => {
         // index the folders
         for (const dir of ['', ACCENTED, ACCENTED + '/sub folder', SPECIAL, DOTS, PHOTO_DIR, 'formats']) {
@@ -384,19 +382,10 @@ describe('Routing', () => {
         expect((await get(api('/autocomplete/sub/folder'))).json.error).to.equal(null);
       });
 
-      it('should zip a search result', async () => {
-        const zip = async (q: SearchQueryDTO): Promise<string[]> => {
-          const res = await get(api('/gallery/zip/' + encodeURIComponent(JSON.stringify(q))));
-          expect(res.status).to.equal(200);
-          return new AdmZip(res.body).getEntries().map(e => e.entryName).sort();
-        };
-        expect(await zip(dirQuery(SPECIAL))).to.deep.equal(['a+b #c 100%.jpg']);
-        expect(await zip(dirQuery(ACCENTED + '/sub folder'))).to.deep.equal(['photo 2.jpg']);
-      });
     });
   });
 
-  describe('session and upload', () => {
+  describe('session', () => {
     const adminUser: UserDTO = {id: 1, name: 'admin', password: 'admin', role: UserRoles.Admin};
     let cookie: string[];
 
@@ -417,49 +406,9 @@ describe('Routing', () => {
       }
     });
 
-    it('should authenticate the search, autocomplete and zip routes without a query', async () => {
-      for (const url of [api('/search/'), api('/autocomplete/'), api('/gallery/zip/')]) {
+    it('should authenticate the search and autocomplete routes without a query', async () => {
+      for (const url of [api('/search/'), api('/autocomplete/')]) {
         expect((await get(url)).status, url).to.equal(401);
-      }
-    });
-
-    const upload = (dir: string): Promise<Res> => {
-      const boundary = 'routing-test-boundary';
-      const body = Buffer.concat([
-        Buffer.from('--' + boundary + '\r\n' +
-          'Content-Disposition: form-data; name="files"; filename="árvíztűrő upload.jpg"\r\n' +
-          'Content-Type: image/jpeg\r\n\r\n', 'utf8'),
-        Buffer.from('uploaded', 'utf8'),
-        Buffer.from('\r\n--' + boundary + '--\r\n', 'utf8'),
-      ]);
-      return call('POST', api('/upload/' + dir), {
-        Cookie: cookie,
-        'Content-Type': 'multipart/form-data; boundary=' + boundary,
-        'Content-Length': body.length
-      }, body);
-    };
-
-    it('should upload to folders', async () => {
-      for (const [dir, rel] of [
-        ['', ''], ['/', ''], ['formats', 'formats'], [enc(ACCENTED + '/sub folder'), ACCENTED + '/sub folder'],
-        [encodeURIComponent(ACCENTED + '/sub folder'), ACCENTED + '/sub folder'], [encodeURIComponent(SPECIAL), SPECIAL],
-        [DOTS, DOTS], [PHOTO_DIR, PHOTO_DIR], [enc(HIDDEN + '/secret folder'), HIDDEN + '/secret folder']]) {
-        const target = path.join(mediaDir, rel, 'árvíztűrő upload.jpg');
-        fs.rmSync(target, {force: true});
-        const res = await upload(dir);
-        expect(res.status, dir).to.equal(200);
-        expect(res.json.error, dir).to.equal(null);
-        expect(fs.existsSync(target), dir).to.be.true;
-      }
-    });
-
-    it('should reject path traversal on upload', async () => {
-      for (const t of TRAVERSALS) {
-        const res = await upload(t);
-        expect(res.json.error?.code, t).to.equal(ErrorCodes.INPUT_ERROR);
-      }
-      for (const dir of [tmpDir, path.dirname(tmpDir), path.dirname(path.dirname(tmpDir))]) {
-        expect(fs.existsSync(path.join(dir, 'árvíztűrő upload.jpg')), dir).to.be.false;
       }
     });
   });

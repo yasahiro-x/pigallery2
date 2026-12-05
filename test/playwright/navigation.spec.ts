@@ -194,22 +194,6 @@ test.describe('Navigation on a large screen', () => {
   });
 });
 
-test.describe('Empty folder', () => {
-
-  // #1311: there is nothing to zip in a folder without media
-  test('should not offer the zip download', async ({page}) => {
-    const content = page.waitForResponse(res => new URL(res.url()).pathname === '/pgapi/gallery/content/emptydirectory');
-    await page.goto('/gallery/emptydirectory');
-    await content;
-    await expect(breadcrumb(page)).toHaveText(['Home', 'emptydirectory']);
-    await expect(page.locator('app-gallery-navbar ng-icon[name="ionDownloadOutline"]')).toHaveCount(0);
-
-    // a folder with media has it
-    await breadcrumb(page).getByRole('link', {name: 'Home'}).click();
-    await expect(page.locator('app-gallery-navbar a[href*="/pgapi/gallery/zip/"] ng-icon[name="ionDownloadOutline"]')).toBeVisible();
-  });
-});
-
 test.describe('Navbar menu', () => {
   // below the xl breakpoint: the language selector is in the menu too
   test.use(desktopViewport({width: 1000, height: 800}));

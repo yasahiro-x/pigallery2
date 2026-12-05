@@ -15,7 +15,7 @@ import {MediaDTO} from '../../../../../common/entities/MediaDTO';
 import {GalleryNavigatorService} from '../navigator/navigator.service';
 import {GridSizes} from '../../../../../common/entities/GridSizes';
 import {GroupByTypes, SortByTypes} from '../../../../../common/entities/SortingMethods';
-import {provideHttpClient, withXhr} from '@angular/common/http';
+import {provideHttpClient} from '@angular/common/http';
 import {BlogService, GroupedMarkdown} from '../blog/blog.service';
 import {provideIcons} from '@ng-icons/core';
 import {appIcons} from '../../../icons';
@@ -135,7 +135,7 @@ describe('GalleryGridComponent', () => {
             params: of([{id: 1}]),
           },
         },
-        provideHttpClient(withXhr()),
+        provideHttpClient(),
         provideHttpClientTesting()
       ]
     })

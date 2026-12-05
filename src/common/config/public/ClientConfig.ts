@@ -523,17 +523,6 @@ export class NavBarConfig {
   @ConfigProperty({
     type: 'boolean',
     tags: {
-      name: $localize`Download Zip`,
-      priority: ConfigPriority.advanced,
-      githubIssue: 52
-    },
-    description: $localize`Enable zipped download of the listed directory or search results.`
-  })
-  enableDownloadZip: boolean = true;
-
-  @ConfigProperty({
-    type: 'boolean',
-    tags: {
       name: $localize`Directory flattening`,
       priority: ConfigPriority.advanced,
       experimental: true,
@@ -1464,60 +1453,6 @@ export class ClientExtensionsConfig {
   enabled: boolean = true;
 }
 
-@SubConfigClass({tags: {client: true}, softReadonly: true})
-export class ClientUploadConfig {
-  @ConfigProperty({
-    type: 'boolean',
-    tags: {
-      name: $localize`Enabled`,
-    }
-  })
-  enabled: boolean = false;
-
-  @ConfigProperty({
-    type: UserRoles,
-    tags: {
-      name: $localize`Minimum user role`,
-      // the upload route reads it when it is registered
-      uiResetNeeded: {server: true}
-    },
-    description: $localize`Minimum user role to enable file upload.`
-  })
-  minimumRole: UserRoles = UserRoles.Admin;
-
-  @ConfigProperty({
-    type: 'boolean',
-    tags: {
-      name: $localize`Require uploader.pg2conf`,
-    },
-    description: $localize`Only enable upload in folder where an ".uploader.pg2conf" is present in the folder.`
-  })
-  enforcedDirectoryConfig: boolean = false;
-
-  @ConfigProperty({
-    type: 'unsignedInt', min: 1,
-    tags: {
-      name: $localize`Maximum file size`,
-      priority: ConfigPriority.advanced,
-      githubIssue: 1314,
-      unit: 'MB'
-    },
-    description: $localize`Larger files are not uploaded. A reverse proxy in front of the gallery has its own limit (e.g. client_max_body_size of nginx): set it at least this high.`
-  })
-  maxFileSizeMB: number = 500;
-
-  @ConfigProperty({
-    type: 'array',
-    arrayType: 'string',
-    tags: {
-      name: $localize`Blocked extensions`,
-      priority: ConfigPriority.underTheHood,
-    },
-    description: $localize`Files with these extensions cannot be uploaded, even if they are supported. *.pg2conf files control sorting, saved searches and upload permission of a folder, *.svg files can contain scripts.`
-  })
-  blockedExtensions: string[] = ['pg2conf', 'svg'];
-}
-
 @SubConfigClass<TAGS>({tags: {client: true}, softReadonly: true})
 export class ClientConfig {
 
@@ -1584,13 +1519,4 @@ export class ClientConfig {
     },
   })
   Extensions: ClientExtensionsConfig = new ClientExtensionsConfig();
-
-  @ConfigProperty({
-    type: ClientUploadConfig,
-    tags: {
-      name: $localize`Upload`,
-      uiIcon: 'ionCloudUploadOutline'
-    },
-  })
-  Upload: ClientUploadConfig = new ClientUploadConfig();
 }

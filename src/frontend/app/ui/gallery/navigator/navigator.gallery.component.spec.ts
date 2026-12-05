@@ -189,44 +189,4 @@ describe('GalleryNavigatorComponent', () => {
       expect(router.navigate).not.toHaveBeenCalled();
     });
   });
-
-  // #1311, CUJ 32: the zip download of the folder or the search
-  describe('zip download', () => {
-    const zipUrl = (): URL => new URL(component.downloadZipLink()!, 'http://localhost');
-
-    it('should zip the folder with accents', () => {
-      content.set(folder('Vacation/', 'Árvíztűrő tükörfúrógép'));
-      const url = zipUrl();
-      expect(url.pathname.startsWith('/pgapi/gallery/zip/')).toBe(true);
-      const query = JSON.parse(decodeURIComponent(url.pathname.substring('/pgapi/gallery/zip/'.length))) as TextSearch;
-      expect(query).toEqual({
-        type: SearchQueryTypes.directory,
-        matchType: TextSearchQueryMatchTypes.exact_match,
-        value: 'Vacation/Árvíztűrő tükörfúrógép'
-      });
-    });
-
-    it('should keep the sharing key', () => {
-      params.set({sk: 'abc'});
-      content.set(folder('Vacation/', 'Lake'));
-      expect(zipUrl().searchParams.get('sk')).toBe('abc');
-    });
-
-    // #1311: the query params are joined with '&', not like "?sk=abcfoo=bar"
-    it('should keep every query param', () => {
-      params.set({sk: 'abc', foo: 'bar'});
-      content.set(folder('Vacation/', 'Lake'));
-      const url = zipUrl();
-      expect(url.searchParams.get('sk')).toBe('abc');
-      expect(url.searchParams.get('foo')).toBe('bar');
-    });
-
-    // the template shows the button only with items to download
-    it('should count no items in a folder without media', () => {
-      content.set({directory: {path: './', name: 'emptydirectory', cache: {mediaCount: 0}}} as unknown as ContentWrapperWithError);
-      expect(component.itemCount()).toBe(0);
-      content.set({directory: {path: './', name: 'Lake', cache: {mediaCount: 3}}} as unknown as ContentWrapperWithError);
-      expect(component.itemCount()).toBe(3);
-    });
-  });
 });

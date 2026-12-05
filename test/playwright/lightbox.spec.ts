@@ -1,4 +1,4 @@
-// Viewing photos in the lightbox (#1310, CUJ 12, 13, 20) and downloading one (#1311, CUJ 19).
+// Viewing photos in the lightbox (#1310, CUJ 12, 13, 20).
 // Also runs on a phone (mobile project): there it pages with a swipe instead of the keyboard.
 import {expect, Page, test} from '@playwright/test';
 import {ACCENTED_DIR, doubleTap, expectLightboxPhoto, isGalleryContent, pinch, swipe} from './helpers';
@@ -313,19 +313,5 @@ test.describe('Lightbox', () => {
     await expect(page.locator('app-gallery-lightbox').getByText('Error during loading the video.')).toBeVisible();
     // the lightbox stays open, it can be closed as usual
     await expect(page.locator('app-lightbox-controls ng-icon[name="ionCloseOutline"]')).toBeVisible();
-  });
-
-  test('Lightbox should download the photo with its original name', async ({page}) => {
-    // a folder with accents in its name: the download URL has to encode them
-    await page.goto('/gallery/' + encodeURIComponent(ACCENTED_DIR) + '?p=IMG_8943.jpg');
-    await expectLightboxPhoto(page, 'IMG_8943.jpg');
-
-    await page.locator('app-lightbox-controls button#button-basic').click();
-    const downloading = page.waitForEvent('download');
-    await page.locator('app-lightbox-controls #dropdown-basic a.dropdown-item').filter({hasText: 'Download'}).click();
-    const download = await downloading;
-
-    expect(download.suggestedFilename()).toBe('IMG_8943.jpg');
-    expect(await download.failure()).toBeNull();
   });
 });

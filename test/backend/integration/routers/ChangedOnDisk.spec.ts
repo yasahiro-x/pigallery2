@@ -6,12 +6,11 @@ import * as fs from 'node:fs';
 import * as chai from 'chai';
 import {expect} from 'chai';
 import {default as chaiHttp, request} from 'chai-http';
-import AdmZip from 'adm-zip';
 import {DBTestHelper} from '../../DBTestHelper';
 import {TestHelper} from '../../../TestHelper';
 import {ProjectPath} from '../../../../src/backend/ProjectPath';
 import {ObjectManagers} from '../../../../src/backend/model/ObjectManagers';
-import {SearchQueryDTO, SearchQueryTypes, TextSearch, TextSearchQueryMatchTypes} from '../../../../src/common/entities/SearchQueryDTO';
+import {SearchQueryDTO, SearchQueryTypes, TextSearch} from '../../../../src/common/entities/SearchQueryDTO';
 import {ContentWrapper, ContentWrapperUtils, PackedContentWrapper} from '../../../../src/common/entities/ContentWrapper';
 import {JobRepository} from '../../../../src/backend/model/jobs/JobRepository';
 import {DefaultsJobs} from '../../../../src/common/entities/job/JobDTO';
@@ -29,7 +28,7 @@ declare const it: any;
  * Photos changed on disk show up (CUJ 4/5, #1254): the photo folder is the source of truth, the DB is only a cache of it.
  * A folder is listed (so it is in the DB), then files and subfolders are added, deleted and renamed on disk.
  * After the reindexing that the config makes happen (the listing itself, or the Indexing job),
- * the listing, the search and the zip show the change.
+ * the listing and the search show the change.
  */
 const tmpDescribe = describe;
 describe = DBTestHelper.describe();
@@ -154,24 +153,6 @@ describe('Photos changed on disk', (sqlHelper: DBTestHelper) => {
     return (cw.searchResult!.media ?? []).map(m => m.name).sort();
   };
 
-  const zipEntries = async (dir: string): Promise<string[]> => {
-    const res = await (request.execute(server.Server)
-      .get(Config.Server.apiPath + '/gallery/zip/' + q({
-        type: SearchQueryTypes.directory,
-        matchType: TextSearchQueryMatchTypes.exact_match,
-        value: './' + dir
-      } as TextSearch)) as any)
-      .buffer(true)
-      .parse((r: NodeJS.ReadableStream, cb: (err: Error | null, body: Buffer) => void) => {
-        const chunks: Buffer[] = [];
-        r.on('data', (c: Buffer) => chunks.push(c));
-        r.on('end', () => cb(null, Buffer.concat(chunks)));
-      });
-    res.should.have.status(200);
-    expect(res.headers['content-type']).to.equal('application/zip');
-    return new AdmZip(res.body as Buffer).getEntries().map(e => e.entryName).sort();
-  };
-
   const BEFORE = {
     media: [DELETED, RENAMED_FROM, KEPT].sort(),
     directories: [SUB_DELETED, SUB_RENAMED_FROM].sort()
@@ -181,14 +162,13 @@ describe('Photos changed on disk', (sqlHelper: DBTestHelper) => {
     directories: [SUB_ADDED, SUB_RENAMED_TO].sort()
   };
 
-  const shouldSearchAndZipTheChange = async (): Promise<void> => {
+  const shouldSearchTheChange = async (): Promise<void> => {
     expect(await searchFileNames(KEPT)).to.deep.equal([KEPT]);
     expect(await searchFileNames(ADDED), 'added file').to.deep.equal([ADDED]);
     expect(await searchFileNames(RENAMED_TO), 'renamed file, new name').to.deep.equal([RENAMED_TO]);
     expect(await searchFileNames(RENAMED_FROM), 'renamed file, old name').to.deep.equal([]);
     expect(await searchFileNames(DELETED), 'deleted file').to.deep.equal([]);
     expect(await searchFileNames(SUB_DELETED_FILE), 'file of the deleted folder').to.deep.equal([]);
-    expect(await zipEntries(DIR)).to.deep.equal(AFTER.media);
   };
 
   const runIndexingJob = async (): Promise<void> => {
@@ -210,11 +190,10 @@ describe('Photos changed on disk', (sqlHelper: DBTestHelper) => {
     beforeEach(setUp);
     afterEach(tearDown);
 
-    it('should list, search and zip the folder as it is on disk before the change', async () => {
+    it('should list and search the folder as it is on disk before the change', async () => {
       expect(Config.Indexing.reIndexingSensitivity).to.equal(ReIndexingSensitivity.low);
       expect(await list(DIR)).to.deep.equal(BEFORE);
       expect(await searchFileNames(DELETED)).to.deep.equal([DELETED]);
-      expect(await zipEntries(DIR)).to.deep.equal(BEFORE.media);
     });
 
     it('should show added, deleted and renamed files and folders on the next listing', async () => {
@@ -223,7 +202,7 @@ describe('Photos changed on disk', (sqlHelper: DBTestHelper) => {
 
       // the folder changed on disk: the listing reindexes it and waits for the save
       expect(await list(DIR)).to.deep.equal(AFTER);
-      await shouldSearchAndZipTheChange();
+      await shouldSearchTheChange();
     });
 
     it('should list a renamed and an added subfolder with their photos', async () => {
@@ -251,7 +230,7 @@ describe('Photos changed on disk', (sqlHelper: DBTestHelper) => {
       changeGallery();
 
       await runIndexingJob();
-      await shouldSearchAndZipTheChange();
+      await shouldSearchTheChange();
       expect(await searchFileNames(SUB_FILE), 'photo of the renamed folder').to.deep.equal([SUB_FILE]);
       expect(await searchFileNames(SUB_ADDED_FILE), 'photo of the added folder').to.deep.equal([SUB_ADDED_FILE]);
       expect(await list(DIR)).to.deep.equal(AFTER);
@@ -271,7 +250,7 @@ describe('Photos changed on disk', (sqlHelper: DBTestHelper) => {
 
       await runIndexingJob();
       expect(await list(DIR)).to.deep.equal(AFTER);
-      await shouldSearchAndZipTheChange();
+      await shouldSearchTheChange();
     });
   });
 

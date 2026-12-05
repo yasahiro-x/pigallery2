@@ -29,7 +29,6 @@ export enum ErrorCodes {
   SEARCH_QUERY_TOO_LARGE = 64,
 
   ALBUM_ERROR = 70,
-  UPLOAD_ERROR = 80,
   INTERNAL = 500
 }
 

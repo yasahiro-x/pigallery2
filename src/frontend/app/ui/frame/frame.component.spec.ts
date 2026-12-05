@@ -10,7 +10,6 @@ import {QueryService} from '../../model/query.service';
 import {NavigationService} from '../../model/navigation.service';
 import {ThemeService} from '../../model/theme.service';
 import {GalleryService} from '../gallery/gallery.service';
-import {UploaderService} from '../gallery/uploader/uploader.service';
 import {DeviceHelper} from '../../model/device.helper';
 import {Config} from '../../../../common/config/public/Config';
 import {NavigationLinkConfig} from '../../../../common/config/public/ClientConfig';
@@ -64,7 +63,6 @@ describe('FrameComponent', () => {
         {provide: NavigationService, useValue: {url}},
         {provide: ThemeService, useValue: {}},
         {provide: GalleryService, useValue: {}},
-        {provide: UploaderService, useValue: {}},
       ]
     });
     // only the component logic is tested here
@@ -123,7 +121,6 @@ describe('FrameComponent template', () => {
         {provide: NavigationService, useValue: {url: signal('/gallery')}},
         {provide: ThemeService, useValue: {mode: signal(ThemeModes.light)}},
         {provide: GalleryService, useValue: {autoPollInterval: 0}},
-        {provide: UploaderService, useValue: {canUpload: signal(false)}},
       ]
     });
     // the child components are not under test
@@ -174,7 +171,6 @@ describe('FrameComponent notification badge', () => {
         {provide: NavigationService, useValue: {url: signal('/gallery')}},
         {provide: ThemeService, useValue: {mode: signal(ThemeModes.light)}},
         {provide: GalleryService, useValue: {autoPollInterval: 0}},
-        {provide: UploaderService, useValue: {canUpload: signal(false)}},
       ]
     });
     TestBed.overrideComponent(FrameComponent, {

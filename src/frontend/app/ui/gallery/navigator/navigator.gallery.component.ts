@@ -7,7 +7,7 @@ import {Utils} from '../../../../../common/Utils';
 import {SearchQueryUtils} from '../../../../../common/SearchQueryUtils';
 import {GroupByTypes, GroupingMethod, SortByDirectionalTypes, SortByTypes} from '../../../../../common/entities/SortingMethods';
 import {Config} from '../../../../../common/config/public/Config';
-import {SearchQueryDTO, SearchQueryTypes, TextSearch, TextSearchQueryMatchTypes,} from '../../../../../common/entities/SearchQueryDTO';
+import {SearchQueryTypes, TextSearch, TextSearchQueryMatchTypes,} from '../../../../../common/entities/SearchQueryDTO';
 import {GallerySortingService} from './sorting.service';
 import {PageHelper} from '../../../model/page.helper';
 import {BsDropdownDirective, BsDropdownMenuDirective, BsDropdownToggleDirective} from 'ngx-bootstrap/dropdown';
@@ -283,35 +283,6 @@ export class GalleryNavigatorComponent {
     this.sortingService.setGrouping(s);
   }
 
-
-  public readonly downloadZipLink = computed((): string | null => {
-    const c = this.contentLoaderService.content();
-    if (!c) {
-      return null;
-    }
-
-    let searchQuery: SearchQueryDTO;
-    if (c.searchResult) {
-      // For search results, use the existing search query
-      searchQuery = c.searchResult.searchQuery;
-    } else if (c.directory) {
-      // For directory content, create an exact directory search query
-      searchQuery = {
-        type: SearchQueryTypes.directory,
-        matchType: TextSearchQueryMatchTypes.exact_match,
-        value: Utils.concatUrls('./', c?.directory.path, c?.directory.name)
-      } as TextSearch;
-    } else {
-      return null;
-    }
-
-    const queryParams = new URLSearchParams(this.queryService.params()).toString();
-    return Config.Server.getApiUrl(
-      '/gallery/zip/',
-      encodeURIComponent(JSON.stringify(searchQuery)) +
-      (queryParams ? '?' + queryParams : '')
-    );
-  });
 
   public readonly directoryFlattenSearchQuery = computed((): string | null => {
     const c = this.contentLoaderService.content();

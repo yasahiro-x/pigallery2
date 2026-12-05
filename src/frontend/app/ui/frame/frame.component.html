@@ -211,16 +211,6 @@
                         </li>
                       </ul>
                     </li>
-                    @if (uploadService.canUpload()) {
-                      <li role="menuitem">
-                        <button type="button" class="dropdown-item" (click)="uploadInput.click()">
-                          <ng-icon name="ionCloudUploadOutline" />
-                          <ng-container i18n>Upload</ng-container>
-                        </button>
-                        <input #uploadInput type="file" multiple [style.display]="'none'"
-                            (change)="uploadService.uploadFiles(uploadInput.files ?? []); uploadInput.value = ''">
-                        </li>
-                      }
                       @if (isAdmin()) {
                         <li role="menuitem">
                           <a class="dropdown-item" [routerLink]="['/admin']">

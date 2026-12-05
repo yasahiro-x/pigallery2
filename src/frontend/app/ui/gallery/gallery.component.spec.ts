@@ -2,7 +2,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {ActivatedRoute, provideRouter} from '@angular/router';
 import {of} from 'rxjs';
 import {ChangeDetectorRef, signal} from '@angular/core';
-import {provideHttpClient, withXhr} from '@angular/common/http';
+import {provideHttpClient} from '@angular/common/http';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
 
 import {GalleryComponent} from './gallery.component';
@@ -26,7 +26,6 @@ import {GridSizes} from '../../../../common/entities/GridSizes';
 import {PhotoDTO} from '../../../../common/entities/PhotoDTO';
 import {SearchQueryParserService} from './search/search-query-parser.service';
 import {BlogService, GroupedMarkdown} from './blog/blog.service';
-import {UploaderService} from './uploader/uploader.service';
 import {ThemeService} from '../../model/theme.service';
 import {DeviceHelper} from '../../model/device.helper';
 import {provideIcons} from '@ng-icons/core';
@@ -102,12 +101,6 @@ class MockPiTitleService {
   setDirectoryTitle = vi.fn();
 }
 
-class MockUploaderService{
-  public uploadProgress: unknown[] = [];
-  readonly canUpload = signal(false);
-  uploadFiles = vi.fn();
-}
-
 // the real theme service needs window.matchMedia, which jsdom lacks
 class MockThemeService {
   readonly darkMode = signal(false);
@@ -151,7 +144,6 @@ describe('GalleryComponent', () => {
         {provide: GallerySortingService, useClass: MockGallerySortingService},
         {provide: PiTitleService, useClass: MockPiTitleService},
         {provide: BlogService, useClass: MockBlogService},
-        {provide: UploaderService, useClass: MockUploaderService},
         {provide: ThemeService, useClass: MockThemeService},
         {provide: LightboxService, useValue: {playback}},
         {provide: FullScreenService, useValue: {mock: vi.fn()}},
@@ -172,7 +164,7 @@ describe('GalleryComponent', () => {
             queryParams: of({})
           }
         },
-        provideHttpClient(withXhr()),
+        provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([])
       ]
@@ -250,16 +242,11 @@ describe('GalleryComponent', () => {
       expect(emptyState()?.querySelector('button')).toBeNull();
     });
 
-    it('should offer an upload when the folder only holds its .uploader.pg2conf', () => {
-      (TestBed.inject(UploaderService) as unknown as MockUploaderService).canUpload.set(true);
-      mockContentLoader.content.set(emptyDir([{name: '.uploader.pg2conf'}]));
+    it('should say that it is empty when the folder only holds a .pg2conf', () => {
+      mockContentLoader.content.set(emptyDir([{name: '.order_random.pg2conf'}]));
       fixture.detectChanges();
 
-      expect(emptyState()?.textContent).toContain('Upload some photos');
-      const uploader = TestBed.inject(UploaderService) as unknown as MockUploaderService;
-      const input = emptyState()?.querySelector('input[type=file]') as HTMLInputElement;
-      input.dispatchEvent(new Event('change'));
-      expect(uploader.uploadFiles).toHaveBeenCalled();
+      expect(emptyState()?.textContent).toContain('This folder is empty.');
     });
 
     it('should not show the empty state when the folder has a markdown file', () => {

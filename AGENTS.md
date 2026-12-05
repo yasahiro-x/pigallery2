@@ -9,7 +9,7 @@ This checkout is `yasahiro-x/pigallery2` (`origin`), a fork of `bpatrik/pigaller
 Work happens on the `rewrite` branch; the tag `baseline-upstream` marks the upstream commit it started from.
 Its goal is a minimal, faster gallery on the same stack and frameworks.
 
-- Removed on purpose, don't add them back: sharing links, maps (Leaflet, geocoding, `.gpx` files, the `km-from:`
+- Removed on purpose, don't add them back: sharing links, uploads, downloads (the folder/search zip and the lightbox's Download item), maps (Leaflet, geocoding, `.gpx` files, the `km-from:`
   distance search) and faces (the Faces page, face boxes, `person:` / `person-count` search, person thumbnails).
 - Kept: GPS coordinates (shown as text) and the place-name (`position:`) search. Face names written as keywords
   in the photos stay searchable as keywords.
@@ -21,7 +21,7 @@ Its goal is a minimal, faster gallery on the same stack and frameworks.
 ## Project overview
 
 PiGallery2 is a fast, directory-first, read-only photo gallery for low-resource servers (e.g. Raspberry Pi).
-Existing photos are never modified; the optional upload (`Upload` config, off by default) only adds new files.
+Existing photos are never modified (this fork lets admins delete a photo from the lightbox).
 
 - Language: TypeScript everywhere; `tsc` emits `.js` next to each `.ts` file (git-ignored).
 - Backend: Node.js + Express + TypeORM. Config via [typeconfig](https://github.com/bpatrik/typeconfig)
@@ -117,7 +117,7 @@ Use reasonable deadlines: usually nothing should run for more than 3 minutes, so
   (port 8080, resets `test/e2e`). Locally it reuses a server that already runs on 8080, so stop your own server first or the tests
   run against your DB. `E2E_PORT=8091 npm run test-e2e` runs it on another port (e.g. in parallel git worktrees). Single file: `npm run test-e2e -- albums`; debugging: `npm run test-e2e-ui` (UI mode), or `--trace on` + `npx playwright show-trace`.
   It covers login (wrong password, deep links, logout, a session that ends while the app is open), gallery (filters, blog, lightbox, video, URL deep links),
-  folder navigation, search, albums, zip downloads, the photo frame, the random link, the admin page (settings, jobs, users), extension actions and error paths.
+  folder navigation, search, albums, the photo frame, the random link, the admin page (settings, jobs, users), extension actions and error paths.
   The e2e server loads the plain-JS extension of `test/playwright/fixtures/extensions` (its buttons only show in `media/extension actions`).
   The `mobile` project (Pixel 7, real touch events; `swipe()`, `pinch()`, `doubleTap()` of `helpers.ts`) runs `lightbox.spec.ts` and `navigation.spec.ts`;
   `mobile-sanity` runs the sanity tests tagged `@sanity` on the same phone. Set a desktop viewport with `test.use(desktopViewport(...))`
@@ -240,7 +240,7 @@ Pitfalls seen so far:
 
 - `src/common` is shared by the backend and the frontend: it never imports from `src/backend` or `src/frontend`
   (`config/private/Config.ts` and `PrivateConfigClass.ts` still do; don't add more).
-- Reuse before you write: know the shared helpers (`src/common/Utils.ts`, `SearchQueryUtils.ts`, `UploadUtils.ts`,
+- Reuse before you write: know the shared helpers (`src/common/Utils.ts`, `SearchQueryUtils.ts`,
   `frontend/app/ui/EnumTranslations.ts`, `backend/model/database/enitites/EntityUtils.ts`, the frontend `*.helper.ts`) and use them
   instead of duplicating code. A general function that isn't tied to an entity, above all one that both the backend and
   the frontend can use, goes to `src/common/Utils.ts` (or the more specific `*Utils.ts`).

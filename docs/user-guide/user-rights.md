@@ -7,11 +7,11 @@ The following users are supported in the app with these rights:
 | 1  | Limited Guest | listing the directories                 | rarely used: a user you set to Limited Guest |
 | 2  | Guest         | + search                                | rarely used: a user you set to Guest |
 | 3  | User          | + list albums, create random link      | default role |
-| 4  | Admin         | + settings, users, create and delete albums, upload, see duplicate photos | default (pregenerated) user (also the default right if authentication is off) |
+| 4  | Admin         | + settings, users, create and delete albums, delete photos, see duplicate photos | default (pregenerated) user (also the default right if authentication is off) |
 | 5  | Developer     | + see errors in more detail             | no one (you can set it manually in the db, if necessary) |
 
 Some of these rights can be changed in the settings (*Under the hood* mode), e.g.:
-`Album.readAccessMinRole` (list albums), `Album.writeAccessMinRole` (create and delete albums), `Upload.minimumRole`.
+`Album.readAccessMinRole` (list albums), `Album.writeAccessMinRole` (create and delete albums).
 Changing one of these needs a server restart.
 
 Nobody can give a role above their own: an Admin can't make a user Developer

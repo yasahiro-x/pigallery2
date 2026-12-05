@@ -9,6 +9,7 @@ Write for users, keep it short, link issues and PRs in full: [#1234](https://git
 - Sharing links are removed (rewrite fork): the share button, the sharing settings and all existing sharing links are gone. The database is rebuilt on the first start
 - Maps are removed (rewrite fork): the map of the gallery and of the info panel, *.gpx tracks, GPX compression and the distance (`km-from:`) search are gone, and so are the Map settings. GPS coordinates and the place names (city, state, country) are still shown and the places are still searchable
 - Faces are removed (rewrite fork): the Faces page, the face boxes of the lightbox, the person search (`person:`, `person-count`), the face filters and the Faces settings are gone. The names of the faces stay searchable as keywords, where the photo has them as keywords too. The database is rebuilt on the first start
+- Uploads and downloads are removed (rewrite fork): the Upload menu item, drag and drop, the Upload settings, the zip download of a folder or search result (`Gallery.NavBar.enableDownloadZip`) and the Download item of the lightbox (shift + D) are gone. The lightbox still shows the original photos and videos
 - The failed login log lines quote the user name (`for user:"admin"`), so a user name can't fake a log line. Fail2Ban filters that match up to the IP keep working [#519](https://github.com/bpatrik/pigallery2/issues/519)
 
 ## Main new features
@@ -36,7 +37,6 @@ Write for users, keep it short, link issues and PRs in full: [#1234](https://git
 - The search suggestions also work in the middle of the search text: for the word before the cursor, also right after a `(`
 - The search builder is easier to read: every group (and, or, some of) is a box with its own Add button, the rows line up, the delete buttons are quiet grey icons, ranges show both ends ("3 – 5"), and narrow screens put the value under the type instead of cutting off the row
 - The text rows of the query builder (search dialog, albums, random link, user queries) suggest the values of their type while you type, e.g. only keywords in a Keyword row
-- An empty folder that allows uploads now says so and offers an Upload button (a folder that only holds its `.uploader.pg2conf` showed nothing before)
 - New [Fail2Ban guide](https://bpatrik.github.io/pigallery2/setup/advanced/fail2ban/) (also in the Portainer & NPM guide) to ban IPs that keep failing to log in [#519](https://github.com/bpatrik/pigallery2/issues/519)
 - New `Server.Log.file` setting: PiGallery2 can also write its log to a file (ISO dates, no colours, rotated at 10 MB), e.g. for Fail2Ban on hosts without journald like Unraid [#519](https://github.com/bpatrik/pigallery2/issues/519)
 - PiGallery2 warns (in the log and on the admin page) when a login comes through a reverse proxy that `Server.trustProxy` doesn't trust, as failed logins then show the proxy's IP
