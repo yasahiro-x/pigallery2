@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl python3 gi
   rm -rf /var/lib/apt/lists/*
 
 # copying only package{-lock}.json to make node_modules cachable
-RUN git clone https://github.com/bpatrik/pigallery2.git /build
+RUN git clone -b rewrite https://github.com/yasahiro-x/pigallery2.git /build
 WORKDIR /build
 # optional: the browsers to build the frontend for (default: what Angular supports), e.g.:
 # docker build --build-arg BROWSERSLIST="defaults, iOS >= 15.4" .

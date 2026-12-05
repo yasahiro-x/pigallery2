@@ -124,7 +124,7 @@ App CLI options:
   --Media-Photo-supportedFormats                                            Photo formats that are supported. Browser needs to support these formats natively. Also sharp (libvips) package should be able to convert these formats. (default: ["gif","jpeg","jpg","jpe","png","webp","svg","avif","heic","dng","arw","tiff","jxl"])
   --Media-Photo-useLanczos3                                                 if true, 'lanczos3' will used to scale photos, otherwise faster but lower quality 'nearest'. (default: true)
   --Media-Photo-quality                                                     Between 0-100. (default: 80)
-  --Media-Photo-smartSubsample                                              Use high quality chroma subsampling in webp. See: https://sharp.pixelplumbing.com/api-output#webp. (default: true)
+  --Media-Photo-smartSubsample                                              Use high quality chroma subsampling: smart subsampling in WebP, full-resolution colour (4:4:4) in AVIF, which keeps the lines of drawings sharp. See: https://sharp.pixelplumbing.com/api-output#avif. (default: true)
   --Media-Photo-sharpOptions                                                Add any sharp options here. They will be added to sharp constructor as raw params. See: https://sharp.pixelplumbing.com/api-constructor/. (default: {"test":444})
   --Media-Photo-animateGif                                                  Converts Gif to animated webp. (default: true)
   --Media-LivePhoto-enabled                                                 Pairs Apple Live Photo still images with their companion video clips using Content Identifier metadata. (default: true)
@@ -283,7 +283,7 @@ Environmental variables:
   Media-Photo-supportedFormats                                          Photo formats that are supported. Browser needs to support these formats natively. Also sharp (libvips) package should be able to convert these formats. (default: ["gif","jpeg","jpg","jpe","png","webp","svg","avif","heic","dng","arw","tiff","jxl"])
   Media-Photo-useLanczos3                                               if true, 'lanczos3' will used to scale photos, otherwise faster but lower quality 'nearest'. (default: true)
   Media-Photo-quality                                                   Between 0-100. (default: 80)
-  Media-Photo-smartSubsample                                            Use high quality chroma subsampling in webp. See: https://sharp.pixelplumbing.com/api-output#webp. (default: true)
+  Media-Photo-smartSubsample                                            Use high quality chroma subsampling: smart subsampling in WebP, full-resolution colour (4:4:4) in AVIF, which keeps the lines of drawings sharp. See: https://sharp.pixelplumbing.com/api-output#avif. (default: true)
   Media-Photo-sharpOptions                                              Add any sharp options here. They will be added to sharp constructor as raw params. See: https://sharp.pixelplumbing.com/api-constructor/. (default: {"test":444})
   Media-Photo-animateGif                                                Converts Gif to animated webp. (default: true)
   Media-LivePhoto-enabled                                               Pairs Apple Live Photo still images with their companion video clips using Content Identifier metadata. (default: true)
@@ -654,7 +654,7 @@ Environmental variables:
             "useLanczos3": true,
             "//[quality]": "Between 0-100.",
             "quality": 80,
-            "//[smartSubsample]": "Use high quality chroma subsampling in webp. See: https://sharp.pixelplumbing.com/api-output#webp.",
+            "//[smartSubsample]": "Use high quality chroma subsampling: smart subsampling in WebP, full-resolution colour (4:4:4) in AVIF, which keeps the lines of drawings sharp. See: https://sharp.pixelplumbing.com/api-output#avif.",
             "smartSubsample": true,
             "//[sharpOptions]": "Add any sharp options here. They will be added to sharp constructor as raw params. See: https://sharp.pixelplumbing.com/api-constructor/.",
             "sharpOptions": {

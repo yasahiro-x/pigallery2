@@ -387,8 +387,8 @@ current value; if you only read a setting in `init`, a change takes effect after
 - **Examples:** the [sample extension](https://github.com/bpatrik/pigallery2-sample-extension) (TypeScript, every API),
   and the app's e2e test extension `test/playwright/fixtures/extensions/e2e-ui/server.js` (plain JS, a form action, an indicator and a route).
 - **Types:** the full API with comments is in
-  [IExtension.ts](https://github.com/bpatrik/pigallery2/blob/master/src/backend/model/extension/IExtension.ts)
-  and [IClientUIConfig.ts](https://github.com/bpatrik/pigallery2/blob/master/src/common/entities/extension/IClientUIConfig.ts).
+  [IExtension.ts](https://github.com/yasahiro-x/pigallery2/blob/rewrite/src/backend/model/extension/IExtension.ts)
+  and [IClientUIConfig.ts](https://github.com/yasahiro-x/pigallery2/blob/rewrite/src/common/entities/extension/IClientUIConfig.ts).
 
 ## Publishing
 

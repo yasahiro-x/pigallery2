@@ -4,7 +4,7 @@
 version: '3.9'
 services:
   pigallery2:
-    image: bpatrik/pigallery2:latest
+    image: ghcr.io/yasahiro-x/pigallery2:rewrite
     container_name: pigallery2
     deploy:
       resources:

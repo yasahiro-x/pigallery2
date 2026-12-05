@@ -20,20 +20,12 @@ sudo apt-get install -y nodejs
 
 ### 2. Install PiGallery2
 
-#### From Release
-```bash
-wget https://github.com/bpatrik/pigallery2/releases/download/3.0.0/pigallery2-release.zip
-unzip pigallery2-release.zip -d pigallery2
-cd pigallery2
-npm install
-```
+There are no release packages of this fork; build it from source.
 
-#### From Source
 **Note**: Requires ~2GB of memory for building.
 ```bash
-wget https://github.com/bpatrik/pigallery2/archive/master.zip
-unzip master.zip
-cd pigallery2-master
+git clone -b rewrite https://github.com/yasahiro-x/pigallery2.git
+cd pigallery2
 npm install
 npm run build
 ```
@@ -45,7 +37,7 @@ npm start
 Default credentials: `admin` / `admin`.
 
 **Warning:** PiGallery2 does not limit the request rate itself (e.g. password guessing on the login page).
-Before making it reachable from the internet, put a reverse proxy with rate limiting in front of it, like the [nginx.conf](https://github.com/bpatrik/pigallery2/blob/master/docker/docker-compose/default/nginx.conf) of the Docker setup.
+Before making it reachable from the internet, put a reverse proxy with rate limiting in front of it, like the [nginx.conf](https://github.com/yasahiro-x/pigallery2/blob/rewrite/docker/docker-compose/default/nginx.conf) of the Docker setup.
 
 ## Configuration
 - Run the app once to generate `config.json`.

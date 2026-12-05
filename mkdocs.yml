@@ -1,9 +1,9 @@
-site_name: PiGallery2
+site_name: PiGallery2 (rewrite fork)
 site_description: A fast, directory-first, self-hosted photo gallery for low-resource servers like the Raspberry Pi.
-site_url: https://bpatrik.github.io/pigallery2/
-repo_url: https://github.com/bpatrik/pigallery2
-repo_name: bpatrik/pigallery2
-edit_uri: edit/master/docs/
+site_url: https://yasahiro-x.github.io/pigallery2/
+repo_url: https://github.com/yasahiro-x/pigallery2
+repo_name: yasahiro-x/pigallery2
+edit_uri: edit/rewrite/docs/
 
 
 theme:
@@ -50,14 +50,8 @@ theme:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/bpatrik/pigallery2
-      name: PiGallery2 on GitHub
-    - icon: fontawesome/solid/heart
-      link: https://github.com/sponsors/bpatrik
-      name: Sponsor PiGallery2
-    - icon: simple/kofi
-      link: https://ko-fi.com/pigallery2
-      name: Support PiGallery2 on Ko-fi
+      link: https://github.com/yasahiro-x/pigallery2
+      name: This fork on GitHub
 
 
 plugins:

@@ -14,7 +14,7 @@ services:
     restart: always
 
   pigallery2:
-    image: bpatrik/pigallery2:latest
+    image: ghcr.io/yasahiro-x/pigallery2:rewrite
     container_name: pigallery2
     deploy:
       resources:

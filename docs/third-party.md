@@ -30,7 +30,7 @@ Want to build your own? See [Extension Development](development/extensions.md).
 
 [PiGallery2 Android Client](https://github.com/dasmaetthes/pigallery2_android) by
 [@dasmaetthes](https://github.com/dasmaetthes) is a native Android (and Android TV) app that browses
-a PiGallery2 server: folders, albums, faces, search and map.
+a PiGallery2 server: folders, albums and search. (Its faces and map views stay empty on this server: those features were removed.)
 See its [announcement](https://github.com/bpatrik/pigallery2/discussions/1174) for details and feedback.
 
 ---

@@ -7,7 +7,7 @@ This guide works for any setup. With Portainer and Nginx Proxy Manager, the
 [Fail2Ban section of the Portainer & NPM guide](advanced-docker-npm-portainer.md#6-fail2ban-optional) is the short version.
 
 **Note:** Fail2Ban is not a replacement for rate limiting in your reverse proxy (see the `limit_req` lines in the
-[default nginx.conf](https://github.com/bpatrik/pigallery2/blob/master/docker/docker-compose/default/nginx.conf)):
+[default nginx.conf](https://github.com/yasahiro-x/pigallery2/blob/rewrite/docker/docker-compose/default/nginx.conf)):
 rate limiting slows every guess down, Fail2Ban stops a client that keeps guessing.
 
 ---

@@ -14,15 +14,14 @@ docker run --rm -i -v ./.config/hadolint.yml:/.config/hadolint.yaml hadolint/had
 docker run --rm -i -v ./.config/hadolint.yml:/.config/hadolint.yaml hadolint/hadolint < ./debian-trixie/selfcontained/Dockerfile
 ```
 
-Fix errors and warnings or add them to the ignore list of the [hadolint configuration file](https://github.com/bpatrik/pigallery2/blob/master/docker/.config/hadolint.yml) if there is a good reason for that. Read more [here](https://github.com/hadolint/hadolint).
+Fix errors and warnings or add them to the ignore list of the [hadolint configuration file](https://github.com/yasahiro-x/pigallery2/blob/rewrite/docker/.config/hadolint.yml) if there is a good reason for that. Read more [here](https://github.com/hadolint/hadolint).
 
 ### Building the docker image locally (Docs are as-it-is, no further support provided for this)
 
-Get the latest release from github (the source code is not enough, it needs to be built and packed, you can do that from source with `npm run create-release`)
+The source code is not enough: build and pack it first with `npm run create-release` (this fork has no release packages), then build the image from the packed release:
 
 ```bash
-wget https://github.com/bpatrik/pigallery2/releases/download/3.1.0/pigallery2-release.zip
-unzip pigallery2-release.zip -d pigallery2
-cd pigallery2
-$ sudo docker build --progress=plain   -t local-pg .
+npm run create-release
+mv release pigallery2-release
+docker build --progress=plain -f docker/debian-trixie/Dockerfile.build -t local-pg .
 ```

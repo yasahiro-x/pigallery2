@@ -2,12 +2,9 @@
 
 ## Intro
 
-PiGallery2 has grown beyond what one person can maintain alone. Community contributions as extension or pull requests (PRs) are highly welcome!
-
-!!! note "Bug fixes first"
-    PiGallery2 is a hobby project with a single maintainer, done in free time next to a day job and a family:
-    about 1-2 releases and 4-5 medium features a year. The maintainer mostly merges bug fixes;
-    feature PRs have a low chance of being reviewed. To keep the app simple, the core stays small and features move to extensions.
+This is the `rewrite` fork of [bpatrik/pigallery2](https://github.com/bpatrik/pigallery2): a smaller, faster gallery on the same stack.
+Some features were removed on purpose (sharing links, uploads, downloads, maps and faces); PRs that add them back won't be merged.
+A bug that also exists upstream is best fixed there, in [bpatrik/pigallery2](https://github.com/bpatrik/pigallery2).
 
 To keep development organized, please follow our feature workflow and rule of thumb before writing code.
 
@@ -15,7 +12,7 @@ To keep development organized, please follow our feature workflow and rule of th
     1. Without code: Check whether an existing [setting](../user-guide/configuration.md) or a theme (custom CSS, `Gallery.Themes` setting) already does it.
     2. As an Extension: If possible, implement your new feature entirely as an isolated [extension](extensions.md). Extensions can also change the settings and the theme.
     3. Improve Extension Support: If the current architecture doesn't support your extension, send a PR to improve extension support first, then add your feature as an extension.
-    4. Consult the Maintainer: If adding extension support is not technically possible, open an issue to consult with the maintainer first before making changes to the core code.
+    4. Discuss it first: If adding extension support is not technically possible, open an issue in [this fork](https://github.com/yasahiro-x/pigallery2/issues) before changing the core code.
 
 !!! warning "Before Submitting a PR"
     Always open an issue/ticket first to discuss your planned changes. This ensures your hard work aligns with the project roadmap and can be safely merged!
@@ -43,7 +40,7 @@ Build it locally with `npm run build-extension-interface`.
 
 ## Developing with AI agents
 
-The repository contains an [`AGENTS.md`](https://github.com/bpatrik/pigallery2/blob/master/AGENTS.md) file with project context, commands and rules for AI coding agents.
+The repository contains an [`AGENTS.md`](https://github.com/yasahiro-x/pigallery2/blob/rewrite/AGENTS.md) file with project context, commands and rules for AI coding agents.
 Most agents (Claude Code, Junie, Codex, Cursor, Copilot, etc.) pick it up automatically; for others, point them to it.
 It is also a short summary of the project's priorities, so it is worth a read for human contributors too.
 
@@ -53,9 +50,9 @@ It is also a short summary of the project's priorities, so it is worth a read fo
 Overview:
 ```
 |-- benchmark --A benchmark tool to test the speed of the app (not needed for development)
-|-- demo -- contains some sample photo for https://pigallery2.onrender.com/  (not needed for development)
+|-- demo -- contains some sample photos for the docs screenshots (not needed for development)
 |-- docker -- contains all docker and docker realted configurations (this is the recommended way for app deplyoment)
-|-- docs -- webpage for http://bpatrik.github.io/pigallery2/
+|-- docs -- webpage for https://yasahiro-x.github.io/pigallery2/
 
 |-- src -- contains the rource files <-------- This is what you need
 |-- test -- contains the unit and integration tets <----- be nice and write tests to your feature

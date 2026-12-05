@@ -17,6 +17,6 @@ To maintain high **development velocity**, we do not provide database upgrade sc
 
 As the database is only a cache, it is expected that users might need to delete the database and/or restart the configuration after a new release. This allows the project to move fast and evolve without being held back by legacy structures.
 
-## Why are there no regular releases?
+## Why are there no releases?
 
-PiGallery2 is a **hobby project** developed in free time. The developer does not get paid for this work and maintains it alongside a full-time job and other life commitments. Releases happen when new features are ready and time permits, rather than on a fixed schedule.
+This fork has no versioned releases. CI builds a Docker image of every push to the `rewrite` branch (`ghcr.io/yasahiro-x/pigallery2:rewrite`, and `:rewrite-<commit>` for each build); [RELEASE_NOTES.md](https://github.com/yasahiro-x/pigallery2/blob/rewrite/RELEASE_NOTES.md) lists what changed.

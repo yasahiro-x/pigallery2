@@ -4,15 +4,15 @@ hide:
   - toc
 ---
 
-# PiGallery2
+# PiGallery2 (rewrite fork)
 
 A **fast**, directory-first, self-hosted photo gallery, built for low-resource servers like the Raspberry Pi.
-Point it at your photo folder and browse it as it is: PiGallery2 never modifies your photos.
+Point it at your photo folder and browse it as it is: PiGallery2 never modifies your photos (admins can delete one from the lightbox).
+
+This is a fork of [bpatrik/pigallery2](https://github.com/bpatrik/pigallery2): a smaller, faster gallery on the same stack, without sharing links, uploads, downloads, maps and faces.
 
 [Get started](setup/docker.md){ .md-button .md-button--primary }
-[Try the live demo](https://pigallery2.onrender.com/){ .md-button }
-
-<small>The demo server sleeps when idle, so the first load may take up to 60 seconds.</small>
+[Source on GitHub](https://github.com/yasahiro-x/pigallery2/tree/rewrite){ .md-button }
 
 ![PiGallery2 demo](assets/demo.gif)
 
@@ -64,16 +64,12 @@ Point it at your photo folder and browse it as it is: PiGallery2 never modifies 
 
     ---
 
-    How the maintainer runs PiGallery2, and where the project is heading.
+    Posts by the upstream maintainer on how they run PiGallery2 and where it came from.
 
     [:octicons-arrow-right-24: Blog](blog/from-zero-to-hero-2025.md)
 
 </div>
 
-## Support the project
+## Credits
 
-PiGallery2 is free, and I build it alone in my free time, which, since my daughter was born, mostly means nap time 👶.
-WebStorm and AI coding agents help me make the most of those short windows.
-
-If PiGallery2 makes your photos a bit nicer to browse, consider [sponsoring me on GitHub](https://github.com/sponsors/bpatrik) or [buying me a coffee on Ko-fi](https://ko-fi.com/pigallery2).
-A coffee is plenty, and pizza or a date night with my wife is even better 🍕.
+PiGallery2 is written by [Patrik J. Braun](https://github.com/bpatrik). If you like it, consider [sponsoring the author on GitHub](https://github.com/sponsors/bpatrik) or [on Ko-fi](https://ko-fi.com/pigallery2).

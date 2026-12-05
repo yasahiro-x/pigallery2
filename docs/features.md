@@ -2,8 +2,6 @@
 
 PiGallery 2 is a self-hosted directory-first photo gallery website.
 
-[Try our live demo!](https://pigallery2.onrender.com/) (First load may take up to 60s while the server boots up)
-
 ## Key Features
 
 ### Photo Viewer
@@ -138,6 +136,7 @@ Build your own extensions. Mostly server-side changes are supported with minimal
     - EXIF info panel.
     - Automatic slideshow.
     - Gesture support (swipe left, right, up).
+    - Admins can delete a photo or video (file, thumbnails, `.xmp` sidecar and DB entry); needs a writable photo folder.
 - **Authentication options**:
     - No authentication.
     - Basic, built-in authentication.

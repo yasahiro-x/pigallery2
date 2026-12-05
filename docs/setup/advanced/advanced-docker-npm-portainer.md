@@ -95,7 +95,7 @@ networks:
 
 Deploy PiGallery2 and connect it to the `frontend` network.
 
-Create a new **Stack** named `pigallery2` and copy the content of [this compose file (original)](https://github.com/bpatrik/pigallery2/blob/master/docker/docker-compose/pigallery2-only/docker-compose.yml):
+Create a new **Stack** named `pigallery2` and copy the content of [this compose file (original)](https://github.com/yasahiro-x/pigallery2/blob/rewrite/docker/docker-compose/pigallery2-only/docker-compose.yml):
 
 ![screen](assets/portainer2.png)
 
@@ -103,7 +103,7 @@ Create a new **Stack** named `pigallery2` and copy the content of [this compose 
 version: '3'
 services:
   pigallery2:
-    image: bpatrik/pigallery2:latest
+    image: ghcr.io/yasahiro-x/pigallery2:rewrite
     container_name: pigallery2
     deploy:
       resources:
@@ -167,7 +167,7 @@ Then restart the NPM stack so it reads the file.
 
 #### Advanced Tab
 Paste the following to enable Gzip compression, rate limiting and handle API/UI routing correctly
-(the same as the [default nginx.conf](https://github.com/bpatrik/pigallery2/blob/master/docker/docker-compose/default/nginx.conf)):
+(the same as the [default nginx.conf](https://github.com/yasahiro-x/pigallery2/blob/rewrite/docker/docker-compose/default/nginx.conf)):
 
 ![screen](assets/npm3.png)
 
