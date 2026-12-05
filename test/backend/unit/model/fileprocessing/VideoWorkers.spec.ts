@@ -4,7 +4,8 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import sharp from 'sharp';
-import {MediaRendererInput, ThumbnailSourceType, VideoRendererFactory} from '../../../../../src/backend/model/fileaccess/PhotoWorker';
+import {ImageRendererFactory, MediaRendererInput, ThumbnailSourceType, VideoRendererFactory} from '../../../../../src/backend/model/fileaccess/PhotoWorker';
+import {FFmpeg} from '../../../../../src/backend/model/FFmpeg';
 import {VideoConverterInput, VideoConverterWorker} from '../../../../../src/backend/model/fileaccess/VideoConverterWorker';
 import {MetadataLoader} from '../../../../../src/backend/model/fileaccess/MetadataLoader';
 import {ConfigDiagnostics} from '../../../../../src/backend/model/diagnostics/ConfigDiagnostics';
@@ -89,6 +90,52 @@ describe('Video workers (ffmpeg)', () => {
       const i = input('not_existing.mp4', 32, true);
       await expectRejection(render(i));
       expect(fs.existsSync(i.outPath!)).to.be.false;
+    });
+
+    // a thumbnail that exists counts as ready: a half-written one would be served (and cached) as it is
+    it('should write the thumbnail under another name and rename it when it is complete', async () => {
+      const i = input('video.mp4', 32, true);
+      const run = FFmpeg.run;
+      let writtenTo: string | undefined;
+      FFmpeg.run = async (args, options): Promise<void> => {
+        writtenTo = args[args.length - 1];
+        await run.call(FFmpeg, args, options);
+        expect(fs.existsSync(i.outPath!), 'the thumbnail while it is written').to.be.false;
+      };
+      try {
+        await render(i);
+      } finally {
+        FFmpeg.run = run;
+      }
+      expect(writtenTo).to.not.equal(i.outPath);
+      expect(fs.readdirSync(tmpDir)).to.deep.equal([path.basename(i.outPath!)]);
+    });
+  });
+
+  describe('ImageRendererFactory (thumbnail)', () => {
+    // a thumbnail that exists counts as ready: a half-written one would be served (and cached) as it is
+    it('should write the thumbnail under another name and rename it when it is complete', async () => {
+      const outPath = path.join(tmpDir, 'thumb ű.webp');
+      const proto = Object.getPrototypeOf(sharp()) as { toFile: (p: string) => Promise<unknown> };
+      const toFile = proto.toFile;
+      let writtenTo: string | undefined;
+      proto.toFile = async function (this: unknown, p: string): Promise<unknown> {
+        writtenTo = p;
+        const ret = await toFile.call(this, p);
+        expect(fs.existsSync(outPath), 'the thumbnail while it is written').to.be.false;
+        return ret;
+      };
+      try {
+        await ImageRendererFactory.render({
+          type: ThumbnailSourceType.Photo, mediaPath: path.join(assets, 'test_png.png'), outPath, size: 32, makeSquare: false,
+          quality: 80, useLanczos3: true, smartSubsample: false, sharpOptions: {}, animate: false
+        } as MediaRendererInput);
+      } finally {
+        proto.toFile = toFile;
+      }
+      expect(writtenTo).to.not.equal(outPath);
+      expect(fs.readdirSync(tmpDir)).to.deep.equal([path.basename(outPath)]);
+      expect((await sharp(outPath).metadata()).format).to.equal('webp');
     });
   });
 

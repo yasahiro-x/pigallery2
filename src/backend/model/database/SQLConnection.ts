@@ -162,7 +162,7 @@ export class SQLConnection {
     });
     if (
       defAdmin &&
-      PasswordHelper.comparePassword('admin', defAdmin.password)
+      await PasswordHelper.comparePassword('admin', defAdmin.password)
     ) {
       if (!Config.Users.suppressDefUserWarn) {
         if (!createdDefAdmin) {

@@ -9,7 +9,6 @@ import {PhotoEntity} from '../../database/enitites/PhotoEntity';
 import {VideoEntity} from '../../database/enitites/VideoEntity';
 import {backendTexts} from '../../../../common/BackendTexts';
 import {ProjectPath} from '../../../ProjectPath';
-import {FileEntity} from '../../database/enitites/FileEntity';
 import {DirectoryBaseDTO, DirectoryDTOUtils} from '../../../../common/entities/DirectoryDTO';
 import {DirectoryScanSettings, DiskManager} from '../../fileaccess/DiskManager';
 import {DynamicConfig} from '../../../../common/entities/DynamicConfig';
@@ -25,7 +24,7 @@ export abstract class FileJob<S extends { indexedOnly?: boolean } = { indexedOnl
   fileQueue: string[] = [];
   private readonly inProgress = new Set<Promise<void>>();
   DBProcessing = {
-    mediaLoaded: 0,
+    lastId: 0, // the batches are loaded by id: an offset would skip files when rows leave the DB meanwhile
     hasMoreMedia: true,
     initiated: false
   };
@@ -34,6 +33,8 @@ export abstract class FileJob<S extends { indexedOnly?: boolean } = { indexedOnl
   protected constructor(private scanFilter: DirectoryScanSettings) {
     super();
     this.scanFilter.noChildDirPhotos = true;
+    // the jobs process media only
+    this.scanFilter.noMetaFile = true;
     this.ConfigTemplate.push({
       id: 'indexedOnly',
       type: 'boolean',
@@ -55,7 +56,7 @@ export abstract class FileJob<S extends { indexedOnly?: boolean } = { indexedOnl
     this.directoryQueue = [];
     this.fileQueue = [];
     this.DBProcessing = {
-      mediaLoaded: 0,
+      lastId: 0,
       hasMoreMedia: true,
       initiated: false
     };
@@ -63,10 +64,6 @@ export abstract class FileJob<S extends { indexedOnly?: boolean } = { indexedOnl
   }
 
   protected async filterMediaFiles(files: FileDTO[]): Promise<FileDTO[]> {
-    return files;
-  }
-
-  protected async filterMetaFiles(files: FileDTO[]): Promise<FileDTO[]> {
     return files;
   }
 
@@ -182,148 +179,66 @@ export abstract class FileJob<S extends { indexedOnly?: boolean } = { indexedOnl
         );
       }
     }
-    if (this.scanFilter.noMetaFile !== true) {
-      const scannedAndFiltered = await this.filterMetaFiles(scanned.metaFile);
-      const skipped = scanned.metaFile.length - scannedAndFiltered.length;
-      if (skipped > 0) {
-        this.Progress.log('batch skipping: ' + skipped);
-        this.Progress.Skipped += skipped;
-      }
-      for (const item of scannedAndFiltered) {
-        this.fileQueue.push(
-          path.join(
-            ProjectPath.ImageFolder,
-            item.directory.path,
-            item.directory.name,
-            item.name
-          )
-        );
-      }
-    }
   }
 
   private async loadMediaFilesFromDB(): Promise<void> {
-    if (this.scanFilter.noVideo === true &&
-      this.scanFilter.noPhoto === true &&
-      this.scanFilter.noMetaFile === true) {
+    if (this.scanFilter.noVideo === true && this.scanFilter.noPhoto === true) {
+      this.DBProcessing.hasMoreMedia = false;
       return;
     }
 
-    const logStr = `Loading next batch of files from db. Skipping: ${this.DBProcessing.mediaLoaded}, looking for more: ${Config.Jobs.mediaProcessingBatchSize}`;
+    const logStr = `Loading next batch of files from db. After id: ${this.DBProcessing.lastId}, looking for more: ${Config.Jobs.mediaProcessingBatchSize}`;
     this.Progress.log(logStr);
     Logger.silly(LOG_TAG, logStr);
 
-    const hasMoreFile = {
-      media: false,
-      metafile: false
-    };
     const connection = await SQLConnection.getConnection();
-    if (!this.scanFilter.noVideo ||
-      !this.scanFilter.noPhoto) {
+    const result = await connection
+      .getRepository(this.mediaEntity)
+      .createQueryBuilder('media')
+      .select(['media.id', 'media.name', 'directory.name', 'directory.path'])
+      .leftJoin('media.directory', 'directory')
+      .where('media.id > :lastId', {lastId: this.DBProcessing.lastId})
+      .orderBy('media.id', 'ASC')
+      .limit(Config.Jobs.mediaProcessingBatchSize)
+      .getMany();
 
-      let usedEntity = MediaEntity;
-
-      if (this.scanFilter.noVideo === true) {
-        usedEntity = PhotoEntity;
-      } else if (this.scanFilter.noPhoto === true) {
-        usedEntity = VideoEntity;
-      }
-
-      const result = await connection
-        .getRepository(usedEntity)
-        .createQueryBuilder('media')
-        .select(['media.name', 'directory.name', 'directory.path'])
-        .leftJoin('media.directory', 'directory')
-        .offset(this.DBProcessing.mediaLoaded)
-        .limit(Config.Jobs.mediaProcessingBatchSize)
-        .getMany();
-
-      hasMoreFile.media = result.length > 0;
-      this.DBProcessing.mediaLoaded += result.length;
-      const scannedAndFiltered = await this.filterMediaFiles(result);
-      const skipped = result.length - scannedAndFiltered.length;
-      if (skipped > 0) {
-        this.Progress.log('batch skipping: ' + skipped);
-        this.Progress.Skipped += skipped;
-      }
-      for (const item of scannedAndFiltered) {
-        this.fileQueue.push(
-          path.join(
-            ProjectPath.ImageFolder,
-            item.directory.path,
-            item.directory.name,
-            item.name
-          )
-        );
-      }
+    this.DBProcessing.hasMoreMedia = result.length > 0;
+    if (result.length > 0) {
+      this.DBProcessing.lastId = result[result.length - 1].id;
     }
-    if (!this.scanFilter.noMetaFile) {
-
-      const result = await connection
-        .getRepository(FileEntity)
-        .createQueryBuilder('file')
-        .select(['file.name', 'directory.name', 'directory.path'])
-        .leftJoin('file.directory', 'directory')
-        .offset(this.DBProcessing.mediaLoaded)
-        .limit(Config.Jobs.mediaProcessingBatchSize)
-        .getMany();
-
-
-      hasMoreFile.metafile = result.length > 0;
-      this.DBProcessing.mediaLoaded += result.length;
-      const scannedAndFiltered = await this.filterMetaFiles(result);
-      const skipped = result.length - scannedAndFiltered.length;
-      if (skipped > 0) {
-        this.Progress.log('batch skipping: ' + skipped);
-        this.Progress.Skipped += skipped;
-      }
-      for (const item of scannedAndFiltered) {
-        this.fileQueue.push(
-          path.join(
-            ProjectPath.ImageFolder,
-            item.directory.path,
-            item.directory.name,
-            item.name
-          )
-        );
-      }
+    const scannedAndFiltered = await this.filterMediaFiles(result);
+    const skipped = result.length - scannedAndFiltered.length;
+    if (skipped > 0) {
+      this.Progress.log('batch skipping: ' + skipped);
+      this.Progress.Skipped += skipped;
     }
-    this.DBProcessing.hasMoreMedia = hasMoreFile.media || hasMoreFile.metafile;
+    for (const item of scannedAndFiltered) {
+      this.fileQueue.push(
+        path.join(
+          ProjectPath.ImageFolder,
+          item.directory.path,
+          item.directory.name,
+          item.name
+        )
+      );
+    }
+  }
+
+  private get mediaEntity(): typeof MediaEntity | typeof PhotoEntity | typeof VideoEntity {
+    if (this.scanFilter.noVideo === true) {
+      return PhotoEntity;
+    }
+    if (this.scanFilter.noPhoto === true) {
+      return VideoEntity;
+    }
+    return MediaEntity;
   }
 
   private async countMediaFromDB(): Promise<number> {
-    if (this.scanFilter.noVideo === true &&
-      this.scanFilter.noPhoto === true &&
-      this.scanFilter.noMetaFile === true) {
+    if (this.scanFilter.noVideo === true && this.scanFilter.noPhoto === true) {
       return 0;
     }
-    let count = 0;
     const connection = await SQLConnection.getConnection();
-    if (!this.scanFilter.noVideo ||
-      !this.scanFilter.noPhoto) {
-
-      let usedEntity = MediaEntity;
-
-      if (this.scanFilter.noVideo === true) {
-        usedEntity = PhotoEntity;
-      } else if (this.scanFilter.noPhoto === true) {
-        usedEntity = VideoEntity;
-      }
-
-      count += await connection
-        .getRepository(usedEntity)
-        .createQueryBuilder('media')
-        .getCount();
-    }
-    if (!this.scanFilter.noMetaFile) {
-
-      count += await connection
-        .getRepository(FileEntity)
-        .createQueryBuilder('file')
-        .getCount();
-
-    }
-    return count;
-
+    return await connection.getRepository(this.mediaEntity).createQueryBuilder('media').getCount();
   }
 }

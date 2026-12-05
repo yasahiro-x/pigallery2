@@ -26,6 +26,11 @@ Write for users, keep it short, link issues and PRs in full: [#1234](https://git
 - AVIF and WebP photos: their keywords, rating, places and ISO are indexed now, and non-English camera names are read correctly (rewrite fork). Run the Indexing job to update photos that are already indexed
 - Random order (the random link, random album covers) is about 5x faster on big galleries (rewrite fork)
 - The SQLite database uses WAL mode (rewrite fork), so browsing doesn't wait for indexing. Keep the database folder on a local disk: WAL doesn't work on network shares (NFS, SMB)
+- Logins no longer hold up the server (rewrite fork): checking a password used to block every other request for a moment. A wrong user name now takes as long to answer as a wrong password, so it no longer tells which user names exist
+- A thumbnail is written to a temporary file first (rewrite fork), so a browser never gets a half-written one and a stopped job leaves no broken thumbnail behind
+- A folder whose indexing fails half-way is indexed again next time (rewrite fork); before, it could count as up to date with photos missing
+- The Photo and Video Converting jobs no longer skip files when the indexing adds or removes files while they run (rewrite fork)
+- Faster indexing of folders with thousands of files (rewrite fork)
 
 ## Further changes
 - A `config.json` of upstream PiGallery2 loads (rewrite fork): on start, the app removes the settings of the removed features from it (the Faces link of the top bar, the persons title of the lightbox, sorting by person count, the GPX jobs). Before, one such value reset the whole config to the defaults

@@ -406,29 +406,4 @@ export class GalleryMWs {
       );
     }
   }
-
-  public static async getMediaEntry(
-    req: Request,
-    res: Response,
-    next: NextFunction
-  ): Promise<void> {
-    try {
-
-      const mediaPath = RequestParams.get(req, 'mediaPath');
-      if (!mediaPath) {
-        return next();
-      }
-
-      req.resultPipe = await ObjectManagers.getInstance().GalleryManager.getMedia(RequestSession.getContext(req), mediaPath);
-      return next();
-    } catch (e) {
-      return next(
-        new ErrorDTO(
-          ErrorCodes.GENERAL_ERROR,
-          'Can\'t get random photo',
-          e
-        )
-      );
-    }
-  }
 }

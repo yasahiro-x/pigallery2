@@ -13,6 +13,8 @@ import {ProjectPath} from '../../../../../src/backend/ProjectPath';
 import {PhotoProcessing} from '../../../../../src/backend/model/fileaccess/fileprocessing/PhotoProcessing';
 import {VideoProcessing} from '../../../../../src/backend/model/fileaccess/fileprocessing/VideoProcessing';
 import {TestHelper} from '../../../../TestHelper';
+import {SQLConnection} from '../../../../../src/backend/model/database/SQLConnection';
+import {MediaEntity} from '../../../../../src/backend/model/database/enitites/MediaEntity';
 
 declare const describe: any;
 declare const before: any;
@@ -117,6 +119,33 @@ describe('File processing jobs (#1315)', function (this: { timeout(ms: number): 
       expect(progress.state).to.equal(JobProgressStates.finished);
       expect(progress.steps.processed).to.equal(11);
       expect(maxRunning).to.equal(4);
+    } finally {
+      PhotoProcessing.generateThumbnail = generateThumbnail;
+    }
+  });
+
+  // the indexed files are loaded in batches: a file that leaves the DB meanwhile (e.g. the indexing removed it) must not make it skip others
+  it('should process every indexed file when a file leaves the DB during the job', async () => {
+    await ObjectManagers.getInstance().init();
+    await runAndWait(DefaultsJobs[DefaultsJobs.Indexing], {});
+    Config.Jobs.mediaProcessingBatchSize = 1;
+    Config.Media.Photo.concurrentThumbnailGenerations = 1;
+    const size = Config.Media.Photo.thumbnailSizes[0];
+    const generated: string[] = [];
+    const generateThumbnail = PhotoProcessing.generateThumbnail;
+    PhotoProcessing.generateThumbnail = async (...args: Parameters<typeof generateThumbnail>): Promise<string> => {
+      if (generated.length === 0) {
+        const connection = await SQLConnection.getConnection();
+        await connection.getRepository(MediaEntity).delete({name: path.basename(args[0])});
+      }
+      generated.push(path.basename(args[0]));
+      return await generateThumbnail.apply(PhotoProcessing, args);
+    };
+    try {
+      const progress = await runAndWait(photoConverting, {sizes: [size], indexedOnly: true});
+
+      expect(progress.state).to.equal(JobProgressStates.finished);
+      expect(generated.sort()).to.deep.equal(['beach.jpg', 'video.mp4', 'árvíztűrő.jpg'].sort());
     } finally {
       PhotoProcessing.generateThumbnail = generateThumbnail;
     }

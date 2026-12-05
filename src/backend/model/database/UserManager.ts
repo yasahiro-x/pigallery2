@@ -39,7 +39,7 @@ export class UserManager {
     }
     const user = await connection.getRepository(UserEntity).findOneBy(filter);
 
-    if (verifyPassword && (!user || !PasswordHelper.comparePassword(pass, user.password))) {
+    if (verifyPassword && !(await PasswordHelper.comparePassword(pass, user?.password))) {
       throw new Error('No entry found');
     }
     return user;

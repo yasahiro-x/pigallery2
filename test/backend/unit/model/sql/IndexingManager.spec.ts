@@ -482,6 +482,39 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
   });
 
 
+  // the folder's times tell that the DB is up to date with it: a failed save must not leave them saved (see GalleryManager.listDirectory)
+  it('should not save the folder as up to date when saving its media fails', async () => {
+    const gm = new GalleryManagerTest();
+    class FailingIndexingManager extends IndexingManagerTest {
+      protected override async saveMedia(): Promise<void> {
+        throw new Error('the DB is locked');
+      }
+    }
+    const conn = await SQLConnection.getConnection();
+    const expectSaveToFail = async (dir: ParentDirectoryDTO): Promise<void> => {
+      let error: unknown = null;
+      await new FailingIndexingManager().saveToDB(dir).catch((e: unknown) => error = e);
+      expect(error, 'the save fails').to.not.equal(null);
+    };
+
+    // a new folder: saved, but not scanned
+    const parent = TestHelper.getRandomizedDirectoryEntry(null, '.');
+    parent.lastScanned = Date.now();
+    TestHelper.getRandomizedPhotoEntry(parent, 'Photo1', 4);
+    DirectoryDTOUtils.removeReferences(parent);
+    await expectSaveToFail(Utils.clone(parent) as ParentDirectoryDTO);
+    expect((await gm.getDirIdAndTime(conn, parent.name, parent.path))!.lastScanned).to.equal(null);
+
+    // a known folder: keeps its old times
+    await new IndexingManagerTest().saveToDB(Utils.clone(parent) as ParentDirectoryDTO);
+    const before = await gm.getDirIdAndTime(conn, parent.name, parent.path);
+    const changed = Utils.clone(parent) as ParentDirectoryDTO;
+    changed.lastModified += 1000;
+    changed.lastScanned! += 1000;
+    await expectSaveToFail(changed);
+    expect(await gm.getDirIdAndTime(conn, parent.name, parent.path)).to.deep.equal(before);
+  });
+
   it('should save photos with extreme parameters', async () => {
     const gm = new GalleryManagerTest();
     const im = new IndexingManagerTest();

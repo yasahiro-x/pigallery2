@@ -10,6 +10,7 @@ import {SQLConnection} from '../../../../../src/backend/model/database/SQLConnec
 import {UserEntity} from '../../../../../src/backend/model/database/enitites/UserEntity';
 import {VersionEntity} from '../../../../../src/backend/model/database/enitites/VersionEntity';
 import {TestHelper} from '../../../../TestHelper';
+import {PasswordHelper} from '../../../../../src/backend/model/PasswordHelper';
 
 chai.use(chaiAsPromised);
 
@@ -62,6 +63,22 @@ describe('UserManager', (sqlHelper: DBTestHelper) => {
         const um = new UserManager();
 
         await expect(um.findOne({name: 'test', password: ''})).to.be.rejectedWith(Error);
+      });
+
+      // otherwise a wrong user name answers faster than a wrong password, which tells which user names exist
+      it('should check the password also for a user that does not exist', async () => {
+        const comparePassword = PasswordHelper.comparePassword;
+        let compared = 0;
+        PasswordHelper.comparePassword = (...args: Parameters<typeof comparePassword>): ReturnType<typeof comparePassword> => {
+          compared++;
+          return comparePassword.apply(PasswordHelper, args);
+        };
+        try {
+          await expect(new UserManager().findOne({name: 'nobody', password: 'testp'})).to.be.rejectedWith(Error);
+        } finally {
+          PasswordHelper.comparePassword = comparePassword;
+        }
+        expect(compared).to.equal(1);
       });
 
     });

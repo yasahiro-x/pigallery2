@@ -15,7 +15,7 @@ export class PhotoConvertingJob extends FileJob<{
   public readonly Name = DefaultsJobs[DefaultsJobs['Photo Converting']];
 
   constructor() {
-    super({noMetaFile: true});
+    super({});
     this.ConfigTemplate.push({
       id: 'sizes',
       type: 'number-array',
@@ -65,11 +65,6 @@ export class PhotoConvertingJob extends FileJob<{
 
   protected override async filterMediaFiles(files: FileDTO[]): Promise<FileDTO[]> {
     return files;
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  protected override async filterMetaFiles(files: FileDTO[]): Promise<FileDTO[]> {
-    return [];
   }
 
   // sharp uses one core per thumbnail: one file at a time left the other cores idle (#1184)

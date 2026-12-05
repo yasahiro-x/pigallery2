@@ -162,6 +162,11 @@ export class IndexingManager {
       await this.saveMedia(connection, currentDirId, scannedDirectory.media);
       await this.saveMetaFiles(connection, currentDirId, scannedDirectory);
       await IndexingManager.processServerSidePG2Conf(scannedDirectory, serverSideConfigs);
+      // last: the times tell that the DB is up to date with the folder, so a failed save above must not leave them saved
+      await connection.getRepository(DirectoryEntity).update(currentDirId, {
+        lastModified: scannedDirectory.lastModified,
+        lastScanned: scannedDirectory.lastScanned
+      });
       await ObjectManagers.getInstance().onDataChange(scannedDirectory);
     } finally {
       this.isSaving = false;
@@ -257,16 +262,13 @@ export class IndexingManager {
       })
       .getOne();
     if (currentDir) {
-      // Updated parent dir (if it was in the DB previously)
-      currentDir.lastModified = scannedDirectory.lastModified;
-      currentDir.lastScanned = scannedDirectory.lastScanned;
-      await directoryRepository.save(currentDir);
+      // its times are updated once everything is saved (see saveToDB)
       return currentDir.id;
     } else {
       return (
         await directoryRepository.insert({
           lastModified: scannedDirectory.lastModified,
-          lastScanned: scannedDirectory.lastScanned,
+          lastScanned: null, // not scanned until everything is saved (see saveToDB)
           name: scannedDirectory.name,
           path: scannedDirectory.path,
         })
@@ -301,17 +303,12 @@ export class IndexingManager {
         dir: currentDirId,
       })
       .getMany();
+    // by name: a lookup per item instead of a scan, folders can hold thousands of entries
+    const childDirsByName = new Map(childDirectories.map((d) => [d.name, d]));
 
     for (const directory of scannedDirectory.directories) {
       // Was this child Dir already indexed before?
-      const dirIndex = childDirectories.findIndex(
-        (d): boolean => d.name === directory.name
-      );
-
-      if (dirIndex !== -1) {
-        // directory found
-        childDirectories.splice(dirIndex, 1);
-      } else {
+      if (!childDirsByName.delete(directory.name)) {
         // dir does not exist yet
         directory.parent = {id: currentDirId} as ParentDirectoryDTO;
         (directory as DirectoryEntity).lastScanned = null; // new child dir, not fully scanned yet
@@ -328,8 +325,9 @@ export class IndexingManager {
     }
 
     // Remove child Dirs that are not anymore in the parent dir
-    await directoryRepository.remove(childDirectories, {
-      chunk: Math.max(Math.ceil(childDirectories.length / 500), 1),
+    const removedDirs = [...childDirsByName.values()];
+    await directoryRepository.remove(removedDirs, {
+      chunk: Math.max(Math.ceil(removedDirs.length / 500), 1),
     });
   }
 
@@ -347,18 +345,13 @@ export class IndexingManager {
         dir: currentDirID,
       })
       .getMany();
+    const indexedMetaFilesByName = new Map(indexedMetaFiles.map((f) => [f.name, f]));
 
     const metaFilesToInsert = [];
     const MDFilesToUpdate = [];
     for (const item of scannedDirectory.metaFile) {
-      let metaFile: FileDTO | null = null;
-      for (let j = 0; j < indexedMetaFiles.length; j++) {
-        if (indexedMetaFiles[j].name === item.name) {
-          metaFile = indexedMetaFiles[j];
-          indexedMetaFiles.splice(j, 1);
-          break;
-        }
-      }
+      let metaFile: FileDTO | null = indexedMetaFilesByName.get(item.name) ?? null;
+      indexedMetaFilesByName.delete(item.name);
       if (metaFile == null) {
         // not in DB yet; the parent reference is circular, so it is left out of the clone
         const {directory: _directory, ...file} = item;
@@ -383,8 +376,9 @@ export class IndexingManager {
     await MDfileRepository.save(MDFilesToUpdate, {
       chunk: Math.max(Math.ceil(MDFilesToUpdate.length / 500), 1),
     });
-    await fileRepository.remove(indexedMetaFiles, {
-      chunk: Math.max(Math.ceil(indexedMetaFiles.length / 500), 1),
+    const removedMetaFiles = [...indexedMetaFilesByName.values()];
+    await fileRepository.remove(removedMetaFiles, {
+      chunk: Math.max(Math.ceil(removedMetaFiles.length / 500), 1),
     });
   }
 
@@ -403,6 +397,7 @@ export class IndexingManager {
         dir: parentDirId,
       })
       .getMany();
+    const indexedMediaByName = new Map(indexedMedia.map((m) => [m.name, m]));
 
     const mediaChange = {
       saveP: [] as MediaDTO[], // save/update photo
@@ -411,14 +406,8 @@ export class IndexingManager {
       insertV: [] as MediaDTO[], // insert video
     };
     for (let i = 0; i < media.length; i++) {
-      let mediaItem: MediaDTO | null = null;
-      for (let j = 0; j < indexedMedia.length; j++) {
-        if (indexedMedia[j].name === media[i].name) {
-          mediaItem = indexedMedia[j];
-          indexedMedia.splice(j, 1);
-          break;
-        }
-      }
+      let mediaItem: MediaDTO | null = indexedMediaByName.get(media[i].name) ?? null;
+      indexedMediaByName.delete(media[i].name);
 
       if (mediaItem == null) {
         // Media not in DB yet; the parent reference is circular, so it is left out of the clone
@@ -446,7 +435,7 @@ export class IndexingManager {
     await this.saveChunk(videoRepository, mediaChange.insertV, 100);
 
     // what is left was not found on the disk anymore
-    await mediaRepository.remove(indexedMedia);
+    await mediaRepository.remove([...indexedMediaByName.values()]);
   }
 
   private checkSavingReady(): void {

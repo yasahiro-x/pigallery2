@@ -57,7 +57,7 @@ class BrokenFileJob extends FileJob {
   public readonly processed: string[] = [];
 
   constructor() {
-    super({noMetaFile: true, noVideo: true});
+    super({noVideo: true});
   }
 
   private readonly supported = true;
@@ -86,7 +86,7 @@ class SlowFileJob extends FileJob {
   private readonly slowDone = new Promise<void>(resolve => this.finishSlow = resolve);
 
   constructor() {
-    super({noMetaFile: true, noVideo: true});
+    super({noVideo: true});
   }
 
   private readonly supported = true;

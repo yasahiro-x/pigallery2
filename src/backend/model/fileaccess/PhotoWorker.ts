@@ -3,9 +3,27 @@ import {Metadata, Sharp, SharpOptions} from 'sharp';
 import {Logger} from '../../Logger';
 import {FFmpeg} from '../FFmpeg';
 import {ExtensionDecorator} from '../extension/ExtensionDecorator';
+import * as path from 'node:path';
+import {promises as fsp} from 'node:fs';
 
 
 sharp.cache(false);
+
+/**
+ * Writes to a temp file next to outPath, then renames it: an existing thumbnail counts as ready,
+ * so a half-written one (another request meanwhile, a power cut) must never be at outPath.
+ * The temp name keeps the extension: ffmpeg picks the format from it.
+ */
+const writeThenRename = async (outPath: string, write: (tempPath: string) => Promise<unknown>): Promise<void> => {
+  const tempPath = outPath + '.part' + path.extname(outPath);
+  try {
+    await write(tempPath);
+    await fsp.rename(tempPath, outPath);
+  } catch (e) {
+    await fsp.rm(tempPath, {force: true});
+    throw e;
+  }
+};
 
 export class PhotoWorker {
   private static videoRenderer: ((input: MediaRendererInput) => Promise<void>) | null = null;
@@ -97,15 +115,15 @@ export class VideoRendererFactory {
         throw new Error('[FFmpeg] No output path for the video thumbnail: ' + input.mediaPath);
       }
 
-      await FFmpeg.run([
+      await writeThenRename(input.outPath, (tempPath) => FFmpeg.run([
         '-ss', '' + (10 / 100) * duration, // frame at 10%
         '-i', input.mediaPath,
         '-y',
         '-vf', scale,
         '-frames:v', '1',
         '-qscale:v', '50',
-        input.outPath
-      ]);
+        tempPath
+      ]));
     };
   }
 }
@@ -180,7 +198,7 @@ export class ImageRendererFactory {
     if (!input.outPath) {
       throw new Error('No output path to render to');
     }
-    await processedImg.toFile(input.outPath);
+    await writeThenRename(input.outPath, (tempPath) => processedImg.toFile(tempPath));
 
   }
 }

@@ -9,7 +9,7 @@ export class VideoConvertingJob extends FileJob {
   public readonly Name = DefaultsJobs[DefaultsJobs['Video Converting']];
 
   constructor() {
-    super({noPhoto: true, noMetaFile: true});
+    super({noPhoto: true});
   }
 
 
