@@ -37,6 +37,12 @@ export class ThumbnailGeneratorMWs {
           // the cover can be in a subfolder
           items.push({photo: dir.cache.cover, directory: dir.cache.cover.directory ?? dir});
         }
+        // without the bits the frontend thinks the cover thumbnails exist and skips its throttled loader
+        dir.directories?.forEach(sub => {
+          if (sub.cache?.cover) {
+            items.push({photo: sub.cache.cover, directory: sub.cache.cover.directory ?? sub});
+          }
+        });
       }
       cw.searchResult?.media?.forEach(photo => items.push({photo, directory: photo.directory}));
       await ThumbnailGeneratorMWs.addThInfoToPhotos(items);

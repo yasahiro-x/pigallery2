@@ -76,6 +76,27 @@ describe('ThumbnailGeneratorMWs', () => {
     expect(cover.missingThumbnails).to.equal(bits[240] + bits[Config.Media.Photo.iconSize]);
   });
 
+  it('should mark the missing thumbnails of the subfolder covers', async () => {
+    const bits = Object.fromEntries(Config.Media.Photo.generateThumbnailMapEntries().map(e => [e.size, e.bit]));
+    await writeThumbnail(path.join('trip', 'day 2'), 'sub.jpg', 240);
+    // the cover of a subfolder can come from a deeper folder
+    const subCover = photo('sub.jpg', 'trip', 'day 2');
+    const deepCover = photo('deep.jpg', path.join('trip', 'day 3'), 'evening');
+    const directory = {
+      path: '.', name: 'trip', media: [],
+      directories: [
+        {path: 'trip', name: 'day 2', cache: {cover: subCover}},
+        {path: 'trip', name: 'day 3', cache: {cover: deepCover}},
+        {path: 'trip', name: 'empty', cache: {}}
+      ]
+    } as unknown as ParentDirectoryDTO;
+
+    await run({directory} as ContentWrapper);
+
+    expect(subCover.missingThumbnails).to.equal(bits[480] + bits[Config.Media.Photo.iconSize]);
+    expect(deepCover.missingThumbnails).to.equal(bits[240] + bits[480] + bits[Config.Media.Photo.iconSize]);
+  });
+
   it('should mark the thumbnails of search results in folders without a thumbnail folder', async () => {
     const bits = Object.fromEntries(Config.Media.Photo.generateThumbnailMapEntries().map(e => [e.size, e.bit]));
     await writeThumbnail(path.join('trip', 'day 1'), 'á.jpg', 480);
