@@ -584,7 +584,7 @@ export class ServerPhotoConfig extends ClientPhotoConfig {
         name: $localize`Use chroma subsampling`,
         priority: ConfigPriority.underTheHood
       },
-    description: $localize`Use high quality chroma subsampling in webp. See: https://sharp.pixelplumbing.com/api-output#webp.`
+    description: $localize`Use high quality chroma subsampling: smart subsampling in WebP, full-resolution colour (4:4:4) in AVIF, which keeps the lines of drawings sharp. See: https://sharp.pixelplumbing.com/api-output#avif.`
   })
   smartSubsample = true;
 

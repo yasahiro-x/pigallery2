@@ -19,7 +19,10 @@ export class PhotoProcessing {
     }
     return this.taskQueInstance;
   }
-  private static readonly CONVERTED_EXTENSION = '.webp';
+  /**
+   * Set at startup by ConfigDiagnostics: libvips can be built without an AVIF encoder (e.g. Debian without libheif-plugin-aomenc).
+   */
+  public static avifThumbnails = false;
 
   public static init(): void {
     if (this.initDone === true) {
@@ -59,7 +62,16 @@ export class PhotoProcessing {
     return fileName + '_' + size + 'q' + Config.Media.Photo.quality +
       (animated ? 'anim' : '') +
       (Config.Media.Photo.smartSubsample ? 'cs' : '') +
-      PhotoProcessing.CONVERTED_EXTENSION;
+      PhotoProcessing.convertedExtension(fileName);
+  }
+
+  /**
+   * Photo thumbnails are AVIF: much smaller at the same look. Videos (ffmpeg writes their frame) and animated gifs stay WebP.
+   */
+  private static convertedExtension(fileName: string): string {
+    const animated = Config.Media.Photo.animateGif && fileName.toLowerCase().endsWith('.gif');
+    return PhotoProcessing.avifThumbnails && !animated && PhotoProcessing.isPhoto(fileName)
+      ? '.avif' : '.webp';
   }
 
   /**
@@ -77,9 +89,6 @@ export class PhotoProcessing {
       )
     );
 
-    if (path.extname(convertedPath) !== PhotoProcessing.CONVERTED_EXTENSION) {
-      return false;
-    }
     let nextIndex = convertedPath.lastIndexOf('_') + 1;
 
     const sizeStr = convertedPath.substring(
@@ -94,6 +103,10 @@ export class PhotoProcessing {
       (size + '').length !== sizeStr.length ||
       (Config.Media.Photo.thumbnailSizes.indexOf(size) === -1)
     ) {
+      return false;
+    }
+
+    if (path.extname(convertedPath) !== PhotoProcessing.convertedExtension(path.basename(origFilePath))) {
       return false;
     }
 

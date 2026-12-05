@@ -2,6 +2,10 @@ import {expect} from 'chai';
 import {Config} from '../../../../../src/common/config/private/Config';
 import {ProjectPath} from '../../../../../src/backend/ProjectPath';
 import * as path from 'node:path';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import sharp from 'sharp';
+import {MediaRendererInput, PhotoWorker, ThumbnailSourceType} from '../../../../../src/backend/model/fileaccess/PhotoWorker';
 import {PhotoProcessing} from '../../../../../src/backend/model/fileaccess/fileprocessing/PhotoProcessing';
 import {TestHelper} from '../../../../TestHelper';
 
@@ -56,6 +60,60 @@ describe('PhotoProcessing', () => {
       .isValidConvertedPath(PhotoProcessing.generateConvertedPath(photoPath, 30)))
       .to.be.false;
 
+  });
+
+  describe('AVIF thumbnails', () => {
+    afterEach(() => {
+      PhotoProcessing.avifThumbnails = false;
+    });
+
+    it('should make photo thumbnails AVIF and keep videos and animated gifs WebP', async () => {
+      TestHelper.resetConfig();
+      Config.Media.Photo.thumbnailSizes = [320, 1080, 1600];
+      Config.Media.Photo.animateGif = true;
+      PhotoProcessing.avifThumbnails = true;
+      ProjectPath.ImageFolder = path.join(__dirname, './../../../assets');
+      const photoPath = path.join(ProjectPath.ImageFolder, 'test_png.png');
+      const gifPath = path.join(ProjectPath.ImageFolder, 'earth.gif');
+
+      expect(path.extname(PhotoProcessing.generateConvertedPath(photoPath, 320))).to.equal('.avif');
+      expect(path.extname(PhotoProcessing.generateConvertedPath(photoPath, 1080))).to.equal('.avif');
+      expect(path.extname(PhotoProcessing.generateConvertedPath(photoPath, 1600))).to.equal('.avif');
+      expect(path.extname(PhotoProcessing.generateConvertedPath(gifPath, 1600))).to.equal('.webp');
+      expect(path.extname(PhotoProcessing.generateConvertedPath('video.mp4', 1080))).to.equal('.webp');
+
+      for (const size of Config.Media.Photo.thumbnailSizes) {
+        expect(await PhotoProcessing.isValidConvertedPath(PhotoProcessing.generateConvertedPath(photoPath, size))).to.be.true;
+      }
+      // a WebP thumbnail made before the switch is stale, so the cleaning job removes it
+      const oldWebP = PhotoProcessing.generateConvertedPath(photoPath, 1080).replace(/\.avif$/, '.webp');
+      expect(await PhotoProcessing.isValidConvertedPath(oldWebP)).to.be.false;
+
+      PhotoProcessing.avifThumbnails = false;
+      expect(path.extname(PhotoProcessing.generateConvertedPath(photoPath, 1080))).to.equal('.webp');
+    });
+
+    it('should render an AVIF thumbnail', async () => {
+      const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'avif-thumbnail-'));
+      try {
+        const outPath = path.join(outDir, 'preview ű.avif');
+        await PhotoWorker.render({
+          type: ThumbnailSourceType.Photo,
+          mediaPath: path.join(__dirname, './../../../assets/test_png.png'),
+          size: 1080,
+          outPath,
+          makeSquare: false,
+          useLanczos3: true,
+          quality: 80,
+          smartSubsample: true,
+          sharpOptions: {},
+          animate: false
+        } as MediaRendererInput);
+        expect((await sharp(outPath).metadata()).compression).to.equal('av1');
+      } finally {
+        fs.rmSync(outDir, {recursive: true, force: true});
+      }
+    });
   });
 
 });

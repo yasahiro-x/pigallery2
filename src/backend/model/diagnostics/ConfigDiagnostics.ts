@@ -16,6 +16,7 @@ import {ConfigClassBuilder} from 'typeconfig/node';
 import {Config} from '../../../common/config/private/Config';
 import {SupportedFormats} from '../../../common/SupportedFormats';
 import {MediaRendererInput, PhotoWorker, ThumbnailSourceType} from '../fileaccess/PhotoWorker';
+import {PhotoProcessing} from '../fileaccess/fileprocessing/PhotoProcessing';
 
 const LOG_TAG = '[ConfigDiagnostics]';
 
@@ -103,6 +104,11 @@ export class ConfigDiagnostics {
     const sharp = require('sharp') as typeof import('sharp');
     sharp();
     ConfigDiagnostics.testLibvipsVersion(ConfigDiagnostics.getSharpPackageJson().config.libvips, sharp.versions.vips);
+  }
+
+  static async testAvifEncoding(): Promise<void> {
+    const sharp = require('sharp') as typeof import('sharp');
+    await sharp({create: {width: 8, height: 8, channels: 3, background: '#000'}}).avif({effort: 0}).toBuffer();
   }
 
   /**
@@ -375,6 +381,13 @@ export class ConfigDiagnostics {
         err
       );
       process.exit(1);
+    }
+
+    try {
+      await ConfigDiagnostics.testAvifEncoding();
+      PhotoProcessing.avifThumbnails = true;
+    } catch (ex) {
+      Logger.warn(LOG_TAG, 'libvips can not encode AVIF, so the photo thumbnails stay WebP:', String(ex));
     }
 
     try {

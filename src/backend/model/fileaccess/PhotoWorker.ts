@@ -177,7 +177,16 @@ export class ImageRendererFactory {
       });
     }
     let processedImg: sharp.Sharp;
-    if ((input as MediaRendererInput).mediaPath) {
+    if ((input as MediaRendererInput).mediaPath && input.outPath?.endsWith('.avif')) {
+      processedImg = image.avif({
+        // AVIF's quality scale is lower: 50 looks like WebP 80, but below 55 it smears thin lines of drawings
+        quality: Math.max(1, input.quality - 25),
+        // 3: ~20% slower than 2 for sharper edges; 4 is 4x slower
+        effort: 3,
+        // full-resolution colour keeps coloured lines and flat colour edges of drawings sharp
+        chromaSubsampling: (input as MediaRendererInput).smartSubsample ? '4:4:4' : '4:2:0'
+      });
+    } else if ((input as MediaRendererInput).mediaPath) {
       processedImg = image.webp({
         // sharp's default: 6 (the slowest) took much more CPU for files only a few percent smaller
         effort: 4,
