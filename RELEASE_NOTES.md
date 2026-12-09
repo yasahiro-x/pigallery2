@@ -15,7 +15,7 @@ Write for users, keep it short, link issues and PRs in full: [#1234](https://git
 
 ## Main new features
 - The lightbox never shows a photo blurrier than the screen (rewrite fork): it loads the smallest preview with at least as many pixels as the photo takes on the screen, and the original when no preview has that many (`Gallery.Lightbox.loadFullImageIfPreviewTooSmall`, on by default). Before, it took the closest preview size, which could be smaller, and loaded the original only on screens over twice the largest preview
-- Admins can delete a photo or video from the lightbox (rewrite fork): the trash can next to the info button deletes the file from the disk, with its thumbnails, its `.xmp` sidecar and its database entry, after a confirmation. On a read-only photo folder (e.g. a read-only Docker volume) it shows an error and changes nothing
+- Admins can delete a photo or video from the lightbox (rewrite fork): the trash can next to the info button (or the Delete key) deletes the file from the disk, with its thumbnails, its `.xmp` sidecar and its database entry, after a confirmation. On a read-only photo folder (e.g. a read-only Docker volume) it shows an error and changes nothing
 - JPEG XL (`.jxl`) photos are supported, if the libvips of your install can read them (PiGallery2 checks this at startup) [#1135](https://github.com/bpatrik/pigallery2/issues/1135)
 
 ## Under the hood

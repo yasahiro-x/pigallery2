@@ -44,7 +44,9 @@ test.describe('Delete', () => {
     await expect(dialog).toHaveCount(0);
     expect(fs.existsSync(path.join(MEDIA, dir, 'first.jpg'))).toBe(true);
 
-    await page.locator('app-lightbox-controls #delete-media').click();
+    // the Delete key asks with the same dialog
+    await page.keyboard.press('Delete');
+    await expect(dialog).toContainText('first.jpg');
     const deleted = page.waitForResponse(res => res.request().method() === 'DELETE');
     await dialog.getByRole('button', {name: 'Delete'}).click();
     expect((await deleted).ok()).toBe(true);

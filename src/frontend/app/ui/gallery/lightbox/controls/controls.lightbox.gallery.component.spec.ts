@@ -339,6 +339,32 @@ describe('ControlsLightboxComponent', () => {
       expect(deleted).toHaveBeenCalledTimes(1);
     });
 
+    it('should not show the dialog for the delete key to a non-admin', () => {
+      create();
+      key('Delete');
+      expect(document.querySelector('modal-container')).toBeNull();
+    });
+
+    it('should ask with the same dialog for the Delete and the Backspace (Mac delete) key', () => {
+      (TestBed.inject(AuthenticationService) as unknown as MockAuthenticationService).isAdmin.set(true);
+      create();
+      const deleted = vi.fn<() => void>();
+      component.deleteMedia.subscribe(deleted);
+
+      for (const k of ['Delete', 'Backspace']) {
+        key(k);
+        expect(document.querySelector('modal-container .modal-body')!.textContent).toContain('autumn hike.jpg');
+        // a second press while the dialog is open does not open another one
+        key(k);
+        expect(document.querySelectorAll('modal-container')).toHaveLength(1);
+        expect(deleted).not.toHaveBeenCalled();
+        modalButton('.btn-secondary')!.click();
+      }
+      key('Delete');
+      modalButton('.btn-danger')!.click();
+      expect(deleted).toHaveBeenCalledTimes(1);
+    });
+
     it('should not delete when cancelled', () => {
       (TestBed.inject(AuthenticationService) as unknown as MockAuthenticationService).isAdmin.set(true);
       create();

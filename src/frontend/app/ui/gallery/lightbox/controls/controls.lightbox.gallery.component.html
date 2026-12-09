@@ -23,8 +23,8 @@
 
       @if (canDelete()) {
         <div role="button" tabindex="-1" id="delete-media" class="highlight control-button"
-          (click)="askDelete(deleteConfirm)"
-          title="Delete" i18n-title>
+          (click)="askDelete()"
+          title="Delete, key: Delete" i18n-title>
           <ng-icon size="0.85em" name="ionTrashOutline" />
         </div>
       }

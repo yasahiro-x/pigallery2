@@ -56,6 +56,7 @@ export class ControlsLightboxComponent implements OnDestroy {
   readonly deleteMedia = output();
   // only admins may delete media (the server checks it too)
   readonly canDelete = this.authService.isAdmin;
+  private readonly deleteConfirm = viewChild.required<TemplateRef<unknown>>('deleteConfirm');
   // prevLoops / nextLoops: the previous / next photo is the last / first one (first / last photo with loop on)
   readonly navigation = input<{ hasPrev: boolean, hasNext: boolean, prevLoops?: boolean, nextLoops?: boolean }>({hasPrev: true, hasNext: true});
   readonly nextButton = computed((): { icon: string, title: string } => this.navigation().nextLoops ?
@@ -217,9 +218,9 @@ export class ControlsLightboxComponent implements OnDestroy {
     this.setZoom(this.zoom() - this.zoom() / 10);
   }
 
-  askDelete(confirm: TemplateRef<unknown>): void {
+  askDelete(): void {
     this.pauseClicked();
-    this.deleteModalRef = this.modalService.show(confirm, {class: 'lightbox-modal'});
+    this.deleteModalRef = this.modalService.show(this.deleteConfirm(), {class: 'lightbox-modal'});
   }
 
   hideDeleteModal(): void {
@@ -270,6 +271,12 @@ export class ControlsLightboxComponent implements OnDestroy {
       case 'l':
       case 'L':
         this.lightboxService.setLoopVideos(!this.lightboxService.loopVideos());
+        break;
+      case 'Delete':
+      case 'Backspace': // the delete key of a Mac keyboard
+        if (this.canDelete()) {
+          this.askDelete();
+        }
         break;
       case 'Escape': // escape
         this.closed.emit();
