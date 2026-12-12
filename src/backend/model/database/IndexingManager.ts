@@ -434,8 +434,8 @@ export class IndexingManager {
     await this.saveChunk(photoRepository, mediaChange.insertP, 100);
     await this.saveChunk(videoRepository, mediaChange.insertV, 100);
 
-    // what is left was not found on the disk anymore
-    await mediaRepository.remove([...indexedMediaByName.values()]);
+    // what is left was not found on the disk anymore; chunked: SQLite allows at most 1000 ORed ids
+    await mediaRepository.remove([...indexedMediaByName.values()], {chunk: 100});
   }
 
   private checkSavingReady(): void {

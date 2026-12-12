@@ -656,6 +656,23 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
       .leftJoinAndSelect('c.directory', 'd').getMany()).map(c => c.directory.name)).to.deep.equal([parent.name]);
   });
 
+  it('should remove more than a thousand photos of a folder at once', async () => {
+    const im = new IndexingManagerTest();
+    const parent = TestHelper.getRandomizedDirectoryEntry();
+    const kept = TestHelper.getRandomizedPhotoEntry(parent, 'kept', 0);
+    for (let i = 0; i < 1100; i++) {
+      TestHelper.getRandomizedPhotoEntry(parent, 'removed' + i, 0);
+    }
+    DirectoryDTOUtils.removeReferences(parent);
+    await im.saveToDB(Utils.clone(parent) as ParentDirectoryDTO);
+
+    parent.media = [kept];
+    await im.saveToDB(Utils.clone(parent) as ParentDirectoryDTO);
+
+    const repository = (await SQLConnection.getConnection()).getRepository(MediaEntity);
+    expect((await repository.find()).map(m => m.name)).to.deep.equal([kept.name]);
+  }).timeout(30000);
+
   it('should remove the cover pointing to a removed photo', async () => {
     const gm = new GalleryManagerTest();
     const im = new IndexingManagerTest();
