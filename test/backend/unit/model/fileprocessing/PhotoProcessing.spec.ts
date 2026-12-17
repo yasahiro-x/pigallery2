@@ -116,4 +116,35 @@ describe('PhotoProcessing', () => {
     });
   });
 
+  it('should fit very tall and very wide photos into the 16383 px limit of WebP and AVIF', async () => {
+    const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'long-photo-'));
+    try {
+      const tallPath = path.join(outDir, 'tall.png');
+      const widePath = path.join(outDir, 'wide.png');
+      const background = {r: 255, g: 255, b: 255};
+      await sharp({create: {width: 1000, height: 24000, channels: 3, background}}).png().toFile(tallPath);
+      await sharp({create: {width: 24000, height: 1000, channels: 3, background}}).png().toFile(widePath);
+      for (const [mediaPath, ext] of [[tallPath, 'webp'], [tallPath, 'avif'], [widePath, 'webp']]) {
+        const outPath = path.join(outDir, path.basename(mediaPath) + '.' + ext);
+        await PhotoWorker.render({
+          type: ThumbnailSourceType.Photo,
+          mediaPath,
+          size: 1440,
+          outPath,
+          makeSquare: false,
+          useLanczos3: true,
+          quality: 80,
+          smartSubsample: true,
+          sharpOptions: {},
+          animate: false
+        } as MediaRendererInput);
+        const {width, height} = await sharp(outPath).metadata();
+        expect(Math.max(width, height), outPath).to.equal(16383);
+        expect(Math.min(width, height), outPath).to.be.closeTo(683, 1);
+      }
+    } finally {
+      fs.rmSync(outDir, {recursive: true, force: true});
+    }
+  });
+
 });

@@ -160,13 +160,17 @@ export class ImageRendererFactory {
       image.extract(input.cut);
     }
     if (input.makeSquare === false) {
+      // WebP's largest side (AVIF's is 16384): very long images (e.g. comics) are fit to it instead of the size
+      const maxSide = 16383;
       if (metadata.height > metadata.width) {
-        image.resize(Math.min(input.size, metadata.width), null, {
+        image.resize(Math.min(input.size, metadata.width), maxSide, {
           kernel,
+          fit: 'inside',
         });
       } else {
-        image.resize(null, Math.min(input.size, metadata.height), {
+        image.resize(maxSide, Math.min(input.size, metadata.height), {
           kernel,
+          fit: 'inside',
         });
       }
     } else {
