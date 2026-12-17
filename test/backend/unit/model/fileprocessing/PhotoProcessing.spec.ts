@@ -116,6 +116,30 @@ describe('PhotoProcessing', () => {
     });
   });
 
+  it('should make a still thumbnail of the first frame of an animated WebP', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'animated-webp-'));
+    try {
+      ProjectPath.ImageFolder = path.join(dir, 'images');
+      ProjectPath.TranscodedFolder = path.join(dir, 'transcoded');
+      fs.mkdirSync(ProjectPath.ImageFolder);
+      const webpPath = path.join(ProjectPath.ImageFolder, 'animated.webp');
+      const frame = (r: number) => sharp({create: {width: 60, height: 40, channels: 3, background: {r, g: 0, b: 0}}}).png().toBuffer();
+      await sharp(await Promise.all([frame(0), frame(128), frame(255)]), {join: {animated: true}}).webp().toFile(webpPath);
+      Config.Media.Photo.animateGif = true;
+      PhotoProcessing.avifThumbnails = true;
+      PhotoProcessing.init();
+
+      const outPath = await PhotoProcessing.generateThumbnail(webpPath, 240, ThumbnailSourceType.Photo, false);
+
+      const {width, height, pages} = await sharp(outPath).metadata();
+      expect([width, height, pages ?? 1]).to.deep.equal([60, 40, 1]);
+    } finally {
+      PhotoProcessing.avifThumbnails = false;
+      ProjectPath.reset();
+      fs.rmSync(dir, {recursive: true, force: true});
+    }
+  });
+
   it('should fit very tall and very wide photos into the 16383 px limit of WebP and AVIF', async () => {
     const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'long-photo-'));
     try {

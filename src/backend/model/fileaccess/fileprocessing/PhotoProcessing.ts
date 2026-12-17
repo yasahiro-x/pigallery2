@@ -210,7 +210,8 @@ export class PhotoProcessing {
       quality: Config.Media.Photo.quality,
       smartSubsample: Config.Media.Photo.smartSubsample,
       sharpOptions: Config.Media.Photo.sharpOptions,
-      animate: Config.Media.Photo.animateGif
+      // only gifs keep their animation (in a WebP); other animated photos get their first frame, like generateConvertedFileName expects
+      animate: Config.Media.Photo.animateGif && path.extname(mediaPath).toLowerCase() === '.gif'
     } as MediaRendererInput;
 
     const outDir = path.dirname(outPath);
