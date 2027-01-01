@@ -34,6 +34,9 @@ export class ProjectedDirectoryCacheEntity implements DirectoryCacheDTO {
   @Column('bigint', {nullable: true, transformer: {from: (v: string | null) => v == null ? null : parseInt(v, 10), to: (v: unknown) => v}})
   youngestMedia!: number | null;
 
+  @Column('bigint', {nullable: true, transformer: {from: (v: string | null) => v == null ? null : parseInt(v, 10), to: (v: unknown) => v}})
+  lastMediaModification?: number | null;
+
   @ManyToOne(() => MediaEntity, {onDelete: 'SET NULL', nullable: true})
   cover!: MediaEntity;
 

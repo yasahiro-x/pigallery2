@@ -127,7 +127,7 @@ export class ProjectedCacheManager implements IObjectManager {
     const oldestMedia: number | null = agg?.oldest != null ? parseInt(String(agg.oldest), 10) : null;
     const youngestMedia: number | null = agg?.youngest != null ? parseInt(String(agg.youngest), 10) : null;
 
-    // Compute recursive media count under projection (includes children) using single SQL query
+    // Compute recursive media count and newest modification under projection (includes children) using single SQL query
     const recQb = mediaRepo
       .createQueryBuilder('media')
       .innerJoin('media.directory', 'directory')
@@ -151,8 +151,11 @@ export class ProjectedCacheManager implements IObjectManager {
     if (session.projectionQuery) {
       recQb.andWhere(session.projectionQuery);
     }
-    const aggRec = await recQb.select(['COUNT(*) as cnt']).getRawOne<{ cnt: RawNumber }>();
+    const aggRec = await recQb
+      .select(['COUNT(*) as cnt', 'MAX(media.metadata.modificationDate) as modified'])
+      .getRawOne<{ cnt: RawNumber, modified: RawNumber }>();
     const recursiveMediaCount = aggRec?.cnt != null ? parseInt(String(aggRec.cnt), 10) : 0;
+    const lastMediaModification: number | null = aggRec?.modified != null ? parseInt(String(aggRec.modified), 10) : null;
 
 
     // Compute cover respecting projection
@@ -178,6 +181,7 @@ export class ProjectedCacheManager implements IObjectManager {
 
     row.mediaCount = mediaCount || 0;
     row.recursiveMediaCount = recursiveMediaCount || 0;
+    row.lastMediaModification = lastMediaModification;
     row.oldestMedia = oldestMedia ?? null;
     row.youngestMedia = youngestMedia ?? null;
     row.cover = coverMedia as MediaEntity; // only its id is saved

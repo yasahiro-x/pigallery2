@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {ContentWrapper, ContentWrapperUtils} from '../../../src/common/entities/ContentWrapper';
 import {TestHelper} from '../../TestHelper';
-import {DirectoryPathDTO, ParentDirectoryDTO} from '../../../src/common/entities/DirectoryDTO';
+import {DirectoryDTOUtils, DirectoryPathDTO, ParentDirectoryDTO} from '../../../src/common/entities/DirectoryDTO';
 import {SearchResultDTO} from '../../../src/common/entities/SearchResultDTO';
 import {SearchQueryTypes, TextSearch} from '../../../src/common/entities/SearchQueryDTO';
 import {Utils} from '../../../src/common/Utils';
@@ -91,6 +91,13 @@ describe('ContentWrapper', () => {
 
     const cw = ContentWrapperUtils.build(null, sr);
     expect(ContentWrapperUtils.unpack(ContentWrapperUtils.pack(Utils.clone(cw)))).to.deep.equals(cleanUpCW(cw));
+  });
+
+  it('should not send the modification date of the media', () => {
+    const dir = TestHelper.getDirectoryEntry();
+    TestHelper.getPhotoEntry(dir).metadata.modificationDate = 1234567890;
+    DirectoryDTOUtils.removeReferences(dir);
+    expect(JSON.stringify(ContentWrapperUtils.pack(ContentWrapperUtils.build(dir)))).to.not.contain('1234567890');
   });
 
   describe('equals', () => {

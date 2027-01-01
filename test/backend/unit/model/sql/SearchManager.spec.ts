@@ -1955,6 +1955,19 @@ describe('SearchManager', (sqlHelper: DBTestHelper) => {
         } as SearchResultDTO));
 
       });
+      // crosses the month boundary on the first day of a month, like last-1-days:every-year on the 1st of January
+      it('last-1-days:every-month', async () => {
+        const names = async (negate: boolean): Promise<string[]> => (await sm.search(DBTestHelper.defaultSession, {
+          daysLength: 1,
+          negate,
+          frequency: DatePatternFrequency.every_month,
+          type: SearchQueryTypes.date_pattern
+        } as DatePatternSearch)).media.map(m => m.name);
+
+        // the day of the month of the older photos depends on today
+        expect(await names(false)).to.include.members([p.name, p7.name]).and.not.include(p2.name);
+        expect(await names(true)).to.include(p2.name).and.not.include(p.name).and.not.include(p7.name);
+      });
       it('last-32-days:every-month', async () => {
         const query = {
           daysLength: 32,

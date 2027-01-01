@@ -220,6 +220,11 @@ export class GalleryNavigatorComponent {
         : 0) ?? 0;
   });
 
+  public readonly hasDirectories = computed((): boolean => {
+    const c = this.contentLoaderService.content();
+    return !!(c?.directory ?? c?.searchResult)?.directories?.length;
+  });
+
   // Sorting and grouping by directory only makes sense if media from several directories is shown
   public readonly visibleSortingByTypes = computed(() =>
     this.sortingByTypes.filter((t) => t.key !== SortByTypes.Directory || this.isSearch())

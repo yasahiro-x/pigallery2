@@ -34,6 +34,7 @@ export class GalleryCacheService {
   private static readonly SORTING_PREFIX = 'SORTING:';
   private static readonly GROUPING_PREFIX = 'GROUPING:';
   private static readonly GRID_SIZE_PREFIX = 'GRID_SIZE:';
+  private static readonly RECENT_FOLDERS_FIRST = 'RECENT_FOLDERS_FIRST';
   private static readonly VERSION = 'VERSION';
   private static readonly USER = 'USER';
   private static readonly SLIDESHOW_SPEED = 'SLIDESHOW_SPEED';
@@ -203,6 +204,20 @@ export class GalleryCacheService {
         key += cw?.directory?.path + '/' + cw?.directory?.name;
       }
       localStorage.setItem(key, JSON.stringify(sorting));
+    } catch (e) {
+      this.reset();
+      console.error(e);
+    }
+  }
+
+  /** One choice for all folders and search results, unlike the sorting of the media */
+  public getRecentFoldersFirst(): boolean {
+    return localStorage.getItem(GalleryCacheService.RECENT_FOLDERS_FIRST) === 'true';
+  }
+
+  public setRecentFoldersFirst(recentFirst: boolean): void {
+    try {
+      localStorage.setItem(GalleryCacheService.RECENT_FOLDERS_FIRST, String(recentFirst));
     } catch (e) {
       this.reset();
       console.error(e);

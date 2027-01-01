@@ -81,6 +81,7 @@ interface PackedMetadata {
   s?: number;
   creationDate?: number;
   t?: number; // in seconds
+  modificationDate?: number | null; // dropped
   creationDateOffset?: string;
   o?: number; // in minutes
   rating?: RatingTypes;
@@ -436,6 +437,7 @@ export class ContentWrapperUtils {
 
       metadata.t = metadata.creationDate! / 1000; // skip millies
       delete metadata.creationDate;
+      delete metadata.modificationDate; // the client only needs it per directory (see lastMediaModification)
 
       if (metadata.creationDateOffset) {
         metadata.o = Utils.getOffsetMinutes(metadata.creationDateOffset); // offset in minutes

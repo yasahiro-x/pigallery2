@@ -5134,7 +5134,7 @@
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/frontend/app/ui/gallery/navigator/sorting.service.ts</context>
-          <context context-type="linenumber">125</context>
+          <context context-type="linenumber">132</context>
         </context-group>
         <target>Home</target>
       </trans-unit>
@@ -5585,15 +5585,44 @@
         </context-group>
         <target>Raggruppamento</target>
       </trans-unit>
+      <trans-unit id="1205037876874222931" datatype="html">
+        <source>Folders</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/frontend/app/ui/gallery/navigator/navigator.gallery.component.html</context>
+          <context context-type="linenumber">166,167</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/frontend/app/ui/settings/gallery-statistic/gallery-statistic.component.html</context>
+          <context context-type="linenumber">6</context>
+        </context-group>
+        <target state="translated">Cartelle</target>
+        <target>Cartelle</target>
+      </trans-unit>
+      <trans-unit id="3732803970253518242" datatype="html">
+        <source>Same as photos</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/frontend/app/ui/gallery/navigator/navigator.gallery.component.html</context>
+          <context context-type="linenumber">173,174</context>
+        </context-group>
+        <target>Same as photos</target>
+      </trans-unit>
+      <trans-unit id="2764029112806590675" datatype="html">
+        <source>Recently modified first</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/frontend/app/ui/gallery/navigator/navigator.gallery.component.html</context>
+          <context context-type="linenumber">181,182</context>
+        </context-group>
+        <target>Recently modified first</target>
+      </trans-unit>
       <trans-unit id="53284904959011055" datatype="html">
         <source>Grid size</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/frontend/app/ui/gallery/navigator/navigator.gallery.component.html</context>
-          <context context-type="linenumber">168</context>
+          <context context-type="linenumber">189</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">src/frontend/app/ui/gallery/navigator/navigator.gallery.component.html</context>
-          <context context-type="linenumber">178,179</context>
+          <context context-type="linenumber">199,200</context>
         </context-group>
         <target>Dimensione della griglia</target>
       </trans-unit>
@@ -6271,15 +6300,6 @@
         </context-group>
         <target state="translated"> Statistiche: </target>
         <target> Statistiche:</target>
-      </trans-unit>
-      <trans-unit id="1205037876874222931" datatype="html">
-        <source>Folders</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/frontend/app/ui/settings/gallery-statistic/gallery-statistic.component.html</context>
-          <context context-type="linenumber">6</context>
-        </context-group>
-        <target state="translated">Cartelle</target>
-        <target>Cartelle</target>
       </trans-unit>
       <trans-unit id="8405309693308875139" datatype="html">
         <source>Photos</source>

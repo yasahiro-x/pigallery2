@@ -12,6 +12,7 @@ import {SubDirectoryDTO} from '../../../../../common/entities/DirectoryDTO';
 
 // stores the sorting and grouping per folder, like the localStorage based cache
 class FakeGalleryCacheService {
+  recentFoldersFirst = false;
   sorting = new Map<string, SortingMethod>();
   grouping = new Map<string, GroupingMethod>();
 
@@ -33,6 +34,14 @@ class FakeGalleryCacheService {
 
   setGrouping(cw: ContentWrapper, g: GroupingMethod): void {
     this.grouping.set(FakeGalleryCacheService.key(cw), g);
+  }
+
+  getRecentFoldersFirst(): boolean {
+    return this.recentFoldersFirst;
+  }
+
+  setRecentFoldersFirst(v: boolean): void {
+    this.recentFoldersFirst = v;
   }
 
   removeSorting(cw: ContentWrapper): void {
@@ -253,6 +262,35 @@ describe('GallerySortingService', () => {
         }
         expect(dirs({method: SortByTypes.Name, ascending: false})).toEqual(['Zurich', 'Évian', 'Aspen', 'Árvíztűrő']);
       });
+    });
+
+    it('should sort the recently modified folders first, without changing the order of the photos', () => {
+      const sorted = (s: SortingMethod) => {
+        const c = service.applySorting({
+          ...dc,
+          media: [...dc.media],
+          directories: [['Zurich', null], ['Aspen', 1000], ['Lake', 3000], ['Évian', null], ['Budapest', 3000]]
+            .map(([name, lastMediaModification]) => ({name, cache: {lastMediaModification}} as SubDirectoryDTO))
+        }, s, noGrouping)!;
+        return {directories: c.directories.map(d => d.name), media: c.mediaGroups.map(g => g.media.map(m => m.name))};
+      };
+      for (const ascending of [true, false]) {
+        const s = {method: SortByTypes.Name, ascending};
+        service.setRecentFoldersFirst(false);
+        const before = sorted(s);
+        service.setRecentFoldersFirst(true);
+        // the folders without a known date are the last ones
+        expect(sorted(s)).toEqual({directories: ['Budapest', 'Lake', 'Aspen', 'Évian', 'Zurich'], media: before.media});
+      }
+      expect(cache.recentFoldersFirst).toBe(true);
+    });
+
+    // the folder list only renders again for a new array
+    it('should not sort the folders in place', () => {
+      const directories = ['Lake', 'Aspen'].map(name => ({name} as SubDirectoryDTO));
+      const sorted = service.applySorting({...dc, media: [...dc.media], directories}, {method: SortByTypes.Name, ascending: true}, noGrouping)!;
+      expect(sorted.directories.map(d => d.name)).toEqual(['Aspen', 'Lake']);
+      expect(directories.map(d => d.name)).toEqual(['Lake', 'Aspen']);
     });
 
     it('should shuffle the same way for the same content', () => {

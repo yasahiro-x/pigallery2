@@ -104,6 +104,8 @@ export class MediaMetadataEntity implements MediaMetadata {
   })
   creationDateOffset?: string;
 
+  @Column('bigint', {nullable: true, transformer: {from: (v: string | null) => v == null ? null : parseInt(v, 10), to: (v: unknown) => v}})
+  modificationDate?: number | null;
 
   @Column('bigint', {unsigned: true, transformer: {from: (v: string | null) => v == null ? null : parseInt(v, 10), to: (v: unknown) => v}})
   fileSize!: number;
