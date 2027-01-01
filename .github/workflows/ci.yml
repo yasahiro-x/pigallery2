@@ -4,6 +4,7 @@ on:
     branches:
       - master
       - experimental
+      - rewrite
   # Other branches: run manually (workflow_dispatch) or open a PR
   push:
     branches:
