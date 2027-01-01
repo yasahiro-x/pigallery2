@@ -93,7 +93,9 @@ export class GalleryLightboxComponent implements OnDestroy {
   readonly blackCanvasOpacity = signal(0);
   readonly infoPanelVisible = signal(false);
   readonly infoPanelWidth = signal(0);
-  readonly animating = signal(false);
+  // a photo loads while the lightbox opens; a video waits for the animation, as it starts playing right away
+  readonly loadMedia = computed((): boolean =>
+    this.isOpen() || (this.status() === LightboxStates.Opening && !!this.activePhoto()?.isPhoto()));
   readonly photoFrameDim = signal({width: 1, height: 1, aspect: 1});
   readonly videoSourceError = signal(false);
   readonly zoom = signal(1);
@@ -112,31 +114,9 @@ export class GalleryLightboxComponent implements OnDestroy {
     const photoId = this.photoId();
     return photoId === null ? -1 : this.indexById().get(photoId) ?? -1;
   });
-  readonly prevMedia = computed((): MediaDTO | null => {
-    const media = this.media();
-    const index = this.activeIndex();
-    if (!media || index === -1) {
-      return null;
-    }
-    if (index > 0) {
-      return media[index - 1];
-    }
-    // a single photo has nothing to loop to
-    return this.lightboxService.loopSlideshow() && media.length > 1 ? media[media.length - 1] : null;
-  });
+  readonly prevMedia = computed((): MediaDTO | null => this.mediaAt(-1));
   readonly hasPrev = computed((): boolean => !!this.prevMedia());
-  readonly nextMedia = computed((): MediaDTO | null => {
-    const media = this.media();
-    const index = this.activeIndex();
-    if (!media || index === -1) {
-      return null;
-    }
-    if (index + 1 < media.length) {
-      return media[index + 1];
-    }
-    // a single photo has nothing to loop to
-    return this.lightboxService.loopSlideshow() && media.length > 1 ? media[0] : null;
-  });
+  readonly nextMedia = computed((): MediaDTO | null => this.mediaAt(1));
   readonly hasNext = computed((): boolean => !!this.nextMedia());
   readonly navigation = computed(() => ({
     hasPrev: this.hasPrev(),
@@ -146,11 +126,10 @@ export class GalleryLightboxComponent implements OnDestroy {
     // the last photo with loop on: next starts over from the first one
     nextLoops: this.hasNext() && this.activeIndex() === (this.media()?.length ?? 0) - 1
   }));
-  // only used to preload the next photo, that is sized to the window: it does not need the grid's tile
-  readonly nextGridMedia = computed((): GridMedia | null => {
-    const media = this.nextMedia();
-    return media ? this.createGridMedia(media) : null;
-  });
+  // only used for preloading, that is sized to the window: these do not need the grid's tile
+  readonly nextGridMedia = computed((): GridMedia | null => this.gridMediaAt([1])[0] ?? null);
+  // the adjacent photos first, then the two after the next one
+  readonly preloadGridMedia = computed((): GridMedia[][] => [this.gridMediaAt([1, -1]), this.gridMediaAt([2, 3])]);
   readonly videoTranscodingNeeded = computed((): boolean => !!this.activePhoto()?.isVideoTranscodingNeeded());
 
   private infoPanelMaxWidth = 1000;
@@ -435,13 +414,11 @@ export class GalleryLightboxComponent implements OnDestroy {
   private openLightbox(gridMedia: GridMedia, rect: Dimension): void {
     const openCloseId = ++this.openCloseId;
     this.status.set(LightboxStates.Opening);
-    this.animating.set(true);
     this.animatePhoto(rect, this.calcLightBoxPhotoDimension(gridMedia.media))
       .addEventListener('finish', (): void => {
         if (openCloseId !== this.openCloseId) {
           return;
         }
-        this.animating.set(false);
         this.status.set(LightboxStates.Open);
       });
     this.animateLightbox({...rect, top: rect.top - PageHelper.ScrollY}, this.fullFrame());
@@ -465,7 +442,6 @@ export class GalleryLightboxComponent implements OnDestroy {
     this.resetZoom();
     this.status.set(LightboxStates.Closing);
     this.fullScreenService.exitFullScreen();
-    this.animating.set(true);
     this.blackCanvasOpacity.set(0);
 
     const activePhoto = this.activePhoto();
@@ -521,6 +497,27 @@ export class GalleryLightboxComponent implements OnDestroy {
       .catch((err) => {
         console.error(`Can't navigate to photo ${media.name}`, err);
       });
+  }
+
+  // the media this many steps from the open one; with loop on it goes around the ends, but never back to the open one
+  private mediaAt(offset: number): MediaDTO | null {
+    const media = this.media();
+    const index = this.activeIndex();
+    if (!media || index === -1) {
+      return null;
+    }
+    const target = index + offset;
+    if (!this.lightboxService.loopSlideshow()) {
+      return media[target] ?? null;
+    }
+    const looped = (target + media.length) % media.length;
+    return looped === index ? null : media[looped];
+  }
+
+  private gridMediaAt(offsets: number[]): GridMedia[] {
+    return offsets.map((o): MediaDTO | null => this.mediaAt(o))
+      .filter((m): m is MediaDTO => m !== null)
+      .map((m): GridMedia => this.createGridMedia(m));
   }
 
   // for a media whose tile is not rendered: sized to the lightbox frame

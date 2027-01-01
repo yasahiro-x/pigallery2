@@ -9,7 +9,7 @@
     }
 
     @if (isPhoto() && photoSrc()) {
-      <img
+      <img fetchpriority="high"
         [style.width.%]="imageSize().width"
         [style.height.%]="imageSize().height"
         [style.transform]="imageTransform()"

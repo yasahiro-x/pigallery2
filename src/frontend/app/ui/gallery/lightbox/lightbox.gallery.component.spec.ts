@@ -241,6 +241,36 @@ describe('GalleryLightboxComponent', () => {
     expect(component.activeIndex()).toBe(1);
   });
 
+  it('should load a photo while the lightbox opens, but a video only once it is open', async () => {
+    // an animation that never finishes
+    HTMLElement.prototype.animate = (): Animation => Object.assign(new EventTarget(), {cancel: vi.fn()}) as unknown as Animation;
+    const video = createMockPhoto('video.mp4', 3);
+    grid.media.set([...photos, video]);
+
+    await openPhoto('photo1.jpg');
+    expect(component.status()).toBe(LightboxStates.Opening);
+    expect(component.mediaElement().photoSrc()).not.toBeNull();
+
+    await openPhoto('video.mp4');
+    expect(component.status()).toBe(LightboxStates.Opening);
+    expect(fixture.nativeElement.querySelector('video')).toBeNull();
+  });
+
+  it('should preload the adjacent photos first, then the two after the next one', async () => {
+    const many = [1, 2, 3, 4, 5, 6].map(i => createMockPhoto('p' + i + '.jpg', i));
+    grid.media.set(many);
+    const names = (): string[][] => component.preloadGridMedia().map(batch => batch.map(m => m.media.name));
+
+    await openPhoto('p2.jpg');
+    expect(names()).toEqual([['p3.jpg', 'p1.jpg'], ['p4.jpg', 'p5.jpg']]);
+
+    await openPhoto('p5.jpg', {[QueryParams.gallery.lightbox.loopSlideshow]: 'false'});
+    expect(names()).toEqual([['p6.jpg', 'p4.jpg'], []]);
+
+    await openPhoto('p5.jpg', {[QueryParams.gallery.lightbox.loopSlideshow]: 'true'});
+    expect(names()).toEqual([['p6.jpg', 'p4.jpg'], ['p1.jpg', 'p2.jpg']]);
+  });
+
   it('should start slideshow when playback button is clicked', async () => {
     await openPhoto('photo1.jpg');
 
