@@ -1,4 +1,4 @@
-import {Component, ElementRef, computed, inject, input, linkedSignal, output, viewChild} from '@angular/core';
+import {Component, ElementRef, OnDestroy, computed, effect, inject, input, linkedSignal, output, untracked, viewChild} from '@angular/core';
 import {GridMedia} from '../../grid/GridMedia';
 import {MediaDTOUtils} from '../../../../../../common/entities/MediaDTO';
 import {DomSanitizer, SafeStyle} from '@angular/platform-browser';
@@ -12,13 +12,15 @@ import {LightboxService} from '../lightbox.service';
   templateUrl: './media.lightbox.gallery.component.html',
   imports: []
 })
-export class GalleryLightboxMediaComponent {
+export class GalleryLightboxMediaComponent implements OnDestroy {
   elementRef = inject(ElementRef);
   lightboxService = inject(LightboxService);
   private sanitizer = inject(DomSanitizer);
 
   readonly gridMedia = input<GridMedia | null>(null);
   readonly nextGridMedia = input<GridMedia | null>(null);
+  // preloaded once the current media is loaded: a batch starts when the one before it is done
+  readonly preloadGridMedia = input<GridMedia[][]>([]);
   readonly loadMedia = input(false); // prevents loading media
   readonly windowAspect = input(1);
   readonly zoom = input(1);
@@ -117,9 +119,19 @@ export class GalleryLightboxMediaComponent {
   readonly showThumbnail = computed((): boolean => !!this.gridMedia() && !this.mediaLoaded() && this.thumbnailSrc() !== null);
 
   private liveVideoTouchActive = false;
-  // the next media whose preload started and finished; the slideshow waits for it
-  private preloadingNext: GridMedia | null = null;
-  private preloadedNext: GridMedia | null = null;
+  // the started preloads by their url
+  private readonly preloads = new Map<string, HTMLImageElement>();
+
+  constructor() {
+    effect((): void => {
+      this.mediaKey();
+      untracked((): void => this.dropOldPreloads());
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.dropPreloads(new Set());
+  }
 
   public isRenderedMediaLoaded(): boolean {
     const gridMedia = this.gridMedia();
@@ -142,11 +154,9 @@ export class GalleryLightboxMediaComponent {
     if (!nextGridMedia || !nextGridMedia.isPhoto()) {
       return true;
     }
-    // the next media changed after the current one loaded (e.g. loop switched on at the last photo)
-    if (this.preloadingNext !== nextGridMedia) {
-      this.loadNextPhoto();
-    }
-    return this.preloadedNext === nextGridMedia;
+    // the next media can change after the current one loaded (e.g. loop switched on at the last photo)
+    this.preloadPhotos();
+    return this.preloads.get(this.fittingPhoto(nextGridMedia).src)?.complete ?? false;
   }
 
   public setVideoProgress(value: number): void {
@@ -261,7 +271,7 @@ export class GalleryLightboxMediaComponent {
     console.error(
       'Error: cannot load media for lightbox url: ' + this.photoSrc()
     );
-    this.loadNextPhoto();
+    this.preloadPhotos();
   }
 
   onPhotoError(): void {
@@ -275,7 +285,7 @@ export class GalleryLightboxMediaComponent {
   onImageLoad(): void {
     this.renderedMediaLoaded.set(true);
     this.mediaLoaded.set(true);
-    this.loadNextPhoto();
+    this.preloadPhotos();
   }
 
   onSourceError(): void {
@@ -284,35 +294,57 @@ export class GalleryLightboxMediaComponent {
   }
 
   /**
-   * Loads next photo to faster show it on navigation.
-   * Called after the current photo is loaded
-   * @private
+   * Preloads the photos around the current one, to show them faster on navigation.
+   * Called after the current photo is loaded, and again whenever a preload finishes.
    */
-  private loadNextPhoto(): void {
-    const nextGridMedia = this.nextGridMedia();
-    if (!nextGridMedia || !this.loadMedia()) {
+  private preloadPhotos(): void {
+    if (!this.loadMedia()) {
       return;
     }
-    // Videos do not support preloading
-    if (!nextGridMedia.isPhoto()) {
-      return;
-    }
-    this.preloadingNext = nextGridMedia;
-    // a new image for each preload, so an older one can't mark this one loaded
-    const image = new Image();
-    const done = (): void => {
-      if (this.preloadingNext === nextGridMedia) {
-        this.preloadedNext = nextGridMedia;
+    for (const batch of this.preloadGridMedia()) {
+      // Videos do not support preloading
+      const images = batch.filter((m): boolean => m.isPhoto()).map((m): HTMLImageElement => this.preloadPhoto(this.fittingPhoto(m).src));
+      if (images.some((image): boolean => !image.complete)) {
+        return;
       }
-    };
-    image.onload = done;
-    image.onerror = (): void => {
-      console.error('Cant preload:' + image.src);
-      done();
-    };
-    image.src = this.fittingPhoto(nextGridMedia).src;
-    if (image.complete) {
-      done();
+    }
+  }
+
+  private preloadPhoto(src: string): HTMLImageElement {
+    let image = this.preloads.get(src);
+    if (!image) {
+      image = new Image();
+      image.fetchPriority = 'low';
+      image.onload = (): void => this.preloadPhotos();
+      image.onerror = (): void => {
+        console.error('Cant preload:' + src);
+        this.preloadPhotos();
+      };
+      image.src = src;
+      this.preloads.set(src, image);
+    }
+    return image;
+  }
+
+  /**
+   * The media changed: its own preload goes on. The others must not slow it down, so they only stay if it is already loaded.
+   */
+  private dropOldPreloads(): void {
+    const src = this.photoSrc();
+    const keep = new Set(src === null ? [] : [src]);
+    if (src !== null && this.preloads.get(src)?.complete) {
+      this.preloadGridMedia().flat().forEach((m): Set<string> => keep.add(this.fittingPhoto(m).src));
+    }
+    this.dropPreloads(keep);
+  }
+
+  private dropPreloads(keep: Set<string>): void {
+    for (const [src, image] of this.preloads) {
+      if (!keep.has(src)) {
+        image.onload = image.onerror = null;
+        image.removeAttribute('src'); // aborts the request
+        this.preloads.delete(src);
+      }
     }
   }
 

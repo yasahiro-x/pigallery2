@@ -310,3 +310,120 @@ describe('GalleryLightboxMediaComponent - video source', () => {
     expect(source(video('Árvíztűrő.jpg'))).toBeNull();
   });
 });
+
+describe('GalleryLightboxMediaComponent - preloading', () => {
+  // an image whose load the test finishes
+  class FakeImage {
+    static started: FakeImage[] = [];
+    src = '';
+    complete = false;
+    fetchPriority = 'auto';
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+
+    constructor() {
+      FakeImage.started.push(this);
+    }
+
+    removeAttribute(name: string): void {
+      if (name === 'src') {
+        this.src = '';
+      }
+    }
+  }
+
+  let component: GalleryLightboxMediaComponent;
+  let fixture: ComponentFixture<GalleryLightboxMediaComponent>;
+
+  const media = (name: string): GridMedia => {
+    const gridMedia = makeGridMedia({name});
+    gridMedia.getSizedMediaPath = () => name;
+    gridMedia.getOriginalMediaPath = () => name;
+    return gridMedia;
+  };
+  // what loads or has loaded, in the order it started; an aborted image has no src
+  const requested = (): string[] => FakeImage.started.map(i => i.src).filter(src => src !== '');
+  const finish = (src: string, event: 'onload' | 'onerror' = 'onload'): void => {
+    const image = FakeImage.started.find(i => i.src === src)!;
+    image.complete = true;
+    image[event]?.();
+  };
+  const show = (current: string, next: string, preload: string[][]): void => {
+    fixture.componentRef.setInput('gridMedia', media(current));
+    fixture.componentRef.setInput('nextGridMedia', media(next));
+    fixture.componentRef.setInput('preloadGridMedia', preload.map(batch => batch.map(media)));
+    fixture.detectChanges();
+  };
+
+  beforeEach(async () => {
+    FakeImage.started = [];
+    vi.stubGlobal('Image', FakeImage);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await TestBed.configureTestingModule({
+      imports: [GalleryLightboxMediaComponent],
+      providers: [{provide: LightboxService, useClass: MockLightboxService}],
+    }).compileComponents();
+    fixture = TestBed.createComponent(GalleryLightboxMediaComponent);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('loadMedia', true);
+    show('3.jpg', '4.jpg', [['4.jpg', '2.jpg'], ['5.jpg', '6.jpg']]);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('should load the current photo, then the adjacent ones, then the rest', () => {
+    expect(requested()).toEqual([]);
+
+    component.onImageLoad();
+    expect(requested()).toEqual(['4.jpg', '2.jpg']);
+    expect(FakeImage.started.every(i => i.fetchPriority === 'low')).toBe(true);
+
+    finish('4.jpg');
+    expect(requested()).toEqual(['4.jpg', '2.jpg']);
+    finish('2.jpg', 'onerror'); // a broken photo does not hold up the rest
+    expect(requested()).toEqual(['4.jpg', '2.jpg', '5.jpg', '6.jpg']);
+  });
+
+  it('should not preload videos', () => {
+    show('3.jpg', '4.mp4', [['4.mp4', '2.jpg'], ['5.jpg']]);
+    component.onImageLoad();
+    expect(requested()).toEqual(['2.jpg']);
+    expect(component.isNextMediaLoaded()).toBe(true);
+  });
+
+  it('should tell when the next photo is loaded', () => {
+    component.onImageLoad();
+    expect(component.isNextMediaLoaded()).toBe(false);
+    finish('4.jpg');
+    expect(component.isNextMediaLoaded()).toBe(true);
+  });
+
+  it('should stop the other preloads while a new photo loads', () => {
+    component.onImageLoad();
+    show('4.jpg', '5.jpg', [['5.jpg', '3.jpg'], ['6.jpg', '7.jpg']]);
+    expect(requested()).toEqual(['4.jpg']); // the shown one goes on
+
+    component.onImageLoad();
+    expect(requested()).toEqual(['4.jpg', '5.jpg', '3.jpg']);
+  });
+
+  it('should keep the preloads that are still needed when the new photo is already loaded', () => {
+    component.onImageLoad();
+    finish('4.jpg');
+    finish('2.jpg');
+    show('4.jpg', '5.jpg', [['5.jpg', '3.jpg'], ['6.jpg', '7.jpg']]);
+    expect(requested()).toEqual(['4.jpg', '5.jpg', '6.jpg']);
+
+    component.onImageLoad();
+    expect(requested()).toEqual(['4.jpg', '5.jpg', '6.jpg', '3.jpg']);
+  });
+
+  it('should stop preloading when it is destroyed', () => {
+    component.onImageLoad();
+    fixture.destroy();
+    expect(requested()).toEqual([]);
+  });
+});
