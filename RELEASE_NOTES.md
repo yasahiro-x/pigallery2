@@ -54,6 +54,7 @@ Write for users, keep it short, link issues and PRs in full: [#1234](https://git
 - New default theme: `modern` (Settings → Gallery → Themes; `classic` is the old look): deeper colors, no tile borders, gradients behind the texts over photos and softer motion. The built-in themes (`classic`, `modern`) are always up to date and read-only in the settings; add a new theme to customize one. The look of the gallery is now set by CSS variables (e.g. `--item-radius`, `--overlay-background`), so custom themes can change it with a few lines.
 
 ## Bug fixes
+- The "every year" and "every month" date searches over the last day (e.g. `last-1-days:every-year`) find the photos again on the 1st of January and on the first day of a month (rewrite fork)
 - Videos that don't store their length (e.g. WebM clips recorded in a browser or by a screen recorder) get a thumbnail, made from their first frame (rewrite fork)
 - Subfolder covers whose thumbnails were not generated yet no longer stay grey until a page reload (rewrite fork): they load one after the other, like the photos, instead of all at once
 - The search suggestions show up while typing on keyboards that send no key events (e.g. Samsung's), not only now and then

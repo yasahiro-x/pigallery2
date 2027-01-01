@@ -778,7 +778,7 @@ export class SearchManager {
                 }
 
                 const dayOfYear = Utils.getDayOfYear(d);
-                addWhere('%m%d', dayOfYear - tq.daysLength < 0);
+                addWhere('%m%d', dayOfYear - tq.daysLength < 1); // days start from 1
                 break;
               case DatePatternFrequency.every_month:
                 if (tq.daysLength >= 31) { // trivial result includes all photos
@@ -787,7 +787,7 @@ export class SearchManager {
                   }
                   return q;
                 }
-                addWhere('%d', (new Date()).getUTCDate() - tq.daysLength < 0);
+                addWhere('%d', (new Date()).getUTCDate() - tq.daysLength < 1); // days start from 1
                 break;
               case DatePatternFrequency.every_week:
                 if (tq.daysLength >= 7) { // trivial result includes all photos
