@@ -31,6 +31,7 @@ export type RatingTypes = 0 | 1 | 2 | 3 | 4 | 5;
 export interface MediaMetadata {
   size: MediaDimension;
   creationDate: number;
+  modificationDate?: number | null; // last modification of the file, server side only: not sent with the gallery content
   fileSize: number;
   creationDateOffset?: string;
   keywords?: string[];

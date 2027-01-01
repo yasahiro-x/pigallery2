@@ -314,6 +314,58 @@ describe('ProjectedCacheManager', (sqlHelper: DBTestHelper) => {
     });
   });
 
+  describe('lastMediaModification', () => {
+    before(async () => {
+      await sqlHelper.initDB();
+      const root = TestHelper.getDirectoryEntry(null, '.');
+      const year = TestHelper.getDirectoryEntry(root, '2024');
+      const trip = TestHelper.getDirectoryEntry(year, 'Árvíztűrő');
+      TestHelper.getDirectoryEntry(root, 'empty');
+      const add = (name: string, modificationDate: number, keyword: string): void => {
+        const p = TestHelper.getPhotoEntry(trip);
+        p.name = name;
+        p.metadata.modificationDate = modificationDate;
+        p.metadata.keywords = [keyword];
+      };
+      add('old.jpg', 1000, 'public');
+      add('new.jpg', 2000, 'private');
+      await DBTestHelper.persistTestDir(root);
+      // grandchildren are only saved with their parents
+      await ObjectManagers.getInstance().IndexingManager.saveToDB(year as ParentDirectoryDTO);
+      await ObjectManagers.getInstance().IndexingManager.saveToDB(trip as ParentDirectoryDTO);
+    });
+
+    after(sqlHelper.clearDB);
+
+    const lastModification = async (name: string, session = DBTestHelper.defaultSession): Promise<number | null | undefined> => {
+      const conn = await SQLConnection.getConnection();
+      const d = await conn.getRepository(DirectoryEntity).findOneBy({name});
+      return (await ObjectManagers.getInstance().ProjectedCacheManager.setAndGetCacheForDirectory(conn, session, d!)).lastMediaModification;
+    };
+
+    it('is the newest modification of the folder and its subfolders', async () => {
+      expect(await lastModification('Árvíztűrő')).to.equal(2000);
+      expect(await lastModification('2024')).to.equal(2000);
+      expect(await lastModification('empty')).to.equal(null);
+    });
+
+    it('goes to the gallery listing', async () => {
+      const dir = await ObjectManagers.getInstance().GalleryManager
+        .listDirectory(DBTestHelper.defaultSession, '.', undefined, undefined, {allowIndexing: false});
+      expect(dir!.directories.find(d => d.name === '2024')!.cache!.lastMediaModification).to.equal(2000);
+    });
+
+    it('ignores the media the user can not see', async () => {
+      const user = new UserEntity();
+      user.name = 'restricted';
+      user.role = UserRoles.User;
+      user.overrideAllowBlockList = true;
+      user.allowQuery = {type: SearchQueryTypes.keyword, value: 'public'} as TextSearch;
+      const session = await ObjectManagers.getInstance().SessionManager.buildContext(user);
+      expect(await lastModification('2024', session)).to.equal(1000);
+    });
+  });
+
   describe('relative-date cache refresh and cleanup', () => {
     const setupRelativeGallery = async (day1: Date, day2: Date): Promise<void> => {
       const root = TestHelper.getDirectoryEntry(null, '.');

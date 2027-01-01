@@ -1,5 +1,5 @@
 import {ScrollLabelModes} from '../../../../../common/config/Enums';
-import { Injectable, LOCALE_ID, inject, linkedSignal } from '@angular/core';
+import { Injectable, LOCALE_ID, inject, linkedSignal, signal } from '@angular/core';
 import {formatDate} from '@angular/common';
 import {GalleryCacheService} from '../cache.gallery.service';
 import {Config} from '../../../../../common/config/public/Config';
@@ -30,6 +30,8 @@ export class GallerySortingService {
     const c = this.galleryService.content();
     return this.galleryCacheService.getGrouping(c) ?? this.getDefaultGrouping(c);
   });
+  // if not set, the folders follow the sorting of the media
+  public readonly recentFoldersFirst = signal(this.galleryCacheService.getRecentFoldersFirst());
   private collator = new Intl.Collator(undefined, {numeric: true});
 
   isDefaultSortingAndGrouping(cw: ContentWrapper): boolean {
@@ -99,6 +101,11 @@ export class GallerySortingService {
         );
       }
     }
+  }
+
+  setRecentFoldersFirst(recentFirst: boolean): void {
+    this.recentFoldersFirst.set(recentFirst);
+    this.galleryCacheService.setRecentFoldersFirst(recentFirst);
   }
 
   private compareByName(a: MediaDTO, b: MediaDTO): number {
@@ -267,10 +274,15 @@ export class GallerySortingService {
     }
     const c: GroupedDirectoryContent = {
       mediaGroups: [],
-      directories: dirContent.directories,
+      directories: dirContent.directories && [...dirContent.directories], // a copy, so the change is noticed
       metaFile: dirContent.metaFile,
     };
-    if (c.directories) {
+    if (c.directories && this.recentFoldersFirst()) {
+      c.directories.sort((a, b) =>
+        (b.cache?.lastMediaModification ?? 0) - (a.cache?.lastMediaModification ?? 0) ||
+        this.collator.compare(a.name, b.name)
+      );
+    } else if (c.directories) {
       switch (sorting.method) {
         case SortByTypes.FileSize:
           case SortByTypes.Rating: // directories do not have rating

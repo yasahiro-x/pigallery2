@@ -16,6 +16,7 @@ export interface DirectoryCacheDTO {
   recursiveMediaCount?: number;
   youngestMedia?: number | null;
   oldestMedia?: number | null;
+  lastMediaModification?: number | null; // newest file modification, incl. the subdirectories
   cover?: CoverPhotoDTO | null;
   valid?: boolean; // does not go to the client side
 }

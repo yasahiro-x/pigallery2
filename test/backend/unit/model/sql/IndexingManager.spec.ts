@@ -515,6 +515,19 @@ describe('IndexingManager', (sqlHelper: DBTestHelper) => {
     expect(await gm.getDirIdAndTime(conn, parent.name, parent.path)).to.deep.equal(before);
   });
 
+  it('should update the modification date of an already indexed photo', async () => {
+    const conn = await SQLConnection.getConnection();
+    const parent = TestHelper.getRandomizedDirectoryEntry(null, '.');
+    const photo = TestHelper.getRandomizedPhotoEntry(parent, 'Photo1');
+    DirectoryDTOUtils.removeReferences(parent);
+    for (const modificationDate of [1000, 2000]) {
+      photo.metadata.modificationDate = modificationDate;
+      await new IndexingManagerTest().saveToDB(Utils.clone(parent) as ParentDirectoryDTO);
+      const saved = await conn.getRepository(MediaEntity).find();
+      expect(saved.map(m => m.metadata.modificationDate)).to.deep.equal([modificationDate]);
+    }
+  });
+
   it('should save photos with extreme parameters', async () => {
     const gm = new GalleryManagerTest();
     const im = new IndexingManagerTest();

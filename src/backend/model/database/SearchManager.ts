@@ -424,6 +424,7 @@ export class SearchManager {
             'cache.youngestMedia',
             'cache.mediaCount',
             'cache.recursiveMediaCount',
+            'cache.lastMediaModification',
             'cover.name',
             'coverDirectory.name',
             'coverDirectory.path',

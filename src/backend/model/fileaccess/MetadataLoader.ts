@@ -113,6 +113,7 @@ export class MetadataLoader {
       const stat = await fsp.stat(fullPath);
       metadata.fileSize = stat.size;
       metadata.creationDate = stat.mtime.getTime(); //Default date is file system time of last modification
+      metadata.modificationDate = stat.mtime.getTime();
     } catch (err) {
       console.log(err);
       // ignoring errors
@@ -331,6 +332,7 @@ export class MetadataLoader {
         const stat = await fsp.stat(fullPath);
         metadata.fileSize = stat.size;
         metadata.creationDate = stat.mtime.getTime();
+        metadata.modificationDate = stat.mtime.getTime();
       } catch {
         // ignoring errors
       }

@@ -32,7 +32,9 @@ describe('DiskMangerWorker', () => {
     const expected = require(path.join(__dirname, '/../../../assets/test image öüóőúéáű-.,.json'));
     const i = dir.media.findIndex(m => m.name === 'test image öüóőúéáű-.,.jpg');
     expect(Utils.clone(dir.media[i].name)).to.be.deep.equal('test image öüóőúéáű-.,.jpg');
-    expect(Utils.clone(dir.media[i].metadata)).to.be.deep.equal(expected);
+    // it depends on the checkout
+    const {modificationDate: _modificationDate, ...metadata} = Utils.clone(dir.media[i].metadata);
+    expect(metadata).to.be.deep.equal(expected);
   });
 
   describe('excludeFilenameList', () => {
